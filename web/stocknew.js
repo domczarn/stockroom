@@ -181,11 +181,19 @@ function s2ActionSheet(item) {
 function s2OpenItem(id, focusPrice = false) {
   const item = db.items.find(i => i.id === id);
   if (!item) return;
-  const go = () => { openItem(item); if (focusPrice) setTimeout(() => { const f = $('form')?.elements?.price; f?.focus(); f?.select?.(); }, 350); };
-  const img = document.querySelector('[data-s2-id="' + CSS.escape(id) + '"] .s2-open img');
-  if (!document.startViewTransition || matchMedia('(prefers-reduced-motion: reduce)').matches || !img) return go();
+  // "Change price" goes straight to the editor; everything else opens the item page.
+  if (focusPrice) { openItem(item); setTimeout(() => { const f = $('form')?.elements?.price; f?.focus(); f?.select?.(); }, 350); return; }
+  const img = document.querySelector('.s2 [data-s2-id="' + CSS.escape(id) + '"] .s2-open img');
+  if (!document.startViewTransition || matchMedia('(prefers-reduced-motion: reduce)').matches || !img) return s2ItemOpen(id);
   img.style.viewTransitionName = 's2-hero';
-  document.startViewTransition(() => { img.style.viewTransitionName = ''; go(); });
+  const run = document.startViewTransition(() => {
+    img.style.viewTransitionName = '';
+    s2ItemOpen(id);
+    const hero = document.querySelector('.s2-item .s2-hero-img');
+    if (hero) hero.style.viewTransitionName = 's2-hero';
+    document.querySelector('.s2-item')?.classList.add('open', 'instant');
+  });
+  run.finished.finally(() => { const hero = document.querySelector('.s2-item .s2-hero-img'); if (hero) hero.style.viewTransitionName = ''; document.querySelector('.s2-item')?.classList.remove('instant'); });
 }
 
 // Run one of the app's existing actions (record sale, show QR, …) by clicking a hidden button that carries its data attributes.
@@ -293,6 +301,184 @@ function s2Release() {
 }
 document.addEventListener('pointerup', s2Release);
 document.addEventListener('pointercancel', s2Release);
+
+
+// ---------- Item page: what you see when you tap a piece ----------
+// Photos you can swipe, where the piece is in its journey, the money, one clear next step. Editing is a tap away.
+let s2ItemId = null;
+const s2Money = v => Number.isFinite(v) ? gbp(v).replace('.00', '') : '–';
+const s2Btn = (fire, label, cls = 'secondary') => '<button type="button" class="' + cls + '" data-s2-fire=\'' + esc(JSON.stringify(fire)) + '\'>' + label + '</button>';
+
+function s2Journey(item, trade) {
+  const w = stockWorkflow(item), past = ['sold', 'returns'].includes(w);
+  const listedish = past || w === 'listed';
+  const steps = [
+    ['Bought', item.purchasedAt, true],
+    ['Arrived', item.receivedAt, w !== 'arriving'],
+    ['Listed', item.listedAt, listedish],
+    ['Sold', trade?.soldAt, past],
+    ['Posted', trade?.postedAt, !!trade?.postedAt],
+    ['Paid', trade?.paidAt, !!trade?.paidAt],
+  ];
+  const current = steps.findIndex(([, , done]) => !done);
+  return '<ol class="s2-journey" style="--done:' + (current < 0 ? steps.length - 1 : Math.max(0, current - 1)) + '">' + steps.map(([label, date, done], i) =>
+    '<li class="' + (done ? 'done' : i === current ? 'now' : '') + '"><i aria-hidden="true"></i><b>' + label + '</b><small>' + (date ? esc(dateLabel(date).replace(/ \d{4}$/, '')) : i === current ? 'Next' : '') + '</small></li>').join('') + '</ol>';
+}
+
+function s2NextStep(item, trade) {
+  if (isReadOnly()) return '';
+  const id = item.id, w = stockWorkflow(item), post = awaitingPost().find(r => r.item.id === id);
+  const big = (fire, label, hint) => '<div class="s2-next"><button type="button" class="s2-cta" data-s2-fire=\'' + esc(JSON.stringify(fire)) + '\'>' + label + '</button>' + (hint ? '<small>' + hint + '</small>' : '') + '</div>';
+  if (post) {
+    const qr = item.shipQr ? {qrShow: id} : item.shipLabel ? {labelShow: id} : {qrAdd: id};
+    return big(qr, item.shipQr ? 'Show QR code' : item.shipLabel ? 'Show label' : 'Add drop-off QR', post.ship.by ? 'Post by ' + esc(dateLabel(post.ship.by)) : '') +
+      '<div class="s2-next-row">' + s2Btn({trade: 'post', stockId: id}, 'Mark posted') + '</div>';
+  }
+  if (w === 'arriving') return big({stockReceive: id}, 'Mark received', 'Saves today as the day it arrived');
+  if (w === 'photos') return big({stockAddPhotos: id}, 'Add photos', 'Photos first, then the listing');
+  if (w === 'ready') return big({s2Listed: id}, 'Mark listed on ' + esc(item.platform || 'Vinted'), 'Copy the listing below first');
+  if (w === 'listed') return big({trade: 'sale', stockId: id}, 'Record sale', 'Sold it? Log the price and postage');
+  return '';
+}
+
+function s2ItemHtml(item) {
+  const trade = item.status !== 'In Stock' ? lastTrade(db, item.id) : null;
+  const own = (item.photos || []).map(photoUrl).filter(Boolean);
+  const pics = own.length ? own : (item.referencePhotos || []).map(p => referenceUrl(p.url)).filter(Boolean);
+  const sold = item.status !== 'In Stock', price = sold ? proceeds(item) : item.price;
+  const gain = Number.isFinite(price) ? profit(item) : null, roi = gain != null && item.cost > 0 ? Math.round(gain / item.cost * 100) : null;
+  const days = s2Days(item), listed = daysListed(item);
+  const listing = item.listingTitle || item.listingDescription ? {title: item.listingTitle || '', description: item.listingDescription || ''} : buildListing(item);
+  const chips = [item.size, item.condition, item.color, item.location && '📍 ' + item.location].filter(Boolean);
+  const facts = [
+    ['Bought from', [item.purchaseSource, item.bulkOrderId && typeof orderSource === 'function' ? orderSource(item) : ''].filter(Boolean).join(' · ')],
+    ['Bought on', item.purchasedAt && dateLabel(item.purchasedAt)],
+    ['Paid by', item.paidBy],
+    ['Selling on', item.platform || 'Vinted'],
+    ['Stored', item.location],
+    ['Measurements', item.measurements],
+    ['Flaws', item.flaws],
+  ].filter(([, v]) => v);
+  const id = esc(item.id);
+  return '<div class="s2-item-scroll">' +
+    '<div class="s2-hero">' +
+      (pics.length ? '<div class="s2-gallery" data-s2-gallery>' + pics.map((src, i) => '<button type="button" class="s2-shot" data-s2-zoom="' + i + '" aria-label="View photo ' + (i + 1) + '"><img src="' + esc(src) + '" alt="" ' + (i ? 'loading="lazy"' : 'class="s2-hero-img"') + '></button>').join('') + '</div>' +
+        (pics.length > 1 ? '<div class="s2-dots" aria-hidden="true">' + pics.map((_, i) => '<i class="' + (i ? '' : 'on') + '"></i>').join('') + '</div>' : '') +
+        (!own.length ? '<span class="s2-ref-note">Seller photos</span>' : '')
+        : '<div class="s2-nophoto">' + s2Icon.photo + '<span>No photos yet</span>' + (isReadOnly() ? '' : s2Btn({stockAddPhotos: item.id}, 'Add photos')) + '</div>') +
+      '<div class="s2-hero-bar"><button type="button" class="s2-glass" data-s2-item-close aria-label="Back to stock"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg></button>' +
+        (isReadOnly() ? '' : '<span><button type="button" class="s2-glass wide" data-s2-fire=\'' + esc(JSON.stringify({edit: item.id})) + '\'>Edit</button><button type="button" class="s2-glass" data-s2-item-more aria-label="More actions"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg></button></span>') + '</div>' +
+    '</div>' +
+    '<div class="s2-item-body">' +
+      '<p class="s2-eyebrow">' + esc([item.brand, '#' + item.id].filter(Boolean).join(' · ')) + '</p>' +
+      '<h2 class="s2-item-title">' + esc(item.name) + '</h2>' +
+      (chips.length ? '<div class="s2-tags">' + chips.map(c => '<span>' + esc(c) + '</span>').join('') + '</div>' : '') +
+      '<div class="s2-money">' +
+        '<div><span>Paid</span><b>' + s2Money(item.cost) + '</b></div>' +
+        '<' + (sold || isReadOnly() ? 'div' : 'button type="button" data-s2-price="' + id + '" aria-label="Change price"') + ' class="s2-money-mid"><span>' + (sold ? 'Sold for' : 'Asking') + '</span><b>' + s2Money(price) + '</b>' + (sold || isReadOnly() ? '' : '<small>Change</small>') + '</' + (sold || isReadOnly() ? 'div' : 'button') + '>' +
+        '<div><span>Profit</span><b class="' + (gain == null ? '' : gain < 0 ? 's2-bad' : 's2-good') + '">' + (gain == null ? '–' : (gain < 0 ? '−' : '+') + s2Money(Math.abs(gain))) + '</b>' + (roi != null ? '<small>' + roi + '% return</small>' : '') + '</div>' +
+      '</div>' +
+      (days != null ? '<p class="s2-age' + ((listed ?? 0) >= 30 ? ' old' : '') + '">' + (listed != null ? 'Listed ' + listed + (listed === 1 ? ' day' : ' days') + (listed >= 30 ? ' · worth a price drop or a bump' : '') : 'In stock ' + days + (days === 1 ? ' day' : ' days')) + '</p>' : '') +
+      s2NextStep(item, trade) +
+      '<section class="s2-card"><h3 class="s2-eyebrow">Journey</h3>' + s2Journey(item, trade) + '</section>' +
+      (!sold ? '<section class="s2-card s2-listing"><div class="s2-card-head"><h3 class="s2-eyebrow">Listing</h3>' + (isReadOnly() ? '' : '<button type="button" class="s2-link" data-s2-fire=\'' + esc(JSON.stringify({listing: item.id})) + '\'>Edit with Pip</button>') + '</div>' +
+        '<b>' + esc(listing.title || item.name) + '</b><p>' + esc(listing.description || '') + '</p>' +
+        '<div class="s2-copyrow"><button type="button" class="secondary" data-s2-copy="title">Copy title</button><button type="button" class="secondary" data-s2-copy="all">Copy all</button>' + (item.listingUrl ? '<a class="secondary" href="' + esc(item.listingUrl) + '" target="_blank" rel="noopener">Open on Vinted</a>' : '') + '</div></section>' : '') +
+      (facts.length ? '<section class="s2-card"><h3 class="s2-eyebrow">Details</h3><dl class="s2-facts">' + facts.map(([k, v]) => '<div><dt>' + k + '</dt><dd>' + esc(v) + '</dd></div>').join('') + '</dl></section>' : '') +
+      (item.notes ? '<section class="s2-card"><h3 class="s2-eyebrow">Notes</h3><p class="s2-notes">' + esc(item.notes) + '</p></section>' : '') +
+      (trade ? '<section class="s2-card s2-history">' + tradeHistory(item) + '</section>' : '') +
+    '</div></div>';
+}
+
+function s2ItemOpen(id) {
+  const item = db.items.find(i => i.id === id && !i.deletedAt);
+  if (!item) return;
+  let page = document.querySelector('.s2-item');
+  const fresh = !page;
+  if (fresh) { page = document.createElement('div'); page.className = 's2-item'; page.setAttribute('role', 'dialog'); page.setAttribute('aria-modal', 'true'); document.body.append(page); }
+  page.setAttribute('aria-label', item.name);
+  s2HookNav();
+  s2ItemId = id;
+  page.innerHTML = s2ItemHtml(item);
+  document.body.classList.add('s2-item-open');
+  if (fresh) {
+    requestAnimationFrame(() => page.classList.add('open'));
+    if (typeof navPushLayer === 'function') navPushLayer(page);
+    page.querySelector('[data-s2-item-close]')?.focus({preventScroll: true});
+  }
+  const gallery = page.querySelector('[data-s2-gallery]');
+  if (gallery) gallery.onscroll = () => { const n = Math.round(gallery.scrollLeft / gallery.clientWidth); page.querySelectorAll('.s2-dots i').forEach((d, i) => d.classList.toggle('on', i === n)); };
+}
+function s2ItemClose(fromHistory = false) {
+  const page = document.querySelector('.s2-item');
+  if (!page) return;
+  s2ItemId = null;
+  if (!fromHistory && typeof navLayerClosed === 'function') navLayerClosed(page);
+  page.classList.remove('open');
+  document.body.classList.remove('s2-item-open');
+  setTimeout(() => page.remove(), 260);
+}
+// Keep the page in step after a save (sale recorded, edit saved, received…).
+onHook('afterRender', () => {
+  if (!s2ItemId) return;
+  const item = db.items.find(i => i.id === s2ItemId && !i.deletedAt);
+  if (!item) return s2ItemClose();
+  const page = document.querySelector('.s2-item'), top = page?.querySelector('.s2-item-scroll')?.scrollTop || 0;
+  s2ItemOpen(s2ItemId);
+  const scroller = document.querySelector('.s2-item .s2-item-scroll');
+  if (scroller) scroller.scrollTop = top;
+});
+// The phone's back gesture closes the item page too. nav.js loads after this file, so hook in on first use.
+let s2NavHooked = false;
+function s2HookNav() {
+  if (s2NavHooked || typeof navTopLayer !== 'function') return;
+  s2NavHooked = true;
+  const s2NavTop = navTopLayer, s2NavClose = navCloseLayer;
+  navTopLayer = () => s2NavTop() || document.querySelector('.s2-sheet-wrap') || document.querySelector('.s2-item.open');
+  navCloseLayer = layer => {
+    if (layer.classList?.contains('s2-sheet-wrap')) { layer._navLayer = 0; return s2CloseSheet(); }
+    if (layer.classList?.contains('s2-item')) { layer._navLayer = 0; return s2ItemClose(true); }
+    return s2NavClose(layer);
+  };
+}
+
+async function s2MarkListed(id) {
+  const item = db.items.find(i => i.id === id);
+  if (!item || isReadOnly()) return;
+  try {
+    await persist({...db, items: db.items.map(r => r.id === id ? {...r, stage: 'Listed', listedAt: r.listedAt || todayUK()} : r)});
+    toast('Marked listed. The days-listed clock has started.');
+  } catch (error) { toast(error.message); }
+}
+async function s2Copy(which) {
+  const item = db.items.find(i => i.id === s2ItemId);
+  if (!item) return;
+  const l = item.listingTitle || item.listingDescription ? {title: item.listingTitle || '', description: item.listingDescription || ''} : buildListing(item);
+  const text = which === 'title' ? l.title : [l.title, l.description].filter(Boolean).join('\n\n');
+  try { await navigator.clipboard.writeText(text); toast(which === 'title' ? 'Title copied.' : 'Listing copied. Paste it into Vinted.'); }
+  catch { toast('Copy failed. Open Edit with Pip to copy from there.'); }
+}
+document.addEventListener('click', event => {
+  const t = event.target, page = t.closest('.s2-item');
+  if (!page && !t.closest('.s2-sheet-wrap')) return;
+  if (t === page || t.closest('[data-s2-item-close]')) { s2ItemClose(); return; }
+  if (t.closest('[data-s2-item-more]')) { const item = db.items.find(i => i.id === s2ItemId); if (item) s2ActionSheet(item); return; }
+  const copy = t.closest('[data-s2-copy]');
+  if (copy) { s2Copy(copy.dataset.s2Copy); return; }
+  const zoom = t.closest('[data-s2-zoom]');
+  if (zoom) { const img = zoom.querySelector('img'); $('fullPhoto').src = img.src; $('fullPhoto').alt = 'Photo of ' + (page.getAttribute('aria-label') || 'item'); openPanel($('lightbox')); return; }
+  const fire = t.closest('[data-s2-fire]');
+  if (fire) {
+    const data = JSON.parse(fire.dataset.s2Fire);
+    if (data.s2Listed) { s2MarkListed(data.s2Listed); return; }
+    if (data.edit) { const item = db.items.find(i => i.id === data.edit); if (item) openItem(item); return; }
+    if (data.listing) { const item = db.items.find(i => i.id === data.listing); if (item) openItem(item, 'listing'); return; }
+    s2Fire(data);
+  }
+});
+document.addEventListener('keydown', event => {
+  if (event.key === 'Escape' && document.querySelector('.s2-item.open') && !document.querySelector('.s2-sheet-wrap, dialog[open], .qr-view, .label-view')) s2ItemClose();
+});
 
 // ---------- Hook into the Stock tab ----------
 const s2ClassicPage = stockPage, s2ClassicConnect = connectStockControls;

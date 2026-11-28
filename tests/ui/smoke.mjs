@@ -254,6 +254,16 @@ for (const viewport of [{width: 390, height: 844}, {width: 1440, height: 900}]) 
     await page.waitForSelector('.s2 .s2-grid, .s2 .s2-list, .s2 .s2-empty');
     const tiles = await page.evaluate(() => ({tiles: document.querySelectorAll('.s2-tile, .s2-row').length, heading: !!document.querySelector('.stock-page-heading'), overflow: document.documentElement.scrollWidth > innerWidth + 1}));
     assert.ok(tiles.tiles > 0, 'photos show'); assert.equal(tiles.heading, false, 'no classic heading'); assert.equal(tiles.overflow, false);
+    await page.click('.s2-tile .s2-open, .s2-row .s2-open');
+    await page.waitForSelector('.s2-item.open .s2-item-title');
+    const itemPage = await page.evaluate(() => ({money: document.querySelectorAll('.s2-money > *').length, steps: document.querySelectorAll('.s2-journey li').length, overflow: document.querySelector('.s2-item-scroll').scrollWidth > innerWidth + 1}));
+    assert.equal(itemPage.money, 3); assert.equal(itemPage.steps, 6); assert.equal(itemPage.overflow, false);
+    await page.click('.s2-item [data-s2-item-more]');
+    await page.waitForSelector('.s2-sheet .s2-act');
+    await page.keyboard.press('Escape');
+    await page.waitForFunction(() => !document.querySelector('.s2-sheet-wrap'));
+    await page.click('[data-s2-item-close]');
+    await page.waitForFunction(() => !document.querySelector('.s2-item'));
     await page.click('[data-s2-stage=tolist]');
     await page.waitForFunction(() => document.querySelector('[data-s2-stage=tolist]')?.getAttribute('aria-pressed') === 'true');
     await page.click('[data-s2-view]');
