@@ -628,15 +628,30 @@ for (const viewport of [{width: 390, height: 844}, {width: 1440, height: 900}]) 
     assert.ok(await page.evaluate(() => document.querySelector('#navAvatar img').naturalWidth > 0), 'profile avatar is broken');
   });
   if (viewport.width < 500) await check('transactions: tap a row for actions', viewport, async page => {
+    await page.evaluate(() => { if (!db.expenses.length) db = {...db, expenses: [['Mailing bags', 4.5, 'Packaging', null, todayUK(), '']]}; });
     await go(page, 'Activity');
-    await page.click('#view tbody tr td:nth-child(2)');
+    await page.click('[data-view-activity=expenses]');
+    await page.click('#view [data-tx-sheet]');
     await page.waitForSelector('.row-sheet.open [data-row-act]');
     await page.goBack(); await page.waitForTimeout(400);
     assert.equal(await page.$('.row-sheet'), null, 'back closes the action sheet');
     assert.equal(await page.evaluate(() => tab), 'Activity');
-    await page.click('#view tbody tr td:nth-child(2)');
+    await page.click('#view [data-tx-sheet]');
     await page.click('.row-sheet [data-row-act="0"]');
     await page.waitForSelector('dialog[open]');
+    await page.keyboard.press('Escape');
+    await page.click('[data-view-activity=all]');
+  });
+  await check('transactions: grouped by day, search filters', viewport, async page => {
+    await go(page, 'Activity');
+    await page.waitForSelector('.tx .tx-row');
+    const before = await page.$$eval('.tx-row', r => r.length);
+    assert.ok(await page.$('.tx-day h3'), 'day headings');
+    await page.fill('#txSearch', 'zzzz-no-match');
+    await page.waitForSelector('.tx-empty');
+    await page.fill('#txSearch', '');
+    await page.waitForFunction(n => document.querySelectorAll('.tx-row').length === n, before);
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1), false);
   });
   await check('long parcel rows fit the screen', viewport, async page => {
     await page.evaluate(() => {

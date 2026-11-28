@@ -3845,3 +3845,41 @@ html body #view .fin .fin-flow-row.total b{font-size:18px}
 html body #view .fin h2.fin-eyebrow{font-size:11px!important;font-weight:500!important;color:var(--ink-3)!important;letter-spacing:.08em!important}
 html body #view .fin .fin-recent-money small{font-size:11px!important}
 html body #view .fin .fin-recent-text small{font-size:12px!important}
+/* Transactions feed */
+html body .fin-pill{height:40px;min-height:40px;padding:0 14px;border-radius:20px;border:1px solid var(--line);background:var(--bg-1);color:var(--ink);display:flex;align-items:center;gap:6px;font-size:14px;font-weight:550;width:auto;margin:0}
+.tx .fin-head h1{font-size:30px}
+.tx-month{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border:1px solid var(--line);border-radius:18px;background:var(--bg-1);overflow:hidden}
+.tx-month>div{display:grid;gap:3px;padding:12px 14px;min-width:0}
+.tx-month>div+div{border-left:1px solid var(--line)}
+html body #view .tx-month small{font-family:var(--mono);font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-3)}
+.tx-month b{font-size:19px;font-weight:650;font-variant-numeric:tabular-nums;color:var(--ink)}
+.tx-month b.pos{color:var(--good,#45d483)}.tx-month b.neg{color:var(--bad,#ff6166)}
+.tx-tools{display:flex;gap:8px;align-items:center}
+.tx-search{flex:1;display:flex;align-items:center;gap:8px;height:44px;border-radius:22px;border:1px solid var(--line);background:var(--bg-1);padding:0 14px;color:var(--ink-3);margin:0!important;min-width:0}
+html body .tx-search input{flex:1;border:0!important;background:none!important;padding:0!important;height:100%;min-height:0;color:var(--ink);font-size:15px;outline:none;box-shadow:none!important;min-width:0}
+.tx-tools .list-sort{margin:0;flex:none}
+.tx-tools .list-sort select{height:44px;border-radius:22px}
+.tx-chips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;touch-action:pan-x;overflow-y:hidden;margin:0 -2px;padding:2px}
+.tx-chips::-webkit-scrollbar{display:none}
+html body #view .tx-chips button{flex:0 0 auto;height:38px;min-height:38px;padding:0 14px;border-radius:19px;border:1px solid var(--line);background:none;color:var(--ink-2);font-size:14px;font-weight:550;display:flex;align-items:center;gap:7px;width:auto;margin:0}
+.tx-chips button span{font-family:var(--mono);font-size:11px;color:var(--ink-3)}
+html body #view .tx-chips button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.tx-chips button[aria-pressed=true] span{color:var(--bg);opacity:.7}
+.tx-day{display:grid;gap:6px}
+.tx-day h3{display:flex;justify-content:space-between;margin:6px 4px 0;font-size:13px;font-weight:600;color:var(--ink-2)}
+.tx-day h3 span:last-child{font-variant-numeric:tabular-nums;color:var(--ink-3);font-weight:500}
+.tx-group{padding:6px 14px}
+.tx .fin-recent li{display:block;padding:0;border-top:1px solid var(--line)}
+.tx .fin-recent li:first-child{border-top:0}
+html body #view .tx-row{display:grid;grid-template-columns:36px minmax(0,1fr) auto;gap:12px;align-items:center;width:100%;padding:10px 0;min-height:60px;height:auto;border:0;border-radius:0;background:none;color:var(--ink);text-align:left;margin:0}
+.tx-row:active{opacity:.7}
+.fin-ico.ret{background:color-mix(in srgb,var(--warn,#f5a524) 14%,transparent);color:var(--warn,#f5a524)}
+.tx-empty{text-align:center;justify-items:center;padding:28px 18px}
+.tx-empty span{font-size:13px;color:var(--ink-3);max-width:320px}
+.tx .removed-expenses{margin-top:6px}
+@media (max-width:420px){.tx .fin-head h1{font-size:26px}html body .fin-pill{padding:0 11px}}
+.fin{grid-template-columns:minmax(0,1fr)}.fin>*{min-width:0}
+html body #view .tx-search input,html body #view .tx-search input:focus{flex:1;border:0!important;background:transparent!important;padding:0!important;height:100%!important;min-height:0!important;color:var(--ink);font-size:15px;outline:none!important;box-shadow:none!important;border-radius:0!important;margin:0!important;width:auto!important}
+.tx-search:focus-within{border-color:var(--pip)}
+.tx-chips .list-sort{margin:0 0 0 auto!important;flex:0 0 auto;display:flex;align-items:center;gap:6px;font-size:13px;color:var(--ink-3);padding-left:4px}
+html body #view .tx-chips .list-sort select{height:38px!important;min-height:38px!important;border-radius:19px!important;padding:0 30px 0 12px!important;font-size:13px!important;width:auto!important}

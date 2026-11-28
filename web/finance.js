@@ -140,3 +140,105 @@ document.addEventListener('click', event => {
   if (month) { finMonth = month.dataset.finMonth === todayUK().slice(0, 7) ? null : month.dataset.finMonth; render(); return; }
   if (t.closest('[data-fin-tax]')) { navigate('Reports'); setTimeout(() => document.querySelector('.tax-card')?.scrollIntoView({block: 'start', behavior: 'smooth'}), 60); }
 });
+
+// ---------- Transactions: a bank-app style feed ----------
+// Grouped by day, one clean row per sale, expense or return. Tap a sale to open the piece; tap an expense for Edit / Remove.
+let txQuery = '';
+function txRows() {
+  const trades = new Map((db.trades || []).map(t => [t.itemId, t]));
+  const rows = [];
+  db.sales.forEach((r, i) => rows.push({kind: 'sale', date: r[4] || '', amount: r[1], name: r[0], sub: 'Sale' + (r[2] ? ' · ' + r[2] : ''), order: i,
+    gain: Number.isFinite(r[3]) ? r[1] - r[3] : null, needsCost: !Number.isFinite(r[3]),
+    acts: [['data-ledger="sale" data-index="' + i + '"', 'Edit'], ['data-kind="sale" data-expense-remove="' + i + '"', 'Remove']]}));
+  db.expenses.forEach((r, i) => rows.push({kind: 'expense', date: r[4] || '', amount: -r[1], name: r[0], sub: r[2] || 'Expense', order: 100000 + i,
+    acts: [['data-ledger="expense" data-index="' + i + '"', 'Edit'], ['data-expense-remove="' + i + '"', 'Remove']]}));
+  db.items.filter(item => item.status !== 'In Stock').forEach((item, i) => {
+    const t = trades.get(item.id), sale = item.status === 'Sold';
+    const status = sale ? (t ? tradeStatus(t) : 'Sold') : item.status;
+    rows.push({kind: sale ? 'sale' : 'return', date: (t && (t.returnedAt || t.soldAt)) || item.soldAt || item.purchasedAt || '', amount: proceeds(item), name: item.name,
+      sub: (sale ? 'Sale' : 'Return') + ' · ' + status + (item.id ? ' · #' + item.id : ''), order: 200000 + i, item: item.id,
+      gain: profit(item), needsCost: sale && !Number.isFinite(item.cost), toPost: sale && status === 'Sold'});
+  });
+  return rows;
+}
+function txDay(date) {
+  if (!date) return 'No date';
+  const today = todayUK(), y = new Date(Date.parse(today + 'T12:00:00Z') - 86400000).toISOString().slice(0, 10);
+  if (date === today) return 'Today';
+  if (date === y) return 'Yesterday';
+  const d = new Date(date + 'T12:00:00Z');
+  return d.toLocaleDateString('en-GB', {weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC'}) + (date.slice(0, 4) !== today.slice(0, 4) ? ' ' + date.slice(0, 4) : '');
+}
+function txRow(r) {
+  const icon = {sale: 'tag', expense: 'receipt', return: 'package'}[r.kind];
+  const money = Number.isFinite(r.amount) ? r.amount : null;
+  const right = '<b class="' + (money < 0 ? 'out' : '') + '">' + (money == null ? '–' : finSigned(money)) + '</b>' +
+    (r.needsCost ? '<small class="warn">Cost needed</small>' : r.gain != null && r.kind !== 'expense' ? '<small class="' + (r.gain < 0 ? 'neg' : 'pos') + '">' + finSigned(r.gain) + ' profit</small>' : r.toPost ? '<small class="warn">To post</small>' : '');
+  const attrs = r.item ? 'data-tx-item="' + esc(r.item) + '"' : 'data-tx-sheet';
+  return '<li><button type="button" class="tx-row" ' + attrs + '><span class="fin-ico ' + (r.kind === 'expense' ? 'out' : r.kind === 'return' ? 'ret' : 'in') + '" aria-hidden="true">' + uiIcon(icon, 16) + '</span>' +
+    '<span class="fin-recent-text"><b>' + esc(r.name) + '</b><small>' + esc(r.sub) + '</small></span><span class="fin-recent-money">' + right + '</span></button>' +
+    (r.acts ? '<span class="tx-acts" hidden>' + r.acts.map(([a, l]) => '<button type="button" ' + a + '>' + l + '</button>').join('') + '</span>' : '') + '</li>';
+}
+function txList() {
+  const needle = txQuery.trim().toLowerCase();
+  let rows = txRows().filter(r => activityView === 'all' || r.kind + 's' === activityView || (activityView === 'returns' && r.kind === 'return'));
+  if (needle) rows = rows.filter(r => (r.name + ' ' + r.sub).toLowerCase().includes(needle));
+  const sorted = sortList('activity', rows, 'newest', DATE_SORTS);
+  if (!sorted.length) {
+    const msg = needle ? 'Nothing matches “' + esc(txQuery) + '”.' : {all: 'Nothing sold or spent yet', sales: 'No sales yet', expenses: 'No expenses yet', returns: 'No returns yet'}[activityView] || 'Nothing here yet';
+    const hint = needle ? '' : activityView === 'expenses' ? 'Log things like mailing bags or petrol to the car boot so your real profit is right.' : typeof personalGmail !== 'undefined' && personalGmail?.connection ? 'When something sells on Vinted it appears here by itself.' : 'Sales appear here when you mark an item sold. Connect Gmail and they appear by themselves.';
+    return '<div class="fin-card tx-empty"><b>' + msg + '</b>' + (hint ? '<span>' + hint + '</span>' : '') + '</div>';
+  }
+  const byDate = ['newest', 'oldest'].includes(listSortKey('activity', 'newest', DATE_SORTS));
+  if (!byDate) return '<section class="fin-card tx-group"><ul class="fin-recent">' + sorted.map(txRow).join('') + '</ul></section>';
+  const groups = [];
+  for (const r of sorted) { const label = txDay(r.date); if (groups.at(-1)?.label !== label) groups.push({label, rows: []}); groups.at(-1).rows.push(r); }
+  return groups.map(g => {
+    const net = g.rows.reduce((n, r) => n + (Number.isFinite(r.amount) ? r.amount : 0), 0);
+    return '<section class="tx-day"><h3><span>' + esc(g.label) + '</span><span>' + finSigned(net) + '</span></h3><div class="fin-card tx-group"><ul class="fin-recent">' + g.rows.map(txRow).join('') + '</ul></div></section>';
+  }).join('');
+}
+function transactionsView() {
+  const all = txRows(), ym = todayUK().slice(0, 7);
+  const month = all.filter(r => r.date.startsWith(ym));
+  const inM = month.filter(r => r.amount > 0).reduce((n, r) => n + r.amount, 0), outM = month.filter(r => r.amount < 0).reduce((n, r) => n - r.amount, 0);
+  const counts = {all: all.length, sales: all.filter(r => r.kind === 'sale').length, expenses: all.filter(r => r.kind === 'expense').length, returns: all.filter(r => r.kind === 'return').length};
+  const chips = [['all', 'All'], ['sales', 'Sales'], ['expenses', 'Expenses'], ['returns', 'Returns']].filter(([k]) => k !== 'returns' || counts.returns)
+    .map(([k, l]) => '<button type="button" data-view-activity="' + k + '" aria-pressed="' + (activityView === k) + '">' + l + '<span>' + counts[k] + '</span></button>').join('');
+  return '<div class="fin tx">' +
+    '<header class="fin-head"><h1>Transactions</h1>' + (isReadOnly() ? '' : '<button type="button" class="fin-pill" data-ledger="expense">' + uiIcon('plus', 16) + 'Expense</button><button type="button" class="fin-pill" data-ledger="sale">' + uiIcon('plus', 16) + 'Sale</button>') + '</header>' +
+    '<div class="tx-month"><div><small>' + esc(finMonthName(ym, 'short')) + ' in</small><b class="pos">' + finSigned(inM) + '</b></div><div><small>' + esc(finMonthName(ym, 'short')) + ' out</small><b>' + (outM ? '−' + finMoney(outM) : '£0') + '</b></div><div><small>' + esc(finMonthName(ym, 'short')) + ' net</small><b class="' + (inM - outM < 0 ? 'neg' : '') + '">' + finSigned(inM - outM) + '</b></div></div>' +
+    '<label class="tx-search">' + uiIcon('search', 16) + '<input id="txSearch" type="search" placeholder="Search transactions" aria-label="Search transactions" value="' + esc(txQuery) + '"></label>' +
+    '<div class="tx-chips" role="group" aria-label="Filter transactions">' + chips + sortControl('activity', 'newest', DATE_SORTS) + '</div>' +
+    '<div id="txList">' + txList() + '</div>' + removedExpensesView('sale') + '</div>';
+}
+
+function txSheet(li) {
+  const buttons = [...li.querySelectorAll('.tx-acts button')];
+  if (!buttons.length || typeof closeRowSheet !== 'function') return;
+  closeRowSheet(true);
+  const name = li.querySelector('.fin-recent-text b')?.textContent || '', sub = li.querySelector('.fin-recent-text small')?.textContent || '', amount = li.querySelector('.fin-recent-money b')?.textContent || '';
+  const el = document.createElement('div');
+  el.className = 'row-sheet'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true');
+  el.innerHTML = '<div class="row-sheet-back" data-row-sheet-close></div><div class="row-sheet-card"><span class="row-sheet-grip"></span><b>' + esc(name) + '</b><small>' + esc([sub, amount].join(' · ')) + '</small>' +
+    '<div class="row-sheet-actions">' + buttons.map((b, i) => '<button type="button" data-row-act="' + i + '" class="' + (/remove/i.test(b.textContent) ? 'danger' : '') + '">' + esc(b.textContent) + '</button>').join('') +
+    '<button type="button" class="cancel" data-row-sheet-close>Cancel</button></div></div>';
+  el._buttons = buttons;
+  document.body.appendChild(el);
+  requestAnimationFrame(() => el.classList.add('open'));
+  navPushLayer(el);
+}
+document.addEventListener('click', event => {
+  const t = event.target;
+  const item = t.closest('[data-tx-item]');
+  if (item) { if (typeof s2ItemOpen === 'function') s2ItemOpen(item.dataset.txItem); else { const it = db.items.find(i => i.id === item.dataset.txItem); if (it) openItem(it); } return; }
+  const row = t.closest('[data-tx-sheet]');
+  if (row && !isReadOnly()) txSheet(row.closest('li'));
+});
+document.addEventListener('input', event => {
+  if (event.target.id !== 'txSearch') return;
+  txQuery = event.target.value;
+  const list = document.getElementById('txList');
+  if (list) list.innerHTML = txList();
+});
+activity = transactionsView;
