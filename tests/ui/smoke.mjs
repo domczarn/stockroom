@@ -248,6 +248,31 @@ for (const viewport of [{width: 390, height: 844}, {width: 1440, height: 900}]) 
     assert.ok(out.receipt);
     await page.evaluate(() => $('modal').close());
   });
+  await check('new Stock tab: switch on, stages, View sheet, hold for actions, switch back', viewport, async page => {
+    await page.evaluate(() => { localStorage.removeItem('stockroom-stock-v2'); navigate('Stock'); render(); });
+    await page.click('[data-s2-try]');
+    await page.waitForSelector('.s2 .s2-grid, .s2 .s2-list, .s2 .s2-empty');
+    const tiles = await page.evaluate(() => ({tiles: document.querySelectorAll('.s2-tile, .s2-row').length, heading: !!document.querySelector('.stock-page-heading'), overflow: document.documentElement.scrollWidth > innerWidth + 1}));
+    assert.ok(tiles.tiles > 0, 'photos show'); assert.equal(tiles.heading, false, 'no classic heading'); assert.equal(tiles.overflow, false);
+    await page.click('[data-s2-stage=tolist]');
+    await page.waitForFunction(() => document.querySelector('[data-s2-stage=tolist]')?.getAttribute('aria-pressed') === 'true');
+    await page.click('[data-s2-view]');
+    await page.waitForSelector('.s2-sheet-wrap.open');
+    await page.click('[data-s2-layout=list]');
+    await page.waitForSelector('.s2-list');
+    await page.waitForFunction(() => !document.querySelector('.s2-sheet-wrap'));
+    const row = await page.$('.s2-row'); const box = await row.boundingBox();
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2); await page.mouse.down(); await page.waitForTimeout(650); await page.mouse.up();
+    await page.waitForSelector('.s2-sheet .s2-act');
+    await page.keyboard.press('Escape');
+    await page.waitForFunction(() => !document.querySelector('.s2-sheet-wrap'));
+    await page.click('[data-s2-view]'); await page.waitForSelector('.s2-sheet-wrap.open');
+    await page.click('[data-s2-layout=grid]');
+    await page.waitForFunction(() => !document.querySelector('.s2-sheet-wrap'));
+    await page.click('[data-s2-view]'); await page.waitForSelector('.s2-sheet-wrap.open');
+    await page.click('[data-s2-classic]');
+    await page.waitForSelector('[data-s2-try]');
+  });
   await check('delete has undo, offline is explained', viewport, async page => {
     await go(page, 'Stock');
     const id = await page.evaluate(() => db.items.find(i => i.status === 'In Stock' && !i.deletedAt).id);

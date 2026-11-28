@@ -170,7 +170,7 @@ if (typeof render === 'function') {
         else if (html) view.insertAdjacentHTML('beforeend', html);
         // Ready to post already lists these, so drop the duplicate To do card.
         if (view.querySelector('.ship-qr-panel')) [...view.querySelectorAll('.daily-card')].find(c => /^\s*Ship next/.test(c.textContent))?.remove();
-      } else if (tab === 'Stock') {
+      } else if (tab === 'Stock' && !view.querySelector('.s2')) {   // the new Stock tab draws its own passes
         // Under the Stock tabs and title, never above them.
         const html = readyToPostHtml('stock') + onTheWayHtml('stock');
         const anchor = view.querySelector('.stock-page-heading') || view.querySelector('.top');
