@@ -242,3 +242,111 @@ document.addEventListener('input', event => {
   if (list) list.innerHTML = txList();
 });
 activity = transactionsView;
+
+// ---------- Expenses: where the money goes, then every cost as a feed ----------
+let expPeriod = (() => { try { return localStorage.getItem('stockroom-exp-period') || 'all'; } catch { return 'all'; } })();
+let expQuery = '';
+const EXP_SORTS = ['added', 'added-old', 'newest', 'oldest', 'high', 'low', 'name'];
+const EXP_ICONS = {Packaging: 'package', Postage: 'mail', 'Platform subscription': 'tag', Promotion: 'megaphone', Equipment: 'ruler', 'Phone & internet': 'chat', Software: 'pen', Cleaning: 'image', Repairs: 'pen', Other: 'receipt'};
+const EXP_LABELS = {Postage: 'Postage supplies', Promotion: 'Bumps & promotion', 'Phone & internet': 'Phone & internet share'};
+const expCat = c => EXP_LABELS[c] || c || 'Other';
+
+function expInPeriod(date) {
+  if (expPeriod === 'all') return true;
+  if (!date) return false;
+  const today = todayUK();
+  if (expPeriod === 'month') return date.slice(0, 7) === today.slice(0, 7);
+  const [from, to] = taxBounds(taxYearOf(today));
+  return date >= from && date <= to;
+}
+function expPeriodLabel() {
+  const today = todayUK();
+  return expPeriod === 'month' ? finMonthName(today.slice(0, 7)) : expPeriod === 'tax' ? taxLabel(taxYearOf(today)) + ' tax year' : 'all time';
+}
+function expBusinessRows() {
+  return db.expenses.map((row, index) => ({row, index, date: row[4] || '', amount: row[1], name: row[0], order: index, cat: row[2] || 'Other'}))
+    .filter(r => expInPeriod(r.date));
+}
+function expStockRows() {
+  const orders = (db.bulkOrders || []).filter(o => o.stage !== 'Cancelled'), orderIds = new Set(orders.map(o => o.id));
+  const soldIds = new Set((db.trades || []).map(t => t.itemId));
+  const items = db.items.filter(i => !orderIds.has(i.bulkOrderId) && (!i.deletedAt || i.status === 'Sold' || soldIds.has(i.id)) && Number(i.cost) > 0)
+    .map((i, n) => ({name: i.name, sub: [i.brand, i.status === 'In Stock' ? 'In stock' : i.status].filter(Boolean).join(' · '), date: i.purchasedAt || '', amount: Number(i.cost), item: i.id, order: n}));
+  const bulk = orders.map((o, n) => ({name: o.supplier || o.reference || 'Bulk order', sub: 'Bulk order · ' + (o.stage || ''), date: String(o.orderedAt || o.createdAt || '').slice(0, 10), amount: orderTotal(o), order: 100000 + n, bulk: true}));
+  return [...items, ...bulk].filter(r => expInPeriod(r.date));
+}
+
+function expFeed(rows, sortKey, rowHtml) {
+  if (!['newest', 'oldest'].includes(sortKey)) return '<section class="fin-card tx-group"><ul class="fin-recent">' + rows.map(r => rowHtml(r, true)).join('') + '</ul></section>';
+  const groups = [];
+  for (const r of rows) { const label = txDay(r.date); if (groups.at(-1)?.label !== label) groups.push({label, rows: []}); groups.at(-1).rows.push(r); }
+  return groups.map(g => '<section class="tx-day"><h3><span>' + esc(g.label) + '</span><span>−' + finMoney(g.rows.reduce((n, r) => n + (Number(r.amount) || 0), 0)) + '</span></h3><div class="fin-card tx-group"><ul class="fin-recent">' + g.rows.map(r => rowHtml(r, false)).join('') + '</ul></div></section>').join('');
+}
+function expBusinessRow(r, withDate) {
+  const notes = r.row[5], receipt = r.row[9];
+  const sub = [expCat(r.cat), withDate ? (r.date ? dateLabel(r.date).replace(/ \d{4}$/, '') : 'No date') : '', notes].filter(Boolean).join(' · ');
+  return '<li><button type="button" class="tx-row" data-tx-sheet><span class="fin-ico out" aria-hidden="true">' + uiIcon(EXP_ICONS[r.cat] || 'receipt', 16) + '</span>' +
+    '<span class="fin-recent-text"><b>' + esc(r.name) + '</b><small>' + esc(sub) + '</small></span><span class="fin-recent-money"><b class="out">−' + finMoney(r.amount) + '</b>' +
+    (receipt ? '<small class="pos">Receipt ✓</small>' : !r.date ? '<small class="warn">Date needed</small>' : '') + '</span></button>' +
+    '<span class="tx-acts" hidden><button type="button" data-ledger="expense" data-index="' + r.index + '">Edit</button><button type="button" data-expense-remove="' + r.index + '">Remove</button></span></li>';
+}
+function expStockRow(r, withDate) {
+  const sub = [r.sub, withDate ? (r.date ? dateLabel(r.date).replace(/ \d{4}$/, '') : 'No date') : ''].filter(Boolean).join(' · ');
+  const attrs = r.item ? 'data-tx-item="' + esc(r.item) + '"' : 'data-tab="Orders"';
+  return '<li><button type="button" class="tx-row" ' + attrs + '><span class="fin-ico" aria-hidden="true">' + uiIcon(r.bulk ? 'truck' : 'tag', 16) + '</span>' +
+    '<span class="fin-recent-text"><b>' + esc(r.name) + '</b><small>' + esc(sub) + '</small></span><span class="fin-recent-money"><b class="out">−' + finMoney(r.amount) + '</b></span></button></li>';
+}
+
+function expList() {
+  const needle = expQuery.trim().toLowerCase();
+  if (expenseView === 'clothing') {
+    let rows = expStockRows();
+    if (needle) rows = rows.filter(r => (r.name + ' ' + r.sub).toLowerCase().includes(needle));
+    const key = listSortKey('clothing', 'newest', DATE_SORTS), sorted = sortList('clothing', rows, 'newest', DATE_SORTS);
+    return sorted.length ? expFeed(sorted, key, expStockRow) : '<div class="fin-card tx-empty"><b>' + (needle ? 'Nothing matches “' + esc(expQuery) + '”.' : 'No stock bought in ' + esc(expPeriodLabel())) + '</b></div>';
+  }
+  let rows = expBusinessRows().filter(r => expenseCategory === 'All' || r.cat === expenseCategory);
+  if (needle) rows = rows.filter(r => (r.name + ' ' + expCat(r.cat) + ' ' + (r.row[5] || '')).toLowerCase().includes(needle));
+  const key = listSortKey('expenses', 'added', EXP_SORTS), sorted = sortList('expenses', rows, 'added', EXP_SORTS);
+  if (sorted.length) return expFeed(sorted, key, expBusinessRow);
+  return '<div class="fin-card tx-empty"><b>' + (needle ? 'Nothing matches “' + esc(expQuery) + '”.' : 'No business expenses in ' + esc(expPeriodLabel())) + '</b>' +
+    (needle ? '' : '<span>Log mailing bags, bumps, petrol to the car boot. Every one lowers the profit you pay tax on.</span>' + (isReadOnly() ? '' : '<button type="button" class="fin-pill" data-ledger="expense">' + uiIcon('plus', 16) + 'Add expense</button>')) + '</div>';
+}
+
+function expensesViewNew() {
+  if (expenseView === 'all') expenseView = 'business';
+  const business = expBusinessRows(), stock = expStockRows();
+  const spent = business.reduce((n, r) => n + (Number(r.amount) || 0), 0), bought = stock.reduce((n, r) => n + (Number(r.amount) || 0), 0);
+  const sales = reportTotals(accountingRows(db).filter(r => expInPeriod(r.date) && (r.kind === 'Sale' || r.kind === 'Sale refund'))).revenue;
+  const cats = Object.entries(business.reduce((m, r) => { m[r.cat] = m[r.cat] || {sum: 0, n: 0}; m[r.cat].sum += Number(r.amount) || 0; m[r.cat].n++; return m; }, {})).sort((a, b) => b[1].sum - a[1].sum);
+  const top = Math.max(1, ...cats.map(([, v]) => v.sum));
+  if (expenseCategory !== 'All' && !cats.some(([c]) => c === expenseCategory)) expenseCategory = 'All';
+  const seg = [['month', 'Month'], ['tax', 'Tax year'], ['all', 'All time']].map(([k, l]) => '<button type="button" data-exp-period="' + k + '" aria-pressed="' + (expPeriod === k) + '">' + l + '</button>').join('');
+  const catRows = cats.map(([c, v]) => '<button type="button" class="exp-cat' + (expenseCategory === c ? ' on' : '') + '" data-expense-category="' + esc(expenseCategory === c ? 'All' : c) + '" aria-pressed="' + (expenseCategory === c) + '">' +
+    '<span class="fin-ico out" aria-hidden="true">' + uiIcon(EXP_ICONS[c] || 'receipt', 16) + '</span><span class="exp-cat-text"><b>' + esc(expCat(c)) + '</b><span class="fin-flow-bar" aria-hidden="true"><i style="--w:' + Math.max(3, Math.round(v.sum / top * 100)) + '"></i></span></span>' +
+    '<span class="exp-cat-num"><b>' + finMoney(v.sum) + '</b><small>' + v.n + '×</small></span></button>').join('');
+  const views = [['business', 'Business expenses', business.length], ['clothing', 'Stock bought', stock.length]].map(([k, l, n]) => '<button type="button" data-view-expense="' + k + '" aria-pressed="' + (expenseView === k) + '">' + l + '<span>' + n + '</span></button>').join('');
+  const sortCtl = expenseView === 'clothing' ? sortControl('clothing', 'newest', DATE_SORTS) : sortControl('expenses', 'added', EXP_SORTS);
+  return '<div class="fin tx exp">' +
+    '<header class="fin-head"><h1>Expenses</h1>' + (isReadOnly() ? '' : '<button type="button" class="fin-pill" data-ledger="expense">' + uiIcon('plus', 16) + 'Expense</button>') + '</header>' +
+    '<div class="fin-seg" role="group" aria-label="Period">' + seg + '</div>' +
+    '<section class="fin-hero exp-hero"><div class="fin-eyebrow">Business expenses · ' + esc(expPeriodLabel()) + '</div><div class="fin-big">' + (spent ? '−' : '') + finMoney(spent) + '</div>' +
+      '<div class="fin-sub">' + business.length + ' cost' + (business.length === 1 ? '' : 's') + (sales > 0 ? ' · ' + Math.round(spent / sales * 100) + 'p of every £1 you sold' : '') + '</div>' +
+      '<div class="exp-stock"><span>' + uiIcon('tag', 16) + 'Stock bought</span><b>' + finMoney(bought) + '</b></div>' +
+      '<div class="fin-sub exp-note">Business expenses come off your profit. Stock counts when it sells, as the cost of the piece.</div></section>' +
+    (cats.length ? '<section class="fin-card"><div class="fin-card-head"><h2 class="fin-eyebrow">Where it goes</h2>' + (expenseCategory !== 'All' ? '<button type="button" class="fin-link" data-expense-category="All">Show all</button>' : '') + '</div><div class="exp-cats">' + catRows + '</div></section>' : '') +
+    '<div class="tx-chips exp-views" role="group" aria-label="Show">' + views + (expenseCategory !== 'All' && expenseView === 'business' ? '<button type="button" data-expense-category="All" aria-pressed="true">' + esc(expCat(expenseCategory)) + ' ✕</button>' : '') + sortCtl + '</div>' +
+    '<label class="tx-search">' + uiIcon('search', 16) + '<input id="expSearch" type="search" placeholder="Search ' + (expenseView === 'clothing' ? 'stock bought' : 'expenses') + '" aria-label="Search" value="' + esc(expQuery) + '"></label>' +
+    '<div id="expList">' + expList() + '</div>' + (expenseView === 'business' ? removedExpensesView() : '') + '</div>';
+}
+document.addEventListener('click', event => {
+  const p = event.target.closest('[data-exp-period]');
+  if (p) { expPeriod = p.dataset.expPeriod; try { localStorage.setItem('stockroom-exp-period', expPeriod); } catch {} render(); }
+});
+document.addEventListener('input', event => {
+  if (event.target.id !== 'expSearch') return;
+  expQuery = event.target.value;
+  const list = document.getElementById('expList');
+  if (list) list.innerHTML = expList();
+});
+expensesView = expensesViewNew;

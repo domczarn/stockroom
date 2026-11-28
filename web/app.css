@@ -3883,3 +3883,19 @@ html body #view .tx-search input,html body #view .tx-search input:focus{flex:1;b
 .tx-search:focus-within{border-color:var(--pip)}
 .tx-chips .list-sort{margin:0 0 0 auto!important;flex:0 0 auto;display:flex;align-items:center;gap:6px;font-size:13px;color:var(--ink-3);padding-left:4px}
 html body #view .tx-chips .list-sort select{height:38px!important;min-height:38px!important;border-radius:19px!important;padding:0 30px 0 12px!important;font-size:13px!important;width:auto!important}
+/* Expenses */
+.exp-stock{display:flex;justify-content:space-between;align-items:center;margin-top:12px;padding-top:12px;border-top:1px solid var(--line);font-size:14px;color:var(--ink-2)}
+.exp-stock span{display:flex;align-items:center;gap:8px}
+.exp-stock b{font-variant-numeric:tabular-nums;color:var(--ink)}
+html body #view .fin .exp-note{font-size:12px;margin-top:4px}
+.exp-cats{display:grid;gap:4px}
+html body #view .exp-cat{display:grid;grid-template-columns:36px minmax(0,1fr) auto;gap:12px;align-items:center;width:100%;min-height:56px;height:auto;padding:6px 8px;margin:0 -8px;border:0;border-radius:14px;background:none;color:var(--ink);text-align:left;width:calc(100% + 16px)}
+html body #view .exp-cat.on{background:color-mix(in srgb,var(--pip) 12%,transparent)}
+.exp-cat-text{display:grid;gap:6px;min-width:0}
+.exp-cat-text b{font-size:14px;font-weight:550;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.exp-cat .fin-flow-bar i{background:var(--pip)}
+.exp-cat-num{display:grid;justify-items:end;gap:2px}
+.exp-cat-num b{font-size:15px;font-variant-numeric:tabular-nums}
+html body #view .exp-cat-num small{font-size:11px;color:var(--ink-3)}
+.exp-sortrow{justify-content:flex-end}
+.exp-sortrow:empty{display:none}

@@ -642,6 +642,23 @@ for (const viewport of [{width: 390, height: 844}, {width: 1440, height: 900}]) 
     await page.keyboard.press('Escape');
     await page.click('[data-view-activity=all]');
   });
+  await check('expenses: periods, category filter, stock bought, actions', viewport, async page => {
+    await page.evaluate(() => { if (!db.expenses.length) db = {...db, expenses: [['Mailing bags', 4.5, 'Packaging', null, todayUK(), '']]}; });
+    await go(page, 'Expenses');
+    await page.click('[data-exp-period=all]');
+    await page.waitForSelector('.exp .exp-cat');
+    await page.click('.exp-cat');
+    await page.waitForSelector('.exp-cat.on');
+    await page.click('.exp-cat.on');
+    await page.waitForFunction(() => !document.querySelector('.exp-cat.on'));
+    await page.click('#expList [data-tx-sheet]');
+    await page.waitForSelector('.row-sheet.open [data-row-act]');
+    await page.click('.row-sheet [data-row-sheet-close].cancel');
+    await page.click('[data-view-expense=clothing]');
+    await page.waitForFunction(() => document.querySelector('[data-view-expense=clothing]')?.getAttribute('aria-pressed') === 'true');
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1), false);
+    await page.click('[data-view-expense=business]');
+  });
   await check('transactions: grouped by day, search filters', viewport, async page => {
     await go(page, 'Activity');
     await page.waitForSelector('.tx .tx-row');
