@@ -55,7 +55,7 @@ function navigateTo(next){
  $('accountMenu').open=false;
  if(next===tab)return;
  tabScroll[tab]=window.scrollY;
- if(['Dashboard','Stock','Expenses','Activity'].includes(tab))lastMainTab=tab;
+ if(['Dashboard','Stock','Expenses','Activity','Finance'].includes(tab))lastMainTab=tab;
  tab=next;render();window.scrollTo({top:tabScroll[next]||0,behavior:'instant'});
  const viewEl=$('view');viewEl.classList.remove('view-enter');void viewEl.offsetWidth;viewEl.classList.add('view-enter');
  const heading=$('view').querySelector('h1');if(heading){heading.tabIndex=-1;heading.focus({preventScroll:true});}

@@ -444,12 +444,13 @@ function renderView() {
   const titles = {Repricing:'Not selling',Sourcing:'Where I buy',Orders:'Bulk buys',Resources:'Reseller resources','Customer care':'Customer care',Dashboard: 'Business overview', Stock: 'Stock collection', Activity: 'Transactions', Expenses:'Business expenses',Account:'Settings',Profile:'Community',Admin:'Admin console',Studio:'Photo studio', 'Buying research': 'Buying research',Reports:'Reports','Buying insights':'Performance','Sale receipts':'Sale receipts','Vinted updates':'Vinted updates',Leaderboard:'Revenue leaderboard'};
   const subtitles = {Repricing:'What to drop, refresh or clear, and how much cash it’s holding.',Sourcing:'Which shops, boots and suppliers actually make you money per hour.',Orders:'Every supplier, every batch, from purchase to your stockroom.',Resources:'Your directory of suppliers, auction sellers and useful tools.','Customer care':'Thoughtful updates for every customer, from purchase to delivery.',Dashboard:'Your resale business at a glance.',Stock:'See what’s in, what’s selling and what needs your attention.',Activity:'Track sales, expenses and completed returns.',Account:'Your account, connections and preferences, in one place.',Profile:'Your profile, connections and messages.',Admin:'Members, plans, invites and app settings.',Studio:'Clean, square listing photos on pro backdrops, in one tap.',Expenses:'Record and review the costs of running your resale business.','Buying research':'UK market data and comparable asking prices.',Reports:'Review your numbers by month or across all time.','Buying insights':'See what sells, what earns and what to buy more of.','Sale receipts':'Review and match imported Vinted orders.','Vinted updates':'Connect the inbox you use for Vinted and review recent order emails.',Leaderboard:'See how the Stockroom community ranks by recorded sales revenue.'};
   const phoneDash = tab==='Dashboard' && typeof phoneHome==='function' && phoneHome();
-  let html = tab==='Dashboard'?(phoneDash?mobileHome():welcome()):(tab==='Stock'&&typeof s2On==='function'&&s2On())?'':'<section class="top'+(tab==='Stock'?' stock-page-heading':'')+'"><div>'+
+  let html = tab==='Dashboard'?(phoneDash?mobileHome():welcome()):(tab==='Stock'&&typeof s2On==='function'&&s2On())||tab==='Finance'?'':'<section class="top'+(tab==='Stock'?' stock-page-heading':'')+'"><div>'+
     (tab==='Stock'?'':'<div class="eyebrow">'+esc(tab.toUpperCase())+'</div>')+
     '<h1>'+titles[tab]+'</h1>'+(tab==='Stock'?'':'<p>'+subtitles[tab]+'</p>')+
     '</div>'+headerAction(tab)+'</section>';
   if (tab === 'Dashboard') html += phoneDash ? dashboardPhone() : dashboard();
   if (tab === 'Stock') html+=stockPage();
+  if (tab === 'Finance') html += financeView();
   if (tab === 'Activity') html += activity();
   if(tab==='Reports')html+=reportsView();
   if(tab==='Buying insights')html+=insightsView();

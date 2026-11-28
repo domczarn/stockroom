@@ -1,7 +1,7 @@
 'use strict';
 // Back that always works. The phone's back button/gesture (and the ‹ in the header) closes whatever is on top
 // (label, QR, sheet, dialog), then steps back through the screens you visited.
-const NAV_ROOTS = ['Dashboard', 'Stock', 'Activity', 'Profile'];
+const NAV_ROOTS = ['Dashboard', 'Stock', 'Finance', 'Profile'];
 const navPhone = () => matchMedia('(max-width: 800px)').matches;
 let navFromHistory = false, navDepth = 0, navLayerSeq = 0, navSkipPop = 0;
 const navQueued = [];

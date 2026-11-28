@@ -129,7 +129,7 @@ function mobileHome() {
   const now = mhRange === 1 ? within(nowMs - day, nowMs) : inRange(end - (mhRange - 1) * day, end);
   const before = mhRange === 1 ? within(nowMs - 2 * day, nowMs - day) : inRange(end - (2 * mhRange - 1) * day, end - mhRange * day);
   // Home profit is profit on sales (sale price − item cost − sale costs). Business expenses like packaging
-  // are dated when you bought them, so they made profit jump between 7D/30D/90D; they stay in Money → Reports.
+  // are dated when you bought them, so they made profit jump between 7D/30D/90D; they stay in Finance → Reports.
   const onSales = saleRows;
   const tNow = reportTotals(onSales(now)), tBefore = reportTotals(onSales(before));
   const soldNow = now.filter(r => r.kind === 'Sale').length, soldBefore = before.filter(r => r.kind === 'Sale').length;

@@ -4,7 +4,7 @@
 const SECTIONS = [
   {key:'home', label:'Home', tabs:[['Dashboard','Overview'],['Vinted updates','Vinted updates'],['Sale receipts','Sale receipts','admin']]},
   {key:'stock', label:'Stock', tabs:[['Stock','Collection'],['Repricing','Not selling'],['Sourcing','Where I buy','pro-tools'],['Orders','Bulk buys','pro-tools'],['Buying insights','What sells best','pro-tools'],['Buying research','Market trends','pro-tools']]},
-  {key:'money', label:'Money', tabs:[['Activity','Transactions'],['Expenses','Expenses'],['Reports','Reports']]},
+  {key:'money', label:'Finance', tabs:[['Finance','Overview'],['Activity','Transactions'],['Expenses','Expenses'],['Reports','Reports']]},
   {key:'care', label:'Customer care', tabs:[['Customer care','Customer care']]},
   {key:'studio', label:'Photo studio', tabs:[['Studio','Photo studio']]},
   {key:'account', label:'Account', tabs:[['Account','Settings'],['Profile','Community'],['Leaderboard','Leaderboard'],['Admin','Admin','admin']]}

@@ -281,7 +281,7 @@ function rcInsights(model) {
     cell('Best ' + grainWord, best ? gbp(buckets[best.i].stats.revenue) : '—', best ? esc(rcLabel(buckets[best.i], win.grain)) : 'No sales yet') +
     (win.hourly ? cell('Revenue per hour', gbp(total.revenue / 24), '24 hours') : cell('Revenue per day', gbp(perDay), win.days + ' days')) +
     cell(grainWord[0].toUpperCase() + grainWord.slice(1) + 's with sales', active + ' / ' + buckets.length, buckets.length ? Math.round(100 * active / buckets.length) + '% hit rate' : '') +
-    cell('Expenses', gbp(total.expense), total.missing ? total.missing + ' sale cost' + (total.missing === 1 ? '' : 's') + ' missing' : 'Not in Home profit · see Money → Reports') +
+    cell('Expenses', gbp(total.expense), total.missing ? total.missing + ' sale cost' + (total.missing === 1 ? '' : 's') + ' missing' : 'Not in Home profit · see Finance → Reports') +
     '</div>';
 }
 

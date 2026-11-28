@@ -248,6 +248,22 @@ for (const viewport of [{width: 390, height: 844}, {width: 1440, height: 900}]) 
     assert.ok(out.receipt);
     await page.evaluate(() => $('modal').close());
   });
+  await check('finance overview: periods, month picker, no sideways scroll', viewport, async page => {
+    await page.evaluate(() => { const it = db.items.find(i => i.status === 'In Stock' && !i.deletedAt); if (it && !(db.trades || []).length) db = recordSale(db, it.id, 25, todayUK()); });
+    await page.click('nav [data-tab="Finance"]');
+    await page.waitForSelector('.fin .fin-big');
+    assert.equal(await page.evaluate(() => document.querySelector('.subnav [aria-current=page]')?.textContent), 'Overview');
+    const bars = await page.$$('.fin-chart [data-fin-month]');
+    assert.ok(bars.length >= 1, 'month bars are tappable');
+    await bars[0].click();
+    await page.waitForFunction(() => document.querySelector('.fin-chart [data-fin-month][aria-pressed=true]'));
+    await page.click('[data-fin-period=tax]');
+    await page.waitForFunction(() => /tax year/.test(document.querySelector('.fin-hero .fin-eyebrow').textContent));
+    await page.click('[data-fin-period=all]');
+    await page.waitForFunction(() => /all time/.test(document.querySelector('.fin-hero .fin-eyebrow').textContent));
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1), false);
+    await page.click('[data-fin-period=month]');
+  });
   await check('new Stock tab: switch on, stages, View sheet, hold for actions, switch back', viewport, async page => {
     await page.evaluate(() => { localStorage.removeItem('stockroom-stock-v2'); navigate('Stock'); render(); });
     await page.click('[data-s2-try]');
