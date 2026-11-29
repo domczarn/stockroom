@@ -234,7 +234,7 @@ for (const viewport of [{width: 390, height: 844}, {width: 1440, height: 900}]) 
     await page.fill('#businessForm [name=companyNumber]', '12345678');
     assert.equal(await page.inputValue('#businessForm [name=taxPot]'), '19', 'company default tax pot');
     await page.click('#businessSave');
-    await page.waitForFunction(() => db.business?.structure === 'ltd');
+    await page.waitForFunction(() => db.business?.structure === 'ltd' && !cloudSaving);
     const out = await page.evaluate(() => { navigate('Reports'); render(); return {company: !!document.querySelector('.tax-company'), sa: !!document.querySelector('.tax-aside'), overflow: document.documentElement.scrollWidth > innerWidth + 1}; });
     assert.ok(out.company && !out.sa, 'companies see the company card, not Self Assessment');
     assert.equal(out.overflow, false);
@@ -657,7 +657,7 @@ for (const viewport of [{width: 390, height: 844}, {width: 1440, height: 900}]) 
     await page.click('[data-biz-structure=sole]');
     await page.fill('#businessForm [name=name]', 'Test Trading');
     await page.click('#businessSave');
-    await page.waitForFunction(() => db.business?.name === 'Test Trading');
+    await page.waitForFunction(() => db.business?.name === 'Test Trading' && !cloudSaving);
   });
   await check('item editor: cards, sticky header and save, both panes', viewport, async page => {
     await page.evaluate(() => openItem(db.items.find(i => !i.deletedAt && i.status === 'In Stock')));
