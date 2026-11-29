@@ -102,10 +102,41 @@ function maybeTour() {
   if (typeof account === 'undefined' || !account || typeof db === 'undefined' || !db) return false;
   if (tourDone() || isReadOnly()) return true;
   const live = db.items.filter(i => !i.deletedAt).length;
-  if (live === 0 && !(db.trades || []).length) setTimeout(openTour, 500);
+  if (live === 0 && !(db.trades || []).length) setTimeout(openWelcome, 500);
   else markTourDone(); // existing users skip it
   return true;
 }
 (function waitForApp(tries = 0) { if (!maybeTour() && tries < 60) setTimeout(() => waitForApp(tries + 1), 500); })();
 // Add "App tour" to the ☰ menu next to Help.
 (() => { const help = document.querySelector('.menu-links .menu-help'); if (help && !document.querySelector('[data-tour-open]')) help.insertAdjacentHTML('beforebegin', '<button type="button" data-tour-open><span><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.4 5.6L20 9l-4.3 3.9L17 19l-5-3-5 3 1.3-6.1L4 9l5.6-.4Z"/></svg></span>App tour</button>'); })();
+
+// First run: answer the doubts before asking for anything, then let them try it safely.
+function openWelcome() {
+  if (tourEl || document.querySelector('.tut')) return;
+  tourEl = document.createElement('div');
+  tourEl.className = 'tour welcome-first'; tourEl.setAttribute('role', 'dialog'); tourEl.setAttribute('aria-modal', 'true'); tourEl.setAttribute('aria-label', 'Welcome to Stockroom');
+  const point = (icon, title, body) => '<li><span class="wf-ico" aria-hidden="true">' + uiIcon(icon, 18) + '</span><span><b>' + title + '</b><small>' + body + '</small></span></li>';
+  tourEl.innerHTML = '<div class="tour-bg"></div><div class="tour-card wf-card">' +
+    '<div class="tour-orb wf-orb"><img src="/pip-orb.svg" alt="" width="120" height="120"></div>' +
+    '<span class="tour-eyebrow">Booked &amp; Paid Stockroom</span><h2>Welcome' + (tourName() ? ', ' + esc(tourName()) : '') + '</h2>' +
+    '<p class="wf-lead">Your Vinted reselling in one place: stock, sales, postage, profit and tax.</p>' +
+    '<ul class="wf-points">' +
+      point('chat', 'Never touches your Vinted account', 'No Vinted password, no bots, nothing posted for you. Sales come from the emails Vinted already sends you, and only if you choose to connect them.') +
+      point('tag', 'Free to start', 'No card needed. Add your first pieces and see if it suits you.') +
+      point('receipt', 'Your data stays yours', 'Export everything any time. Delete your account from Settings in one tap.') +
+    '</ul>' +
+    '<button type="button" class="tour-next wf-go" data-wf-practice>Try a 2-minute practice run</button>' +
+    '<button type="button" class="wf-alt" data-wf-add>Skip it, add my first piece</button>' +
+    '<button type="button" class="tour-explore" data-wf-explore>I’ll look around first</button></div>';
+  document.body.appendChild(tourEl);
+  document.body.classList.add('tour-open');
+  requestAnimationFrame(() => tourEl.classList.add('open'));
+  setTimeout(() => tourEl?.querySelector('[data-wf-practice]')?.focus(), 300);
+}
+document.addEventListener('click', event => {
+  const t = event.target;
+  if (!tourEl || !t.closest('.welcome-first')) return;
+  if (t.closest('[data-wf-practice]')) { closeTour(false); setTimeout(() => { if (typeof tutOpen === 'function') { tutOpen(); tutStart(); } }, 350); return; }
+  if (t.closest('[data-wf-add]')) { closeTour(true); return; }
+  if (t.closest('[data-wf-explore]')) closeTour(false);
+});

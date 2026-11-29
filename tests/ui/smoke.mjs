@@ -652,6 +652,34 @@ for (const viewport of [{width: 390, height: 844}, {width: 1440, height: 900}]) 
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1), false);
     await go(page, 'Dashboard');
   });
+  await check('practice run: real buttons, nothing saved, data restored', viewport, async page => {
+    await go(page, 'Dashboard');
+    const before = await page.evaluate(() => JSON.stringify(db));
+    await page.evaluate(() => { tutOpen(); tutStart(); });
+    const tapRing = async () => { await page.waitForTimeout(450); const b = await page.evaluate(() => { const r = document.querySelector('.tut-ring').getBoundingClientRect(); return {x: r.left + r.width / 2, y: r.top + r.height / 2}; }); await page.mouse.click(b.x, b.y); };
+    await tapRing(); await page.waitForFunction(() => tab === 'Stock');
+    await tapRing(); await page.waitForSelector('.s2-item.open');
+    await tapRing(); await page.waitForFunction(() => db.items.find(i => i.id === 'P001').stage === 'Listed');
+    await tapRing(); await page.waitForSelector('#tradeDialog[open] .tut-inline');
+    await page.fill('#tradeDialog [name=amount]', '25'); await page.click('#tradeSave');
+    await page.waitForFunction(() => (db.trades || []).some(t => t.itemId === 'P001'));
+    await tapRing(); await page.waitForSelector('.qr-view.open');
+    await tapRing(); await page.waitForFunction(() => !document.querySelector('.qr-view'));
+    await tapRing(); await page.waitForFunction(() => !document.querySelector('.s2-item'));
+    await tapRing(); await page.waitForFunction(() => tab === 'Finance');
+    await page.click('[data-tut-next]');
+    await page.waitForFunction(() => !tutOn);
+    assert.equal(await page.evaluate(() => JSON.stringify(db)), before, 'real workspace comes back unchanged');
+    await page.click('.tut-bubble [data-tut-exit]:not([data-tut-add])');
+    await page.waitForFunction(() => !document.querySelector('.tut'));
+  });
+  await check('first run: welcome answers doubts and offers practice', viewport, async page => {
+    await page.evaluate(() => openWelcome());
+    await page.waitForSelector('.welcome-first.open .wf-points li');
+    assert.equal(await page.$$eval('.wf-points li', l => l.length), 3);
+    await page.click('[data-wf-explore]');
+    await page.waitForFunction(() => !document.querySelector('.welcome-first'));
+  });
   await check('reports: period chips, tiles, downloads, ledger', viewport, async page => {
     await go(page, 'Reports');
     await page.waitForSelector('.rep .rep-tile.big');
