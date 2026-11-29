@@ -691,6 +691,17 @@ for (const viewport of [{width: 390, height: 844}, {width: 1440, height: 900}]) 
     assert.match(await page.evaluate(() => { navigate('Finance'); render(); return document.querySelector('.fin-big').textContent; }), /£/);
     await page.waitForFunction(() => !cloudSaving);
   });
+  await check('polish: picking Poland translates the app, money in zł', viewport, async page => {
+    await page.evaluate(async () => { await setRegion('PL'); navigate('Finance'); render(); });
+    await page.waitForFunction(() => document.querySelector('.fin-head h1')?.textContent === 'Finanse');
+    const out = await page.evaluate(() => ({nav: [...document.querySelectorAll('nav [data-tab="Stock"]')].map(b => b.textContent.trim()).join(' '), money: document.querySelector('.fin-big').textContent, lang: document.documentElement.lang}));
+    assert.match(out.nav, /Magazyn/); assert.match(out.money, /zł/); assert.equal(out.lang, 'pl');
+    await page.evaluate(async () => { await setRegion('GB'); });
+    await page.waitForFunction(() => !cloudSaving);
+    await page.reload(); await page.waitForFunction(() => typeof db !== 'undefined' && db && document.querySelector('#view').children.length);
+    await page.evaluate(() => { try { closeTour(false); } catch {} });
+    assert.equal(await page.evaluate(() => appLang()), 'en');
+  });
   await check('reports: period chips, tiles, downloads, ledger', viewport, async page => {
     await go(page, 'Reports');
     await page.waitForSelector('.rep .rep-tile.big');

@@ -60,6 +60,7 @@ async function setRegion(code) {
   next.business = {structure: 'sole', ...(next.business || {}), country: code};
   await persist(next);
   regionLabels(document.body);
+  if (typeof i18nApply === 'function') { document.documentElement.lang = appLang(); i18nApply(document.body); }
   render();
 }
 
