@@ -4089,3 +4089,53 @@ html body .me-hub .me-signout>i{background:color-mix(in srgb,var(--bad,#ff6166) 
 html body #view .me-hub .me-group-title{font-family:var(--mono);font-size:11px;font-weight:500;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-3);margin:18px 4px 8px}
 html body .st-panel[data-settings-panel=privacy] input[type=checkbox]{background:var(--line-3,#3a3a44)!important;box-shadow:none!important;border:0!important}html body .st-panel[data-settings-panel=privacy] input[type=checkbox]:checked{background:var(--good,#45d483)!important}
 html body .st-panel[data-settings-panel=privacy] input[type=checkbox]{height:31px!important;min-height:31px!important;max-height:31px!important;padding:0!important;flex:none}
+/* Reports */
+.rep-months{margin:0 -2px}
+.rep-tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.rep-tile{border:1px solid var(--line);border-radius:18px;background:var(--bg-1);padding:14px;display:grid;gap:3px;align-content:start;min-width:0}
+.rep-tile.big{grid-column:1/-1;padding:18px;border-radius:24px;background:radial-gradient(120% 90% at 100% 0%,color-mix(in srgb,var(--pip) 16%,transparent),transparent 60%),var(--bg-1)}
+html body #view .rep-tile small{font-family:var(--mono);font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-3)}
+.rep-tile b{font-size:20px;font-weight:650;font-variant-numeric:tabular-nums;letter-spacing:-.02em;color:var(--ink)}
+.rep-tile.big b{font-size:44px;font-weight:700;letter-spacing:-.035em;line-height:1.05}
+.rep-tile.big.neg b{color:var(--bad,#ff6166)}
+.rep-tile span{font-size:12px;color:var(--ink-3);line-height:1.35}
+.rep-tile em{font-style:normal}
+.rep-tile .warn{color:var(--warn,#f5a524)}
+.rep-doc{display:grid;grid-template-columns:30px minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.rep-doc .fin-tile-icon{margin:0}
+.fin-card>h2+.rep-doc{border-top:0;padding-top:0}
+html body #view .rep .fin-recent-text small{font-size:12px}
+/* Tax and HMRC cards in the same skin */
+html body #view .rep .tax-card,html body #view .rep .hmrc-card{border:1px solid var(--line)!important;border-radius:20px!important;background:var(--bg-1)!important;padding:16px!important;margin:0!important;box-shadow:none!important;display:grid;gap:12px}
+html body #view .rep .tax-card h2,html body #view .rep .hmrc-card h2{font-size:20px!important;margin:0!important;letter-spacing:-.01em}
+html body #view .rep .tax-card header{display:grid;gap:12px;margin:0}
+html body #view .rep .tax-card header p,html body #view .rep .hmrc-card>p{margin:4px 0 0;font-size:13px;color:var(--ink-3)}
+html body #view .rep .tax-year{display:grid;gap:6px;font-size:13px;color:var(--ink-2)}
+html body #view .rep .tax-year select,html body #view .rep .tax-other input{min-height:44px;border-radius:14px;border:1px solid var(--line-2,var(--line));background:var(--bg);color:var(--ink);padding:0 14px;font-size:15px}
+html body #view .rep .tax-lines{display:grid;border-top:0}
+html body #view .rep .tax-line{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:10px 0;border-top:1px solid var(--line);border-bottom:0}
+html body #view .rep .tax-line:first-child{border-top:0}
+html body #view .rep .tax-line span{display:grid;gap:1px;font-size:14px}
+html body #view .rep .tax-line small{font-size:11.5px;color:var(--ink-3)}
+html body #view .rep .tax-line strong{font-variant-numeric:tabular-nums;font-size:15px}
+html body #view .rep .tax-verdict{margin:0;padding:12px 14px;border-radius:14px;background:color-mix(in srgb,var(--pip) 10%,transparent);font-size:13.5px;line-height:1.45;color:var(--ink-2);border:0}
+html body #view .rep .tax-warn{margin:0;padding:10px 14px;border-radius:14px;background:color-mix(in srgb,var(--warn,#f5a524) 12%,transparent);color:var(--warn,#f5a524);font-size:13px}
+html body #view .rep .tax-aside{border:1px solid var(--line)!important;border-radius:16px!important;background:var(--bg)!important;padding:14px!important;margin:0!important}
+html body #view .rep .tax-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+html body #view .rep .tax-actions button{min-height:46px;border-radius:23px;width:100%}
+html body #view .rep .tax-card .footnote,html body #view .rep .hmrc-card .footnote{margin:0;font-size:11.5px;color:var(--ink-3)}
+html body #view .rep .hmrc-row{padding:12px 0;border-top:1px solid var(--line);display:grid;gap:8px}
+html body #view .rep .hmrc-row:first-of-type{border-top:0}
+/* Ledger */
+html body #view .rep .report-ledger{padding:14px 16px}
+html body #view .rep .report-ledger>summary{display:flex;justify-content:space-between;align-items:center;cursor:pointer;list-style:none;min-height:28px}
+html body #view .rep .report-ledger>summary::-webkit-details-marker{display:none}
+html body #view .rep .report-ledger>summary .view-count{margin-left:auto;font-family:var(--mono);font-size:12px;color:var(--ink-3)}
+.rep-ledger-tools{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin:6px 0 4px}
+.rep-ledger-tools small{font-size:12px;color:var(--ink-3)}
+html body #view .rep .rep-row{cursor:default}
+@media (max-width:520px){.rep-tiles{grid-template-columns:1fr 1fr}.rep-tiles .rep-tile:last-child{grid-column:1/-1}.rep-tile.big b{font-size:40px}html body #view .rep .tax-actions{grid-template-columns:1fr}}
+html body #view .rep .tax-lines,html body #view .rep .tax-line{background:none!important;padding-left:0!important;padding-right:0!important;border-radius:0!important}
+html body #view .rep .report-ledger{gap:6px}
+html body #view .rep .report-ledger>summary{padding:0!important;margin:0!important;background:none!important;border:0!important}
+html body #view .rep .tax-lines{border:0!important;box-shadow:none!important}html body #view .rep .tax-line{border-left:0!important;border-right:0!important}html body #view .rep .report-ledger>summary{display:flex!important;gap:10px}html body #view .rep .report-ledger>summary .view-count{margin-left:auto!important}

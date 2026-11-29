@@ -642,6 +642,19 @@ for (const viewport of [{width: 390, height: 844}, {width: 1440, height: 900}]) 
     await page.keyboard.press('Escape');
     await page.click('[data-view-activity=all]');
   });
+  await check('reports: period chips, tiles, downloads, ledger', viewport, async page => {
+    await go(page, 'Reports');
+    await page.waitForSelector('.rep .rep-tile.big');
+    const chips = await page.$$('.rep-months [data-report-month]');
+    if (chips.length > 1) { await chips[1].click(); await page.waitForFunction(() => document.querySelectorAll('.rep-months [aria-pressed=true]')[0]?.dataset.reportMonth !== ''); }
+    await page.click('.rep-months [data-report-month=""]');
+    assert.ok(await page.$('.rep [data-trade=csv]') && await page.$('.rep [data-trade=print]'));
+    assert.ok(await page.$('.rep .tax-card'));
+    await page.click('.rep .report-ledger summary');
+    await page.waitForSelector('.rep .report-ledger[open]');
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1), false);
+    await page.click('.rep .report-ledger summary');
+  });
   await check('settings: grouped rows, one sign-out, business saves', viewport, async page => {
     await page.evaluate(() => { settingsSection = 'account'; navigate('Account'); render(); });
     await page.waitForSelector('.st-panel:not([hidden]) .st-identity');

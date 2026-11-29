@@ -350,3 +350,53 @@ document.addEventListener('input', event => {
   if (list) list.innerHTML = expList();
 });
 expensesView = expensesViewNew;
+
+// ---------- Reports: the numbers for a period, then the paperwork (tax, HMRC, exports, ledger) ----------
+function repPeriodLabel(ym) { return ym ? finMonthName(ym, 'short') + ' ' + ym.slice(2, 4) : 'All time'; }
+function repLedgerRow(r) {
+  const gain = r.cost === null ? null : r.revenue - r.cost - r.expense;
+  const money = r.revenue ? r.revenue : -(r.expense || r.cost || 0);
+  const icon = {Sale: 'tag', 'Sale refund': 'mail', Expense: 'receipt', 'Purchase refund': 'package'}[r.kind] || 'receipt';
+  return '<li><div class="tx-row rep-row"><span class="fin-ico ' + (money >= 0 ? 'in' : 'out') + '" aria-hidden="true">' + uiIcon(icon, 16) + '</span>' +
+    '<span class="fin-recent-text"><b>' + esc(r.name) + '</b><small>' + esc(r.kind + ' · ' + (r.date ? dateLabel(r.date) + (r.estimated ? ' (estimated)' : '') : 'No date')) + '</small></span>' +
+    '<span class="fin-recent-money"><b class="' + (money < 0 ? 'out' : '') + '">' + finSigned(money) + '</b>' +
+    (r.kind === 'Sale' ? (gain === null ? '<small class="warn">Cost needed</small>' : '<small class="' + (gain < 0 ? 'neg' : 'pos') + '">' + finSigned(gain) + ' profit</small>') : '') + '</span></div></li>';
+}
+function reportsViewNew() {
+  const all = accountingRows(db);
+  const months = [...new Set(all.map(r => r.date.slice(0, 7)).filter(Boolean))].sort().reverse();
+  if (reportMonth && !months.includes(reportMonth)) reportMonth = '';
+  const rows = all.filter(r => !reportMonth || r.date.startsWith(reportMonth));
+  const t = reportTotals(rows);
+  const pending = pounds((db.trades || []).reduce((n, tr) => n + cents(payoutEstimate(tr)), 0));
+  const chips = ['', ...months].map(m => '<button type="button" data-report-month="' + m + '" aria-pressed="' + (reportMonth === m) + '">' + repPeriodLabel(m) + '</button>').join('');
+  const sorted = sortList('reports', rows.map((r, order) => ({...r, amount: r.revenue || r.expense || r.cost, order})), 'newest', DATE_SORTS);
+  const undated = all.filter(r => !r.date).length;
+  const tile = (label, value, sub, cls = '') => '<div class="rep-tile ' + cls + '"><small>' + label + '</small><b>' + value + '</b>' + (sub ? '<span>' + sub + '</span>' : '') + '</div>';
+  const doc = (attrs, icon, label, sub, btn) => '<div class="rep-doc">' + '<span class="fin-tile-icon" aria-hidden="true">' + uiIcon(icon, 18) + '</span><span class="fin-recent-text"><b>' + label + '</b><small>' + sub + '</small></span><button type="button" class="fin-pill" ' + attrs + '>' + btn + '</button></div>';
+  return '<div class="fin rep">' +
+    '<header class="fin-head"><h1>Reports</h1></header>' +
+    '<div class="tx-chips rep-months" role="group" aria-label="Period">' + chips + '</div>' +
+    '<section class="rep-tiles">' +
+      tile('Profit · ' + esc(reportMonth ? finMonthName(reportMonth) + ' ' + reportMonth.slice(0, 4) : 'all time'), finMoney(t.profit), t.missing ? '<em class="warn">' + t.missing + ' sale cost' + (t.missing === 1 ? '' : 's') + ' missing · provisional</em>' : 'After costs, expenses and returns', 'big' + (t.profit < 0 ? ' neg' : '')) +
+      tile('Sales', finMoney(t.revenue), 'After refunds to buyers') +
+      tile('Expenses', finMoney(t.expense), 'Incl. postage, fees, returns') +
+      tile('Awaiting payout', finMoney(pending), 'All recorded orders') +
+    '</section>' +
+    (rows.length ? finFlow(t, rows) : '') +
+    '<section class="fin-card"><h2 class="fin-eyebrow">Download</h2>' +
+      doc('data-trade="csv"', 'receipt', 'Spreadsheet (CSV)', 'Every line for ' + esc(repPeriodLabel(reportMonth).toLowerCase() === 'all time' ? 'all time' : finMonthName(reportMonth) + ' ' + reportMonth.slice(0, 4)) + ', for your accountant or Excel', 'Export') +
+      doc('data-trade="print"', 'pen', 'Report (PDF)', 'Summary, totals by type and the full ledger. Print or save as PDF', 'Print') +
+    '</section>' +
+    (typeof taxCard === 'function' ? taxCard() : '') +
+    (typeof reportingCard === 'function' ? reportingCard() : '') +
+    '<details class="report-ledger fin-card"' + (reportLedgerOpen ? ' open' : '') + '><summary><span class="fin-eyebrow">All transactions</span><span class="view-count">' + rows.length + '</span></summary>' +
+      '<div class="rep-ledger-tools">' + sortControl('reports', 'newest', DATE_SORTS) + (undated && !reportMonth ? '<small>' + undated + ' undated line' + (undated === 1 ? '' : 's') + ' included in All time</small>' : '') + '</div>' +
+      (sorted.length ? '<ul class="fin-recent">' + sorted.map(repLedgerRow).join('') + '</ul>' : '<p class="fin-sub">No entries in this period.</p>') +
+    '</details></div>';
+}
+document.addEventListener('click', event => {
+  const m = event.target.closest('[data-report-month]');
+  if (m) { reportMonth = m.dataset.reportMonth; render(); }
+});
+reportsView = reportsViewNew;
