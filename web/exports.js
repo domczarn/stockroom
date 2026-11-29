@@ -15,7 +15,8 @@ function exportCell(value, type) {
 }
 // columns: [{label, type: 'text'|'money'|'date'|'number', get: row => value}]; totals: labels of money columns to sum.
 function exportCsv(filename, columns, rows, {total = false} = {}) {
-  const lines = [columns.map(c => exportCell(c.label)).join(',')];
+  const cur = typeof region === 'function' ? region().currency : 'GBP';
+  const lines = [columns.map(c => exportCell(String(c.label).replace('(GBP)', '(' + cur + ')'))).join(',')];
   for (const row of rows) lines.push(columns.map(c => exportCell(c.get(row), c.type)).join(','));
   if (total && rows.length) lines.push(columns.map((c, i) => i === 0 ? 'TOTAL' : c.type === 'money' ? exportCell(rows.reduce((n, r) => n + (Number(c.get(r)) || 0), 0), 'money') : '').join(','));
   const blob = new Blob(['﻿' + lines.join('\r\n') + '\r\n'], {type: 'text/csv;charset=utf-8'});
