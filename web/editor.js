@@ -8,7 +8,7 @@ const ED_CARDS = [
   {key: 'money', title: 'Price', fields: ['cost', 'price', '.pg-hint']},
   {key: 'buying', title: 'Buying', fields: ['purchasedAt', 'purchaseSource', 'paidBy', '.receipt-field[data-receipt-for=item]', 'sourcingRunId']},
   {key: 'where', title: 'Where it is', more: true, fields: ['stage', 'receivedAt', 'listedAt', 'platform', 'location', 'styleCode']},
-  {key: 'details', title: 'Listing details', more: true, fields: ['garment', 'color', 'material', 'measurements', 'flaws']},
+  {key: 'details', title: 'Listing details', more: true, fields: ['garment', 'color', 'material', 'measurements', '.measure-tool', 'flaws']},
   {key: 'sale', title: 'Sale', more: true, fields: ['status', '#actualLabel', '#refundDateLabel', '#itemTradeHistory']},
   {key: 'notes', title: 'Notes', more: true, fields: ['notes']},
 ];

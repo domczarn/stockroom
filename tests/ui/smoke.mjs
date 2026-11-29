@@ -642,6 +642,16 @@ for (const viewport of [{width: 390, height: 844}, {width: 1440, height: 900}]) 
     await page.keyboard.press('Escape');
     await page.click('[data-view-activity=all]');
   });
+  if (viewport.width < 500) await check('home: chart kept, today tiles, actions, tip', viewport, async page => {
+    await go(page, 'Dashboard');
+    await page.waitForSelector('.mh .mh-chart-wrap');
+    assert.equal(await page.$$eval('.hm-tiles .hm-tile', t => t.length), 3);
+    assert.ok(await page.$('.hm-actions [data-scan-open]') && await page.$('.hm-tip .mh-pulse-cta'));
+    await page.click('[data-hm-tolist]');
+    await page.waitForFunction(() => tab === 'Stock');
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1), false);
+    await go(page, 'Dashboard');
+  });
   await check('reports: period chips, tiles, downloads, ledger', viewport, async page => {
     await go(page, 'Reports');
     await page.waitForSelector('.rep .rep-tile.big');

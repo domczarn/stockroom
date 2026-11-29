@@ -4139,3 +4139,57 @@ html body #view .rep .tax-lines,html body #view .rep .tax-line{background:none!i
 html body #view .rep .report-ledger{gap:6px}
 html body #view .rep .report-ledger>summary{padding:0!important;margin:0!important;background:none!important;border:0!important}
 html body #view .rep .tax-lines{border:0!important;box-shadow:none!important}html body #view .rep .tax-line{border-left:0!important;border-right:0!important}html body #view .rep .report-ledger>summary{display:flex!important;gap:10px}html body #view .rep .report-ledger>summary .view-count{margin-left:auto!important}
+/* ===== Home: everything under the chart in the new card style ===== */
+html body #view .mh-sheet.hm{display:grid;gap:12px;background:none!important;border:0!important;box-shadow:none!important;padding:4px 0 0!important;margin:14px 0 0!important;border-radius:0!important}
+.hm-greet{display:flex;align-items:baseline;justify-content:space-between;gap:10px;padding:0 2px}
+html body #view .hm-greet h2{margin:0;font-size:22px;font-weight:700;letter-spacing:-.02em;color:var(--ink)}
+.hm-greet small{font-size:13px;color:var(--ink-3)}
+.hm-tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+html body #view .hm-tile{position:relative;display:grid;gap:2px;align-content:start;text-align:left;padding:12px;min-height:96px;height:auto;border-radius:18px;border:1px solid var(--line)!important;background:var(--bg-1)!important;color:var(--ink);margin:0;width:auto;box-shadow:none!important}
+.hm-ico{width:30px;height:30px;border-radius:10px;display:grid;place-items:center;background:color-mix(in srgb,var(--pip) 14%,transparent);color:var(--pip);margin-bottom:6px}
+html body #view .hm-tile small{font-family:var(--mono);font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-3)}
+html body #view .hm-tile b{font-size:21px;font-weight:650;font-variant-numeric:tabular-nums;letter-spacing:-.02em;color:var(--ink)}
+html body #view .hm-tile.hot{border-color:color-mix(in srgb,var(--warn,#f5a524) 45%,var(--line))!important}
+.hm-tile.hot .hm-ico{background:color-mix(in srgb,var(--warn,#f5a524) 16%,transparent);color:var(--warn,#f5a524)}
+.hm-actions{margin:0}
+html body #view .hm-tip{border:1px solid var(--line)!important;border-radius:20px!important;background:radial-gradient(120% 120% at 100% 0%,color-mix(in srgb,var(--pip) 14%,transparent),transparent 60%),var(--bg-1)!important;padding:14px 16px!important;display:grid;gap:8px;margin:0!important;box-shadow:none!important;overflow:visible}
+.hm-tip-head{display:flex;align-items:center;gap:8px}
+html body #view .hm-tip .mh-pulse-orb{width:18px;height:18px;flex:none}
+.hm-tip-head .mh-dots{margin-left:auto;display:flex;gap:4px}
+.hm-tip-head .mh-dots i{width:6px;height:6px;border-radius:3px;background:var(--line-3,#3a3a44);transition:width .25s}
+.hm-tip-head .mh-dots i.on{width:16px;background:var(--pip)}
+html body #view .hm-tip .mh-pulse-body{padding:0!important;background:none!important;border:0!important;cursor:pointer}
+html body #view .hm-tip h3{margin:0 0 4px;font-size:17px;font-weight:650;color:var(--ink)}
+html body #view .hm-tip p{margin:0;font-size:14px;line-height:1.5;color:var(--ink-2)}
+html body #view .hm-tip p b{color:var(--ink);font-weight:600}
+html body #view .hm-tip .mh-pulse-cta{justify-self:start;display:inline-flex;align-items:center;gap:6px;height:40px;min-height:40px;padding:0 16px;border-radius:20px;border:0!important;background:var(--ink)!important;color:var(--bg)!important;font-size:14px;font-weight:600;width:auto;margin:2px 0 0}
+/* Ready to post */
+html body #view .ship-qr-panel{border:1px solid color-mix(in srgb,var(--warn,#f5a524) 35%,var(--line))!important;border-radius:20px!important;background:var(--bg-1)!important;padding:14px 16px!important;box-shadow:none!important;display:grid;gap:10px;margin:12px 0 0}
+html body #view .ship-qr-panel header h2{display:flex;align-items:center;gap:8px;margin:0;font-size:17px!important;font-weight:650}
+html body #view .ship-qr-panel header p{margin:2px 0 0;font-size:12.5px;color:var(--ink-3)}
+html body #view .ship-qr-list{display:grid;gap:0}
+html body #view .ship-qr-row{border:0!important;border-top:1px solid var(--line)!important;border-radius:0!important;background:none!important;padding:10px 0!important;margin:0!important}
+html body #view .ship-qr-row:first-child{border-top:0!important;padding-top:0!important}
+html body #view .ship-qr-thumb{width:44px;height:44px;border-radius:12px}
+html body #view .ship-qr-add{border-radius:18px!important;height:36px;min-height:36px}
+/* To do */
+html body #view .daily-actions{margin:16px 0 0;display:grid;gap:8px}
+html body #view .daily-heading h2{margin:0 4px;font-family:var(--mono);font-size:11px;font-weight:500;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-3)}
+html body #view .daily-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:8px}
+html body #view .daily-grid:empty{display:none}
+html body #view .daily-actions:has(.daily-grid:empty){display:none}
+html body #view .daily-card{border:1px solid var(--line)!important;border-radius:18px!important;background:var(--bg-1)!important;padding:14px 16px!important;box-shadow:none!important;display:grid;gap:4px}
+html body #view .daily-card-head{display:flex;justify-content:space-between;align-items:center;border:0!important;padding:0 0 4px!important;margin:0}
+html body #view .daily-card-head h3{margin:0;font-size:15px;font-weight:650}
+html body #view .daily-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;width:100%;text-align:left;border:0!important;border-top:1px solid var(--line)!important;border-radius:0!important;background:none!important;padding:10px 0!important;margin:0;min-height:52px;color:var(--ink)}
+html body #view .daily-row span:first-child{display:grid;gap:2px;min-width:0}
+html body #view .daily-row strong{font-size:14px;font-weight:600;color:var(--ink)!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:1!important}
+html body #view .daily-row small{font-size:12px;color:var(--ink-3)}
+html body #view .daily-row>span:last-child{color:var(--pip)}
+/* Ask Pip */
+html body #view .pip-brain{border:1px solid var(--line)!important;border-radius:22px!important;background:radial-gradient(90% 120% at 0% 0%,color-mix(in srgb,var(--pip) 12%,transparent),transparent 55%),var(--bg-1)!important;box-shadow:none!important;margin:16px 0 0}
+html body #view .pip-signal{border-radius:16px!important;background:var(--bg)!important;border:1px solid var(--line)!important}
+html body #view .ask-pip-starters button{border-radius:18px!important}
+@media (max-width:800px){html body #view .ship-qr-panel{margin-top:12px}}
+@media (max-width:380px){.hm-tiles{grid-template-columns:1fr 1fr}.hm-tiles .hm-tile:last-child{grid-column:1/-1;min-height:0}}
+html body #view .daily-heading h2{font-family:var(--mono)!important;font-size:11px!important;font-weight:500!important;letter-spacing:.08em!important;text-transform:uppercase;color:var(--ink-3)!important;margin:0 4px!important}

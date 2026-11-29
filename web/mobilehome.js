@@ -140,6 +140,7 @@ function mobileHome() {
   const trades = db.trades || [];
   const owed = trades.filter(t => ['Sold', 'Posted', 'Completed'].includes(tradeStatus(t))).reduce((n, t) => n + saleRemaining(t), 0);
   const toPost = trades.filter(t => tradeStatus(t) === 'Sold' && saleRemaining(t) > 0).length;
+  const toList = db.items.filter(i => !i.deletedAt && i.status === 'In Stock' && ['photos', 'ready'].includes(stockWorkflow(i))).length;
   const hour = Number(new Intl.DateTimeFormat('en-GB', {timeZone: 'Europe/London', hour: 'numeric', hourCycle: 'h23'}).format(new Date()));
   const greeting = hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
   const pulses = mhPulses(today), p = pulses[mhPulse % pulses.length];
@@ -155,16 +156,17 @@ function mobileHome() {
     '<div class="mh-chart-wrap">' + mhChart(mhSeries(rows, mhRange, today)) + (soldNow || tNow.revenue ? '' : '<p class="chart-empty">No sales ' + (mhRange === 1 ? 'in the last 24 hours' : 'in the last ' + mhRange + ' days') + '. Your sales chart here as they come in.</p>') + '</div>' +
     '<div class="mh-pills"><div class="mh-range" role="group" aria-label="Chart range">' + [1, 7, 30, 90].map(r => '<button type="button" data-mh-range="' + r + '" aria-pressed="' + (r === mhRange) + '">' + (r === 1 ? '24H' : r + 'D') + '</button>').join('') + '</div>' +
       '<button type="button" class="mh-pill" data-tab="Reports"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h10l4 4v12H5z"/><path d="M9 13h6M9 17h4"/></svg>View report</button></div>' +
-    '<div class="mh-sheet">' +
-      '<h2>' + greeting + '! Here’s your activity</h2>' +
-      '<div class="mh-tiles">' +
-        '<button type="button" class="mh-tile" data-tab="Activity"><small>Money on the way</small><b>' + gbp(owed) + '</b><span aria-hidden="true">£</span></button>' +
-        '<button type="button" class="mh-tile" ' + (typeof awaitingPost === 'function' && awaitingPost().some(r => r.item.shipQr) ? 'data-dropoff' : 'data-mh-scroll="todo"') + '><small>Parcels to post</small><b>' + toPost + '</b><span aria-hidden="true">' + uiIcon('package') + '</span></button>' +
+    '<div class="mh-sheet hm">' +
+      '<div class="hm-greet"><h2>' + greeting + '</h2><small>' + esc(dateLabel(today)) + '</small></div>' +
+      '<div class="hm-tiles">' +
+        '<button type="button" class="mh-tile hm-tile" data-tab="Activity"><span class="hm-ico" aria-hidden="true">' + uiIcon('truck', 18) + '</span><small>On the way</small><b>' + finMoney(owed) + '</b></button>' +
+        '<button type="button" class="mh-tile hm-tile' + (toPost ? ' hot' : '') + '" ' + (typeof awaitingPost === 'function' && awaitingPost().some(r => r.item.shipQr) ? 'data-dropoff' : 'data-mh-scroll="todo"') + '><span class="hm-ico" aria-hidden="true">' + uiIcon('package', 18) + '</span><small>To post</small><b>' + toPost + '</b></button>' +
+        '<button type="button" class="mh-tile hm-tile" data-hm-tolist><span class="hm-ico" aria-hidden="true">' + uiIcon('tag', 18) + '</span><small>To list</small><b>' + toList + '</b></button>' +
       '</div>' +
-      '<div class="mh-pulse"><div class="mh-pulse-head"><span class="mh-pulse-orb"></span>Pip’s tip' + (pulses.length > 1 ? '<span class="mh-dots">' + pulses.map((_, i) => '<i class="' + (i === mhPulse % pulses.length ? 'on' : '') + '"></i>').join('') + '</span>' : '') + '</div>' +
-        '<div class="mh-pulse-body" ' + (pulses.length > 1 ? 'data-mh-next' : '') + '><h3>' + p.title + '</h3><p>' + p.body + '</p></div>' +
-        '<button type="button" class="mh-pulse-cta" ' + p.act + '>' + p.cta + '<span aria-hidden="true">→</span></button></div>' +
-      (ro ? '' : '<div class="mh-quick"><button type="button" data-scan-open><span>' + uiIcon('camera', 20) + '</span>Buy or pass</button><button type="button" data-shot-import><span>' + uiIcon('image', 20) + '</span>Screenshots</button><button type="button" data-mh-add><span>＋</span>Add stock</button></div>') +
+      (ro ? '' : '<div class="fin-actions hm-actions"><button type="button" class="fin-act" data-scan-open>' + uiIcon('camera', 20) + 'Buy or pass</button><button type="button" class="fin-act" data-shot-import>' + uiIcon('image', 20) + 'Screenshots</button><button type="button" class="fin-act" data-mh-add>' + uiIcon('plus', 20) + 'Add stock</button></div>') +
+      '<section class="mh-pulse hm-tip"><div class="hm-tip-head"><span class="mh-pulse-orb" aria-hidden="true"></span><span class="fin-eyebrow">Pip’s tip</span>' + (pulses.length > 1 ? '<span class="mh-dots" aria-hidden="true">' + pulses.map((_, i) => '<i class="' + (i === mhPulse % pulses.length ? 'on' : '') + '"></i>').join('') + '</span>' : '') + '</div>' +
+        '<div class="mh-pulse-body" ' + (pulses.length > 1 ? 'data-mh-next role="button" tabindex="0" aria-label="Next tip"' : '') + '><h3>' + p.title + '</h3><p>' + p.body + '</p></div>' +
+        '<button type="button" class="mh-pulse-cta" ' + p.act + '>' + p.cta + '<span aria-hidden="true">→</span></button></section>' +
     '</div>' +
     '<button class="action" id="add" type="button" hidden>＋ Add stock</button>' +
   '</section>';
@@ -190,6 +192,7 @@ document.addEventListener('click', event => {
   if (range) { mhRange = Number(range.dataset.mhRange); try { localStorage.setItem('mh-range', String(mhRange)); } catch {} if (typeof rc !== 'undefined') { rc.range = MH_TO_RC[mhRange]; rc.grain = ''; rc.selected = -1; if (typeof rcSave === 'function') rcSave(); } mhSwitchRange(); return; }
   if (t.closest('[data-mh-next]')) { mhPulse++; render(); return; }
   if (t.closest('[data-mh-add]')) { openItem(null); return; }
+  if (t.closest('[data-hm-tolist]')) { if (typeof s2Stage !== 'undefined' && typeof s2On === 'function' && s2On()) s2Stage = 'tolist'; navigate('Stock'); return; }
   const scroll = t.closest('[data-mh-scroll]');
   if (scroll) document.querySelector('.daily-actions')?.scrollIntoView({behavior: 'smooth', block: 'start'});
 });
