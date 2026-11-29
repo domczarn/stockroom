@@ -1,5 +1,5 @@
 'use strict';
-const $=id=>document.getElementById(id), gbp=n=>n==null?'—':new Intl.NumberFormat('en-GB',{style:'currency',currency:'GBP'}).format(n);
+const $=id=>document.getElementById(id), gbp=n=>n==null?'—':(typeof regionMoney==='function'?regionMoney(n):new Intl.NumberFormat('en-GB',{style:'currency',currency:'GBP'}).format(n));
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const key='domczarn.stock.v1';let db,tab=pushTabs.includes(new URLSearchParams(location.search).get('open'))?new URLSearchParams(location.search).get('open'):'Dashboard',filter='All',query='',edit=null;
 let syncBusy = false;

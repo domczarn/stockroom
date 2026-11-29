@@ -59,6 +59,9 @@ import {platformSaleEvent,receiptUpdate,verifiedSender} from '../worker/gmail.js
   assert.equal(verifiedSender('Depop <sold@alerts.depop.com>', auth('depop.com')), 'alerts.depop.com');
   assert.equal(verifiedSender('eBay - someone <x@members.ebay.co.uk>', auth('members.ebay.co.uk')), null, 'member messages are ignored');
   assert.equal(verifiedSender('eBay <ebay@ebay.com>', 'mx.google.com; dmarc=fail header.from=ebay.com'), null);
+  assert.equal(verifiedSender('Vinted <no-reply@vinted.ie>', auth('vinted.ie')), 'vinted.ie', 'Irish Vinted emails are read');
+  assert.equal(verifiedSender('Vinted <hello@vinted.ie>', auth('vinted.ie')), null, 'only the no-reply address');
+  assert.equal(verifiedSender('Vinted <no-reply@vinted.fr>', auth('vinted.fr')), null, 'French emails wait for a French reader');
   const msg = (from, d, subject) => ({id: '197a1365344ca3d7', internalDate: String(Date.parse('2026-11-20T09:13:00Z')), snippet: '', payload: {headers: [{name: 'From', value: from}, {name: 'Subject', value: subject}, {name: 'Authentication-Results', value: auth(d)}]}});
   const e = receiptUpdate(msg('eBay <ebay@ebay.com>', 'ebay.com', 'You made the sale for Nike Tech Fleece Hoodie Grey M'), 30, Date.parse('2026-11-21T00:00:00Z'));
   assert.equal(e.category, 'Sale'); assert.equal(e.platformSale.platform, 'eBay'); assert.equal(e.platformSale.title, 'Nike Tech Fleece Hoodie Grey M'); assert.ok(e.needsBody);

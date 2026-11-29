@@ -34,6 +34,10 @@ console.log('receipt ok');
   const at = '2026-11-19T13:15:31Z';
   assert.deepEqual(vintedEvent('You’ve sold an item on Vinted', 'Hello domczarn, fredlang has bought Black Ralph Lauren Quarter Zip £36.00 We will transfer the buyer&#39;s payment to your Vinted Balance', at),
     {type: 'sold', title: 'Black Ralph Lauren Quarter Zip', amount: 36, buyer: 'fredlang', date: '2026-11-19'});
+  // Ireland: same English email, euros.
+  assert.deepEqual(vintedEvent('You’ve sold an item on Vinted', 'Hello aoife, ciaranb has bought Green Barbour Jacket €48.50 We will transfer the buyer&#39;s payment to your Vinted Balance', at),
+    {type: 'sold', title: 'Green Barbour Jacket', amount: 48.5, buyer: 'ciaranb', date: '2026-11-19'});
+  assert.equal(vintedEvent('Item bumps - your invoice', '3-day Bump (2 items) €2.10 Total €2.10', at).amount, 2.1);
   assert.deepEqual(vintedEvent('This order is completed', 'domczarn, your sale is complete. Your sale of Grey True Religion Sweatshirt was completed successfully. Transaction ID: #24017520495 Date: 14/11/2026 21:28 Vinted Platform', '2026-11-14T20:28:39Z'),
     {type: 'completed', title: 'Grey True Religion Sweatshirt', transactionId: '24017520495', date: '2026-11-14'});
   assert.equal(vintedEvent('White zip up top - Confirmation needed', 'Hi domczarn, Your order has been marked as delivered.', at).type, 'delivered');

@@ -10,7 +10,8 @@ const growRound = n => n < 10 ? Math.round(n * 2) / 2 : Math.round(n);
 const UK_BANK_HOLIDAYS = new Set(['2026-01-01', '2026-04-03', '2026-04-06', '2026-05-04', '2026-05-25', '2026-08-31', '2026-12-25', '2026-12-28',
   '2027-01-01', '2027-03-26', '2027-03-29', '2027-05-03', '2027-05-31', '2027-08-30', '2027-12-27', '2027-12-28',
   '2028-01-03', '2028-04-14', '2028-04-17', '2028-05-01', '2028-05-29', '2028-08-28', '2028-12-25', '2028-12-26']);
-const growWorkday = d => d.getUTCDay() % 6 !== 0 && !UK_BANK_HOLIDAYS.has(growIso(d));
+// Weekends never count. UK bank holidays only count for UK sellers; elsewhere Vinted's local holidays aren't listed yet.
+const growWorkday = d => d.getUTCDay() % 6 !== 0 && !((typeof isUK !== 'function' || isUK()) && UK_BANK_HOLIDAYS.has(growIso(d)));
 function shipDeadline(soldAt, days = 5) {
   const d = new Date(String(soldAt).slice(0, 10) + 'T12:00:00Z');
   if (!Number.isFinite(d.getTime())) return null;
@@ -236,7 +237,10 @@ function fillSourcingSelect(item) {
 }
 
 // ---------- HMRC platform reporting tracker ----------
-const REPORT_SALES = Object.values(TAX_RATES).at(-1).platformReporting.sales, REPORT_GROSS = Object.values(TAX_RATES).at(-1).platformReporting.gbp;   // from taxrates.js
+const REPORT_SALES = Object.values(TAX_RATES).at(-1).platformReporting.sales;
+// UK: about £1,700 (HMRC). EU: €2,000 (DAC7). Other EU currencies: the sales count only, as the € limit doesn't convert cleanly.
+const reportGross = () => typeof isUK !== 'function' || isUK() ? Object.values(TAX_RATES).at(-1).platformReporting.gbp : region().currency === 'EUR' ? 2000 : Infinity;
+const reportAuthority = () => typeof isUK !== 'function' || isUK() ? 'HMRC' : 'your tax office';
 function reportingPlatforms(year = todayUK().slice(0, 4)) {
   const items = new Map(db.items.map(i => [i.id, i]));
   const platforms = new Map();
@@ -252,12 +256,12 @@ function reportingCard() {
   const year = todayUK().slice(0, 4), platforms = reportingPlatforms(year);
   const bar = (v, max) => '<span class="track"><span class="' + (v >= max ? 'hmrc-over' : 'green') + '" data-w="' + Math.min(100, Math.round(v / max * 100)) + '"></span></span>';
   const rows = [...platforms.entries()].sort((a, b) => b[1].sales - a[1].sales).map(([name, p]) => {
-    const hit = p.sales >= REPORT_SALES || p.gross >= REPORT_GROSS;
+    const REPORT_GROSS = reportGross(), hit = p.sales >= REPORT_SALES || p.gross >= REPORT_GROSS;
     return '<div class="hmrc-row"><div class="hmrc-name"><b>' + esc(name) + '</b><span class="tag' + (hit ? ' pending' : '') + '">' + (hit ? 'Will be reported' : 'Under the limits') + '</span></div>' +
       '<div class="hmrc-meter"><small>' + p.sales + ' of ' + REPORT_SALES + ' sales</small>' + bar(p.sales, REPORT_SALES) + '</div>' +
-      '<div class="hmrc-meter"><small>' + gbp(p.gross) + ' of ~' + gbp(REPORT_GROSS) + '</small>' + bar(p.gross, REPORT_GROSS) + '</div></div>';
+      (Number.isFinite(REPORT_GROSS) ? '<div class="hmrc-meter"><small>' + gbp(p.gross) + ' of ~' + gbp(REPORT_GROSS) + '</small>' + bar(p.gross, REPORT_GROSS) + '</div>' : '') + '</div>';
   }).join('');
-  return '<section class="panel hmrc-card"><h2>HMRC platform reporting · ' + year + '</h2><p>Selling platforms send HMRC your details once you make 30 sales or receive about £1,700 (€2,000) with them in a calendar year. Being reported isn’t a tax bill: tax depends on whether you’re trading, and the trading allowance below.</p>' + rows +
+  return (isUK() ? '<section class="panel hmrc-card"><h2>HMRC platform reporting · ' + year + '</h2><p>Selling platforms send HMRC your details once you make 30 sales or receive about £1,700 (€2,000) with them in a calendar year. Being reported isn’t a tax bill: tax depends on whether you’re trading, and the trading allowance below.</p>' : '<section class="panel hmrc-card"><h2>Platform reporting (DAC7) · ' + year + '</h2><p>Under EU rules, selling platforms send your tax office your details once you make 30 sales or receive €2,000 with them in a calendar year. Being reported isn’t a tax bill: what you owe depends on your country’s rules.</p>') + rows +
     '<p class="footnote">Counts sales recorded in Stockroom for ' + year + ', by each item’s selling platform. Not tax advice.</p></section>';
 }
 

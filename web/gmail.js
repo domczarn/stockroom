@@ -40,7 +40,7 @@ function renderGmail(){
     const action=!available?'<p class="footnote">Personal Gmail connection is unavailable until Stockroom’s Google setup is complete. You can still find your receipts in Gmail and record items in Stockroom.</p>':
       location.origin!==url?'<a class="action" href="'+esc(url)+'/?open=Vinted%20updates">Continue on stockroom.bookednpaid.com</a>':
       '<button type="button" class="action" data-gmail-action="connect"'+(gmailBusy?' disabled':'')+'>Choose Gmail account</button>';
-    renderPart(panel,gmailSetup(0)+action+' <a class="secondary" href="https://mail.google.com/mail/u/0/#search/from%3Ano-reply%40vinted.co.uk" target="_blank" rel="noopener noreferrer">Find Vinted emails in Gmail ↗</a>');
+    renderPart(panel,gmailSetup(0)+action+' <a class="secondary" href="https://mail.google.com/mail/u/0/#search/from%3Ano-reply%40'+(typeof region==='function'?region().site:'vinted.co.uk')+'" target="_blank" rel="noopener noreferrer">Find Vinted emails in Gmail ↗</a>');
     return;
   }
   if(connection.mode==='forward'){renderPart(panel,forwardPanel(connection));gmailReceiptsView(connection,updates,gmailBusy?' disabled':'');return;}

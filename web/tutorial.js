@@ -65,7 +65,7 @@ const TUT_STEPS = [
   {title: 'Post it with the QR code', text: 'Vinted emails you a drop-off QR code and Stockroom attaches it to the sale. Tap <b>Show QR code</b>.', target: () => tutVisible('.s2-item .s2-cta'), done: () => document.querySelector('.qr-view.open')},
   {title: 'Show this at the drop-off', text: 'Brightness up, scan, done. This one’s a practice code. Tap <b>×</b> to close it.', target: () => document.querySelector('.qr-view [data-qr-close]'), done: () => !document.querySelector('.qr-view')},
   {title: 'See your money', text: 'Close the piece, then tap <b>Finance</b>.', target: () => document.querySelector('.s2-item.open') ? document.querySelector('[data-s2-item-close]') : tutVisible('nav [data-tab="Finance"]'), done: () => tab === 'Finance' && document.querySelector('.fin-hero')},
-  {title: 'Profit, worked out for you', text: '£25 sale, minus the £6 the jumper cost and the mailing bags: that’s your real profit, ready for tax time.', target: () => document.querySelector('.fin-hero'), next: 'Got it'},
+  {title: 'Profit, worked out for you', get text() { return gbp(25).replace(/\.00$/, '') + ' sale, minus the ' + gbp(6).replace(/\.00$/, '') + ' the jumper cost and the mailing bags: that’s your real profit, ready for tax time.'; }, target: () => document.querySelector('.fin-hero'), next: 'Got it'},
 ];
 
 function tutHtml() {

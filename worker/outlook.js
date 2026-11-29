@@ -2,7 +2,7 @@
 // Google's. Same storage, same email reader and same sender checks as Gmail; only fetching the emails differs.
 // Off until MS_CLIENT_ID and MS_CLIENT_SECRET are set (Azure app registration, redirect URI below).
 import {HttpError} from './security.js';
-import {receiptUpdate, enrichFromParts, verifiedSender, countVintedMail, COURIER_DOMAINS, PLATFORM_SENDERS, protect, unprotect, random, connection, mailboxPattern} from './gmail.js';
+import {receiptUpdate, enrichFromParts, verifiedSender, countVintedMail, COURIER_DOMAINS, PLATFORM_SENDERS, protect, unprotect, random, connection, mailboxPattern, VINTED_DOMAINS, VINTED_SENDERS} from './gmail.js';
 import {forwardedSender} from './inbound.js';
 
 export const MS_PREFIX = 'ms:';
@@ -73,7 +73,7 @@ export async function outlookFinish(env, user, url) {
 
 const trusted = address => {
   const a = String(address || '').toLowerCase(), domain = a.split('@')[1] || '';
-  return a === 'no-reply@vinted.co.uk' || PLATFORM_SENDERS[a] === domain || COURIER_DOMAINS.some(d => domain === d || domain.endsWith('.' + d));
+  return VINTED_SENDERS.includes(a) || PLATFORM_SENDERS[a] === domain || COURIER_DOMAINS.some(d => domain === d || domain.endsWith('.' + d));
 };
 export async function hexId(value) {
   const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(value));
@@ -109,7 +109,7 @@ export async function outlookFetch(env, user, row, now = Date.now()) {
     const received = Date.parse(full.receivedDateTime || m.receivedDateTime) || now;
     let receipt = receiptUpdate({id, internalDate: String(Math.min(received, now)), snippet: text.slice(0, 400),
       payload: {headers: [{name: 'From', value: from}, {name: 'Subject', value: full.subject || ''}, {name: 'Authentication-Results', value: 'mx.google.com; dmarc=pass header.from=' + sender}]}}, Math.max(1, row.days || 7), now);
-    if (sender === 'vinted.co.uk') await countVintedMail(env, [{subject: full.subject, receipt}]);
+    if (VINTED_DOMAINS.includes(sender)) await countVintedMail(env, [{subject: full.subject, receipt}]);
     if (!receipt) continue;
     let files = [];
     if (m.hasAttachments && (receipt.courier || receipt.event?.type === 'label') && budget > 1) {

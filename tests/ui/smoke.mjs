@@ -680,6 +680,17 @@ for (const viewport of [{width: 390, height: 844}, {width: 1440, height: 900}]) 
     await page.click('[data-wf-explore]');
     await page.waitForFunction(() => !document.querySelector('.welcome-first'));
   });
+  await check('countries: Ireland in euros with EU tax help, back to UK', viewport, async page => {
+    await page.evaluate(async () => { await setRegion('IE'); });
+    const ie = await page.evaluate(() => { navigate('Finance'); render(); const fin = document.querySelector('.fin-big').textContent;
+      navigate('Reports'); render(); return {fin, tax: document.querySelector('.tax-card h2')?.textContent || '', rep: document.querySelector('.hmrc-card h2')?.textContent || '', overflow: document.documentElement.scrollWidth > innerWidth + 1}; });
+    assert.match(ie.fin, /€/); assert.match(ie.tax, /Tax in Ireland/); assert.match(ie.rep, /DAC7/); assert.equal(ie.overflow, false);
+    await page.evaluate(() => { settingsSection = 'business'; navigate('Account'); render(); });
+    assert.ok(await page.evaluate(() => [...document.querySelectorAll('#businessForm [data-biz-uk]')].every(e => getComputedStyle(e).display === 'none')), 'UK-only fields hidden');
+    await page.evaluate(async () => { await setRegion('GB'); });
+    assert.match(await page.evaluate(() => { navigate('Finance'); render(); return document.querySelector('.fin-big').textContent; }), /£/);
+    await page.waitForFunction(() => !cloudSaving);
+  });
   await check('reports: period chips, tiles, downloads, ledger', viewport, async page => {
     await go(page, 'Reports');
     await page.waitForSelector('.rep .rep-tile.big');

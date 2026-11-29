@@ -125,6 +125,7 @@ function openWelcome() {
       point('tag', 'Free to start', 'No card needed. Add your first pieces and see if it suits you.') +
       point('receipt', 'Your data stays yours', 'Export everything any time. Delete your account from Settings in one tap.') +
     '</ul>' +
+    '<label class="wf-country"><span>Where do you sell on Vinted?</span><select data-wf-country>' + regionOptions(db?.business?.country || regionGuess()) + '</select></label>' +
     '<button type="button" class="tour-next wf-go" data-wf-practice>Try a 2-minute practice run</button>' +
     '<button type="button" class="wf-alt" data-wf-add>Skip it, add my first piece</button>' +
     '<button type="button" class="tour-explore" data-wf-explore>I’ll look around first</button></div>';
@@ -136,7 +137,13 @@ function openWelcome() {
 document.addEventListener('click', event => {
   const t = event.target;
   if (!tourEl || !t.closest('.welcome-first')) return;
-  if (t.closest('[data-wf-practice]')) { closeTour(false); setTimeout(() => { if (typeof tutOpen === 'function') { tutOpen(); tutStart(); } }, 350); return; }
-  if (t.closest('[data-wf-add]')) { closeTour(true); return; }
-  if (t.closest('[data-wf-explore]')) closeTour(false);
+  const go = t.closest('[data-wf-practice], [data-wf-add], [data-wf-explore]');
+  if (!go) return;
+  const pick = tourEl.querySelector('[data-wf-country]')?.value;
+  // Save the country first, so prices and help are right from the first screen.
+  void (async () => {
+    if (pick && (pick !== regionCode() || !db?.business?.country) && !isReadOnly()) { try { await setRegion(pick); } catch {} }
+    if (go.matches('[data-wf-practice]')) { closeTour(false); setTimeout(() => { if (typeof tutOpen === 'function') { tutOpen(); tutStart(); } }, 350); }
+    else closeTour(go.matches('[data-wf-add]'));
+  })();
 });

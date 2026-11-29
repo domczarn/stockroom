@@ -105,6 +105,7 @@ function validateTrades(data, itemIds) {
 }
 
 const photoPattern=/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/;
+const COUNTRIES=['GB','IE','FR','DE','AT','BE','NL','LU','ES','PT','IT','PL','CZ','SK','LT','LV','EE','HU','RO','HR','SI','GR','FI','SE','DK'];
 const PAID_BY=['company','director-card','director-cash','business','personal'];
 // A receipt is a fresh photo (moved to storage on save) or one already in this account's storage.
 const receiptOk=(v,owner)=>typeof v==='string'&&((photoPattern.test(v)&&v.length<3000000)||new RegExp('^/api/media/'+encodeURIComponent(owner).replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'/[a-f0-9-]{36}$').test(v));
@@ -158,7 +159,7 @@ export function validateWorkspace(data,owner) {
     if(!b||typeof b!=='object'||Array.isArray(b)||Object.keys(b).length>30||!['sole','ltd'].includes(b.structure)||!string(b.name,160)||
       (b.companyNumber!==undefined&&b.companyNumber!==''&&!/^[A-Z0-9]{8}$/.test(b.companyNumber))||(b.yearEnd!==undefined&&b.yearEnd!==''&&!/^(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(b.yearEnd))||
       ![b.otherIncome,b.otherCompanyProfit,b.retainedProfit,b.taxPot].every(num)||(b.otherIncome!==undefined&&b.otherIncome<0)||(b.taxPot!==undefined&&(b.taxPot<0||b.taxPot>60))||
-      ![b.vat,b.useOfHome].every(v=>v===undefined||typeof v==='boolean'))throw new HttpError(400,'Invalid business details.');
+      ![b.vat,b.useOfHome].every(v=>v===undefined||typeof v==='boolean')||(b.country!==undefined&&!COUNTRIES.includes(b.country)))throw new HttpError(400,'Invalid business details.');
   }
   if(data.bulkOrders!==undefined){
     const seen=new Set(),safeLink=v=>{try{const u=new URL(v);return u.protocol==='https:'&&!u.username&&!u.password;}catch{return false;}};

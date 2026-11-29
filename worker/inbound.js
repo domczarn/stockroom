@@ -3,7 +3,7 @@
 // email (Gmail, Outlook…) for Vinted, courier, eBay and Depop emails; Cloudflare Email Routing hands each email to
 // this Worker, and it goes through exactly the same reader as Gmail sync. No Google permission, no 100-user cap.
 import PostalMime from 'postal-mime';
-import {receiptUpdate, enrichFromParts, capFreeSales, verifiedSender, countVintedMail, COURIER_DOMAINS, PLATFORM_SENDERS} from './gmail.js';
+import {receiptUpdate, enrichFromParts, capFreeSales, verifiedSender, countVintedMail, COURIER_DOMAINS, PLATFORM_SENDERS, VINTED_DOMAINS, VINTED_SENDERS} from './gmail.js';
 import {isPro} from './billing.js';
 import {notifyAccount} from './push.js';
 import {HttpError} from './security.js';
@@ -17,7 +17,7 @@ export function forwardAddress(env, row) {
 }
 // The Gmail search a seller pastes into "Create filter" so only these emails are forwarded.
 export function forwardFilter() {
-  return 'from:(' + ['no-reply@vinted.co.uk', ...Object.keys(PLATFORM_SENDERS), ...COURIER_DOMAINS.map(d => '@' + d)].join(' OR ') + ')';
+  return 'from:(' + [...VINTED_SENDERS, ...Object.keys(PLATFORM_SENDERS), ...COURIER_DOMAINS.map(d => '@' + d)].join(' OR ') + ')';
 }
 
 export async function startForwarding(env, user) {
@@ -83,7 +83,7 @@ export async function inboundEmail(message, env, context) {
   const fake = {id, internalDate: String(Math.min(sent, now)), snippet: text.slice(0, 400),
     payload: {headers: [{name: 'From', value: fromHeader}, {name: 'Subject', value: email.subject || ''}, {name: 'Authentication-Results', value: 'mx.google.com; dmarc=pass header.from=' + sender}]}};
   let receipt = receiptUpdate(fake, 30, now);
-  if (sender === 'vinted.co.uk') await countVintedMail(env, [{subject: email.subject, receipt}]);
+  if (VINTED_DOMAINS.includes(sender)) await countVintedMail(env, [{subject: email.subject, receipt}]);
   if (!receipt) return;
   const files = (email.attachments || []).map(a => ({name: a.filename || 'attachment', type: a.mimeType, size: a.content?.byteLength || 0, bytes: new Uint8Array(a.content || new ArrayBuffer(0))}));
   if (receipt.needsBody || receipt.courier || receipt.platformSale || (receipt.event?.type === 'label' && !receipt.event.tracking))
@@ -129,7 +129,7 @@ export async function emailSetupSteps(env, user, row) {
     '4. Settings → Filters and Blocked Addresses → Create a new filter → paste this into "From":', '', filter, '',
     '   → Create filter → tick "Forward it to" → choose your Stockroom address → Create filter.', '',
     'OUTLOOK / HOTMAIL',
-    'Settings → Mail → Rules → Add new rule → From: no-reply@vinted.co.uk (plus your couriers) → Redirect to: your Stockroom address → Save.', '',
+    'Settings → Mail → Rules → Add new rule → From: no-reply@vinted.co.uk or no-reply@vinted.ie (plus your couriers) → Redirect to: your Stockroom address → Save.', '',
     'Only the emails your rule sends reach Stockroom.', '', 'Pip'].join('\n');
   const res = await (env.RESEND_FETCH || fetch)('https://api.resend.com/emails', {method: 'POST', signal: AbortSignal.timeout(10000),
     headers: {authorization: 'Bearer ' + env.RESEND_API_KEY, 'content-type': 'application/json'},

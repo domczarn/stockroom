@@ -25,24 +25,25 @@ function businessPanel() {
   const yearEnd = b.yearEnd ? '2000-' + b.yearEnd : '';
   const row = (label, input, hint = '', only = '') => '<label class="biz-field"' + (only ? ' data-biz-only="' + only + '"' + ((only === 'ltd') !== ltd ? ' hidden' : '') : '') + '><span>' + label + '</span>' + input + (hint ? '<small>' + hint + '</small>' : '') + '</label>';
   const sw = (name, on, title, sub, only = '') => '<label class="st-row st-toggle"' + (only ? ' data-biz-only="' + only + '"' + ((only === 'ltd') !== ltd ? ' hidden' : '') : '') + '><span class="st-text"><b>' + title + '</b><small>' + sub + '</small></span><span class="st-right"><span class="st-switch"><input type="checkbox" name="' + name + '"' + (on ? ' checked' : '') + '><span></span></span></span></label>';
-  return '<form id="businessForm" class="biz-form" novalidate>' +
+  return '<form id="businessForm" class="biz-form" data-country="' + esc(b.country || 'GB') + '" novalidate>' +
+    '<div class="st-group"><h3 class="st-title">Where you sell</h3><div class="st-card st-pad st-fields"><label class="biz-field"><span>Country</span><select name="country" data-biz-country>' + regionOptions(b.country || 'GB') + '</select><small data-biz-country-note>' + regionNote(b.country || 'GB') + '</small></label></div></div>' +
     '<div class="st-group"><h3 class="st-title">How you trade</h3><fieldset class="biz-structure"><legend class="st-sr">Business structure</legend><div class="st-seg" role="radiogroup" aria-label="Business structure">' +
       [['sole', 'Sole trader'], ['ltd', 'Limited company']].map(([v, l]) => '<button type="button" role="radio" data-biz-structure="' + v + '" aria-checked="' + (b.structure === v) + '" aria-pressed="' + (b.structure === v) + '">' + l + '</button>').join('') +
     '</div><input type="hidden" name="structure" value="' + b.structure + '"></fieldset></div>' +
     '<div class="st-group"><h3 class="st-title">Details</h3><div class="st-card st-pad st-fields">' +
       row('Business name', '<input name="name" maxlength="160" autocomplete="organization" value="' + esc(b.name || '') + '" placeholder="Trading or company name">') +
-      row('Company number', '<input name="companyNumber" maxlength="8" inputmode="text" autocapitalize="characters" value="' + esc(b.companyNumber || '') + '" placeholder="e.g. 12345678">', '', 'ltd') +
+      '<div data-biz-uk>' + row('Company number', '<input name="companyNumber" maxlength="8" inputmode="text" autocapitalize="characters" value="' + esc(b.companyNumber || '') + '" placeholder="e.g. 12345678">', '', 'ltd') + '</div>' +
       row('Company year end', '<input name="yearEnd" type="date" value="' + yearEnd + '">', 'Only the day and month are used. The tax year is always 6 April to 5 April.', 'ltd') +
     '</div></div>' +
     '<div class="st-group"><h3 class="st-title">Income &amp; tax</h3><div class="st-card st-pad st-fields">' +
-      row('Your other income this tax year (£)', '<input name="otherIncome" type="number" inputmode="decimal" min="0" step="100" value="' + num(b.otherIncome) + '" placeholder="e.g. 24000">', 'Job pay or pension before tax. Sets your income tax band.') +
-      row('Profit kept from earlier years (£)', '<input name="retainedProfit" type="number" inputmode="decimal" step=".01" value="' + num(b.retainedProfit) + '" placeholder="0">', 'From your last accounts. Used to check dividends.', 'ltd') +
-      row('Other company profit this year (£)', '<input name="otherCompanyProfit" type="number" inputmode="decimal" step=".01" value="' + num(b.otherCompanyProfit) + '" placeholder="0">', 'Profit from anything else the company does. Sets the corporation tax rate.', 'ltd') +
+      '<div data-biz-uk>' + row('Your other income this tax year (£)', '<input name="otherIncome" type="number" inputmode="decimal" min="0" step="100" value="' + num(b.otherIncome) + '" placeholder="e.g. 24000">', 'Job pay or pension before tax. Sets your income tax band.') + '</div>' +
+      '<div data-biz-uk>' + row('Profit kept from earlier years (£)', '<input name="retainedProfit" type="number" inputmode="decimal" step=".01" value="' + num(b.retainedProfit) + '" placeholder="0">', 'From your last accounts. Used to check dividends.', 'ltd') + '</div>' +
+      '<div data-biz-uk>' + row('Other company profit this year (£)', '<input name="otherCompanyProfit" type="number" inputmode="decimal" step=".01" value="' + num(b.otherCompanyProfit) + '" placeholder="0">', 'Profit from anything else the company does. Sets the corporation tax rate.', 'ltd') + '</div>' +
       row('Tax pot', '<span class="biz-suffix"><input name="taxPot" type="number" inputmode="decimal" min="0" max="60" step="1" value="' + b.taxPot + '">%</span>', 'Share of profit to set aside. Suggested: ' + ratesOn(todayUK()).taxPot.ltd + '% for a company, ' + ratesOn(todayUK()).taxPot.sole + '% for a sole trader.') +
     '</div></div>' +
     '<div class="st-group"><div class="st-card">' +
       sw('vat', b.vat, 'VAT registered', 'Turn on only if you have a VAT number.') +
-      sw('useOfHome', b.useOfHome, 'Use-of-home allowance', '£' + ratesOn(todayUK()).useOfHomeWeekly + ' a week the company owes you for working from home.', 'ltd') +
+      '<div data-biz-uk>' + sw('useOfHome', b.useOfHome, 'Use-of-home allowance', '£' + ratesOn(todayUK()).useOfHomeWeekly + ' a week the company owes you for working from home.', 'ltd') + '</div>' +
     '</div><p class="st-foot">Tax rates last updated ' + new Date(RATES_UPDATED + 'T12:00:00Z').toLocaleDateString('en-GB', {day: 'numeric', month: 'long', year: 'numeric'}) + '. Estimates only, not tax advice.</p></div>' +
     '<p class="biz-error" id="businessError" role="alert"></p>' +
     '<div class="biz-actions st-save"><button class="action" id="businessSave">Save business details</button></div>' +
@@ -67,7 +68,7 @@ document.addEventListener('submit', async event => {
   if (typeof isReadOnly === 'function' && isReadOnly()) return;
   const f = event.target.elements, ltd = f.structure.value === 'ltd', err = $('businessError');
   const money = (v, allowNegative = false) => v === '' ? undefined : (Number.isFinite(Number(v)) && (allowNegative || Number(v) >= 0) ? Math.round(Number(v) * 100) / 100 : NaN);
-  const next = {structure: ltd ? 'ltd' : 'sole', name: f.name.value.trim(), vat: f.vat.checked,
+  const next = {structure: ltd ? 'ltd' : 'sole', country: REGIONS[f.country?.value] ? f.country.value : 'GB', name: f.name.value.trim(), vat: f.vat.checked,
     otherIncome: money(f.otherIncome.value), taxPot: money(f.taxPot.value)};
   if (ltd) Object.assign(next, {companyNumber: f.companyNumber.value.trim().toUpperCase(), yearEnd: f.yearEnd.value ? f.yearEnd.value.slice(5) : '',
     retainedProfit: money(f.retainedProfit.value, true), otherCompanyProfit: money(f.otherCompanyProfit.value, true), useOfHome: f.useOfHome.checked});
@@ -150,3 +151,17 @@ document.addEventListener('click', async event => {
   if (event.target.closest('[data-feed-reset]') && confirmReset()) void loadFeeds(true).then(() => toast('New links made. Update your spreadsheet.'));
 });
 function confirmReset() { return window.confirm ? window.confirm('Reset your spreadsheet links? Spreadsheets using the old links will stop updating until you paste the new ones.') : true; }
+
+// What changes when you pick a country, said plainly next to the picker.
+function regionNote(code) {
+  const r = REGIONS[code] || REGIONS.GB;
+  if (code === 'GB') return 'Pounds, HMRC Self Assessment help and UK bank holidays for postage.';
+  return 'Money in ' + curSym(r.currency) + '. Tax help shows your yearly totals and EU platform reporting.' + (r.email ? '' : ' Sales from ' + r.site + ' emails can’t be read yet, so add them by hand or tell Pip.');
+}
+document.addEventListener('change', event => {
+  const pick = event.target.closest('[data-biz-country]');
+  if (!pick) return;
+  const form = pick.closest('form');
+  form.dataset.country = pick.value;
+  const note = form.querySelector('[data-biz-country-note]'); if (note) note.textContent = regionNote(pick.value);
+});

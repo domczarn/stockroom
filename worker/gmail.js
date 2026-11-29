@@ -129,7 +129,7 @@ export function receiptUpdate(message,days,now=Date.now()){
     return {id:message.id,subject,category:'Sale',receivedAt:new Date(received).toISOString(),platformSale:{platform,title:ebay?title(ebay[1]):'',buyer:depop?depop[1].replace(/\.$/,'').slice(0,60):''},needsBody:true};
   }
   // Courier emails (InPost via Vinted, Evri, Royal Mail…) are read in full later and matched by tracking number.
-  if(sender!=='vinted.co.uk'){
+  if(!VINTED_DOMAINS.includes(sender)){
     if(!/(drop|locker|posted|ready|collect|deliver|on its way|heading|qr code|received your parcel|in transit|label)/i.test(subject))return null;
     return {id:message.id,subject,category:'Delivery',receivedAt:new Date(received).toISOString(),reviewed:true,quiet:true,courier:sender,needsBody:true};
   }
@@ -169,7 +169,7 @@ export function verifiedSender(from,auth){
   const address=(String(from).match(/<([^<>\s]+@[^<>\s]+)>\s*$/)||String(from).trim().match(/^([^<>\s]+@[^<>\s]+)$/)||[])[1]?.toLowerCase();
   if(!address)return null;
   const domain=address.split('@')[1];
-  if(!(domain==='vinted.co.uk'&&address==='no-reply@vinted.co.uk')&&!COURIER_DOMAINS.includes(domain)&&PLATFORM_SENDERS[address]!==domain)return null;
+  if(!(VINTED_DOMAINS.includes(domain)&&address==='no-reply@'+domain)&&!COURIER_DOMAINS.includes(domain)&&PLATFORM_SENDERS[address]!==domain)return null;
   if(!/^mx\.google\.com\s*;/i.test(auth||''))return null;
   const passed=[...String(auth).matchAll(/(?:^|[;\s])dmarc=pass\b[^;]*\bheader\.from=([a-z0-9.-]+)/gi)].map(m=>m[1].toLowerCase());
   return passed.some(d=>d===domain||domain.endsWith('.'+d))?domain:null;
@@ -276,7 +276,7 @@ export async function enrichFromParts(env,owner,receipt,{text,files},load){
 }
 
 // Turn a Vinted email (subject + Gmail's text preview) into a stock update Stockroom can apply.
-const snippetEntities={amp:'&',lt:'<',gt:'>',quot:'"',apos:"'",nbsp:' ',pound:'£'};
+const snippetEntities={amp:'&',lt:'<',gt:'>',quot:'"',apos:"'",nbsp:' ',pound:'£',euro:'€'};
 const decodeSnippet=text=>String(text||'').replace(/&#(\d+);/g,(_,n)=>String.fromCharCode(Number(n))).replace(/&([a-z]+);/gi,(m,n)=>snippetEntities[n.toLowerCase()]??m).replace(/\s+/g,' ').trim();
 const ukDate=iso=>new Date(iso).toLocaleDateString('en-CA',{timeZone:'Europe/London'});
 const title=text=>String(text||'').replace(/^["“”']+|["“”']+$/g,'').trim().slice(0,160);
@@ -286,27 +286,30 @@ export function platformSaleEvent(sale,text,receivedAt){
   const money=v=>v==null?null:Number(String(v).replace(/,/g,''));
   let amount=null,name=sale.title||'',buyer=sale.buyer||'';
   if(sale.platform==='eBay'){
-    amount=money((t.match(/Sold:\s*\|?\s*£\s?([\d,]+(?:\.\d{1,2})?)/i)||[])[1]);
+    amount=money((t.match(/Sold:\s*\|?\s*[£€]\s?([\d,]+(?:\.\d{1,2})?)/i)||[])[1]);
     buyer=buyer||((t.match(/Buyer:\s*\|?\s*([\w.-]{2,40})/i)||[])[1]||'');
   }else{
-    amount=money((t.match(/Item price\s*:?\s*£\s?([\d,]+(?:\.\d{1,2})?)/i)||[])[1]);
+    amount=money((t.match(/Item price\s*:?\s*[£€]\s?([\d,]+(?:\.\d{1,2})?)/i)||[])[1]);
     name=name||((t.match(/\bItem\s*\n?\s*:\s*\n?\s*([^\n]{2,160})/i)||[])[1]||'').trim();
   }
   if(!(amount>0)||!name)return null;
   return {type:'sold',title:title(name),amount,buyer:String(buyer).slice(0,60),platform:sale.platform,date:ukDate(receivedAt)};
 }
+// Vinted's English-language senders: UK and Ireland. Other countries' emails are in their own language and need their own reader.
+export const VINTED_DOMAINS=['vinted.co.uk','vinted.ie'];
+export const VINTED_SENDERS=VINTED_DOMAINS.map(d=>'no-reply@'+d);
 export function vintedEvent(subject,snippet,receivedAt){
   const text=decodeSnippet(snippet), date=ukDate(receivedAt);
   let m;
   // Paid Vinted extras: "Item bumps - your invoice" … "3-day Bump (1 item) £1.25 Total £1.25".
-  if(/\byour invoice\b/i.test(subject)&&(m=text.match(/\btotal\s*£\s?([\d,]+(?:\.\d{1,2})?)/i))){
+  if(/\byour invoice\b/i.test(subject)&&(m=text.match(/\btotal\s*[£€]\s?([\d,]+(?:\.\d{1,2})?)/i))){
     const amount=Number(m[1].replace(/,/g,''));
     if(!(amount>0))return null;
     const bump=text.match(/(\d+)-day bump\s*\((\d+) items?\)/i);
     const what=bump?'Vinted bump: '+bump[2]+' item'+(bump[2]==='1'?'':'s')+', '+bump[1]+' days':'Vinted '+title(subject.replace(/\s*-\s*your invoice.*$/i,'')).toLowerCase();
     return {type:'fee',title:what.slice(0,120),amount,date};
   }
-  if(/^you.ve sold an item/i.test(subject)&&(m=text.match(/,\s*(\S+) has bought (.+?) £\s?([\d,]+(?:\.\d{1,2})?)/i)))
+  if(/^you.ve sold an item/i.test(subject)&&(m=text.match(/,\s*(\S+) has bought (.+?) [£€]\s?([\d,]+(?:\.\d{1,2})?)/i)))
     return {type:'sold',title:title(m[2]),amount:Number(m[3].replace(/,/g,'')),buyer:m[1].slice(0,60),date};
   if(/^this order is completed/i.test(subject)&&(m=text.match(/your sale of (.+?) was completed successfully\.?(?:.*?transaction id:\s*#?(\d+))?(?:.*?date:\s*(\d{2})\/(\d{2})\/(\d{4}))?/i)))
     return {type:'completed',title:title(m[1]),transactionId:m[2]||'',date:m[5]?m[5]+'-'+m[4]+'-'+m[3]:date};
@@ -365,10 +368,10 @@ export async function check(env,user,context,row){
     const {access_token}=await googleToken(env,{refresh_token:token,grant_type:'refresh_token'});
     let budget=38-await renewWatch(env,row,access_token);
     // Cloudflare allows ~50 outside requests per run, so spend them carefully and pick up the rest next check.
-    const senders=['no-reply@vinted.co.uk',...Object.keys(PLATFORM_SENDERS),...COURIER_DOMAINS.map(d=>'@'+d)].map(f=>'from:'+f).join(' OR ');
+    const senders=[...VINTED_SENDERS,...Object.keys(PLATFORM_SENDERS),...COURIER_DOMAINS.map(d=>'@'+d)].map(f=>'from:'+f).join(' OR ');
     const list=await getGmail('messages',access_token,{q:'('+senders+') newer_than:'+row.days+'d',maxResults:'40',fields:'messages(id)'});
     // Also look further back for completed orders and labels, so older sales still close properly.
-    const older=await getGmail('messages',access_token,{q:'from:no-reply@vinted.co.uk (subject:"order is completed" OR subject:"shipping label") newer_than:'+BACKFILL_DAYS+'d',maxResults:'30',fields:'messages(id)'}).catch(()=>({}));
+    const older=await getGmail('messages',access_token,{q:'('+VINTED_SENDERS.map(a=>'from:'+a).join(' OR ')+') (subject:"order is completed" OR subject:"shipping label") newer_than:'+BACKFILL_DAYS+'d',maxResults:'30',fields:'messages(id)'}).catch(()=>({}));
     const ids=[...new Set([...(list.messages||[]),...(older.messages||[])].map(m=>m.id))].filter(id=>messageId.test(id));
     const knownReceipts=new Map(JSON.parse(row.receipts||'[]').map(r=>[r.id,r]));
     const results=[];
@@ -381,7 +384,7 @@ export async function check(env,user,context,row){
         format:'metadata',metadataHeaders:['From','Subject','Authentication-Results'],fields:'id,internalDate,snippet,payload(headers)'
       }).catch(()=>null)));
       const parsed=batch.filter(Boolean).map(message=>[message,receiptUpdate(message,BACKFILL_DAYS,now)]);
-      await countVintedMail(env,parsed.map(([m,r])=>{const h=n=>m.payload?.headers?.find(x=>x.name?.toLowerCase()===n)?.value||'';return verifiedSender(h('from'),h('authentication-results'))==='vinted.co.uk'?{subject:h('subject'),receipt:r}:null;}).filter(Boolean));
+      await countVintedMail(env,parsed.map(([m,r])=>{const h=n=>m.payload?.headers?.find(x=>x.name?.toLowerCase()===n)?.value||'';return VINTED_DOMAINS.includes(verifiedSender(h('from'),h('authentication-results')))?{subject:h('subject'),receipt:r}:null;}).filter(Boolean));
       results.push(...parsed.map(([,r])=>r).filter(Boolean));
     }
     // Full read for label and courier emails not read properly yet (tracking number, label PDF, QR code).
@@ -462,7 +465,7 @@ export async function gmailRoute(request,url,env,user,context){
 
 
 // ---------- Vinted purchase receipts -> stock (owner only) ----------
-const entities={amp:'&',lt:'<',gt:'>',quot:'"',apos:"'",nbsp:' ',pound:'£',rsquo:'’',lsquo:'‘',ldquo:'“',rdquo:'”'};
+const entities={amp:'&',lt:'<',gt:'>',quot:'"',apos:"'",nbsp:' ',pound:'£',euro:'€',rsquo:'’',lsquo:'‘',ldquo:'“',rdquo:'”'};
 function decodePart(data){
   const bin=atob(String(data||'').replace(/-/g,'+').replace(/_/g,'/'));
   return new TextDecoder().decode(Uint8Array.from(bin,c=>c.charCodeAt(0)));
@@ -483,7 +486,7 @@ export function receiptText(html){
 export function parsePurchaseReceipt(text){
   const pick=pattern=>text.match(pattern)?.[1]?.trim()||'';
   const name=pick(/(?:^|\n)Order\n([^\n]{1,400})\n/);
-  const cost=Number(pick(/(?:^|\n)Paid\n£\s*([\d,]+\.\d{2})/).replace(/,/g,''));
+  const cost=Number(pick(/(?:^|\n)Paid\n[£€]\s*([\d,]+\.\d{2})/).replace(/,/g,''));
   const transactionId=pick(/Transaction ID\n#?\s*(\d{5,30})/);
   const date=text.match(/Payment date\n(\d{2})\/(\d{2})\/(\d{4})(?:\s+(\d{2}):(\d{2}))?/);
   const seller=pick(/(?:^|\n)Seller\n([^\n]{1,80})\n/);

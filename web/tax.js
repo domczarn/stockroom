@@ -48,13 +48,14 @@ function taxSummary(start) {
 function reportingStatus(year = todayUK().slice(0, 4)) {
   const top = [...reportingPlatforms(year).entries()].sort((a, b) => b[1].sales - a[1].sales || b[1].gross - a[1].gross)[0] || ['Vinted', {sales: 0, gross: 0}];
   const [platform, {sales, gross}] = top;
-  return {year, platform, sales, money: gross, reported: sales >= REPORT_SALES || gross >= REPORT_GROSS, close: sales >= 20 || gross >= 1000};
+  return {year, platform, sales, money: gross, reported: sales >= REPORT_SALES || gross >= reportGross(), close: sales >= 20 || gross >= reportGross() * 0.6};
 }
 function reportingNudgeHtml() {
   if (typeof reportingPlatforms !== 'function') return '';   // grow.js may still be loading on the very first render
   const r = reportingStatus();
   if (!r.close) return '';
-  const text = r.reported ? r.platform + ' will report your ' + r.year + ' sales to HMRC' : (REPORT_SALES - r.sales) + ' sales or ' + gbp(Math.max(0, REPORT_GROSS - r.money)) + ' until ' + r.platform + ' reports you to HMRC';
+  const who = reportAuthority(), gross = reportGross();
+  const text = r.reported ? r.platform + ' will report your ' + r.year + ' sales to ' + who : (REPORT_SALES - r.sales) + ' sales' + (Number.isFinite(gross) ? ' or ' + gbp(Math.max(0, gross - r.money)) : '') + ' until ' + r.platform + ' reports you to ' + who;
   return '<button type="button" class="hmrc-nudge" data-hmrc-open><span aria-hidden="true">' + uiIcon('receipt') + '</span><span>' + esc(text) + '</span><b>Tax pack →</b></button>';
 }
 onHook('afterRender', () => {
@@ -67,7 +68,21 @@ onHook('afterRender', () => {
 });
 document.addEventListener('click', event => { if (event.target.closest('[data-hmrc-open]')) { navigate('Reports'); setTimeout(() => document.querySelector('.hmrc-card')?.scrollIntoView({block: 'start'}), 50); } });
 
+// Outside the UK: calendar-year totals and a simple put-aside from the seller's own %, without UK tax rules.
+function euTaxCard() {
+  const year = todayUK().slice(0, 4), r = region(), b = business();
+  const rows = accountingRows(db).filter(x => x.date && x.date.startsWith(year)), t = reportTotals(rows);
+  const aside = Math.max(0, t.profit) * (b.taxPot || 0) / 100;
+  const line = (label, value, sub) => '<div class="tax-line"><span>' + label + (sub ? '<small>' + sub + '</small>' : '') + '</span><strong>' + value + '</strong></div>';
+  return '<section class="tax-card panel tax-eu"><header><div><h2>Tax in ' + esc(r.name) + ' · ' + year + '</h2><p>Your totals for the calendar year, ready for your tax return or accountant.</p></div></header>' +
+    '<div class="tax-lines">' + line('Sales', gbp(t.revenue), 'minus refunds to buyers') + line('Cost of the pieces you sold', gbp(t.cost)) + line('Other costs', gbp(t.expense), 'packaging, postage, bumps, returns') + line('Profit', gbp(t.profit)) + '</div>' +
+    '<p class="tax-verdict">Put aside about <b>' + gbp(aside) + '</b> (' + b.taxPot + '% of your profit). Change the % in Settings → Business.</p>' +
+    (t.missing ? '<p class="tax-warn">' + t.missing + ' sale' + (t.missing === 1 ? ' has' : 's have') + ' no purchase cost. Add them for accurate figures.</p>' : '') +
+    '<div class="tax-actions"><button type="button" class="action" data-trade="csv">Download CSV</button><button type="button" class="secondary" data-trade="print">Print report</button></div>' +
+    '<p class="footnote">Stockroom doesn’t apply ' + esc(r.name) + '’s tax rules yet. These are your numbers, not tax advice: check with a local accountant.</p></section>';
+}
 function taxCard() {
+  if (typeof isUK === 'function' && !isUK()) return euTaxCard();
   // Companies don't use Self Assessment for trading profit, the trading allowance or Class 4: show the company view instead.
   if (typeof isLtd === 'function' && isLtd()) {
     const b = business();

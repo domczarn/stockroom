@@ -8,7 +8,7 @@ let finMonth = null;   // 'YYYY-MM' picked from the chart; null means this month
 const FIN_PERIODS = [['month', 'Month'], ['tax', 'Tax year'], ['all', 'All time']];
 const finMonthName = (ym, style = 'long') => new Date(ym + '-15T12:00:00Z').toLocaleDateString('en-GB', {month: style, timeZone: 'UTC'});
 const finShift = (ym, n) => { const [y, m] = ym.split('-').map(Number), d = new Date(Date.UTC(y, m - 1 + n, 1)); return d.toISOString().slice(0, 7); };
-const finMoney = v => (v < 0 ? '−' : '') + gbp(Math.abs(v)).replace(/\.00$/, '');
+const finMoney = v => (v < 0 ? '−' : '') + gbp(Math.abs(v)).replace(/([.,])00(?=\D*$)/, '').replace(/\s+$/, '');
 const finSigned = v => (v < 0 ? '−' : '+') + gbp(Math.abs(v)).replace(/\.00$/, '');
 const finEnd = ym => ym + '-31';
 
@@ -60,7 +60,7 @@ function finFlow(t, rows) {
   const other = t.expense - saleCosts;
   const scale = Math.max(t.revenue, 1);
   const line = (label, value, cls, hint) => '<div class="fin-flow-row ' + cls + '"><span>' + label + (hint ? '<small>' + hint + '</small>' : '') + '</span>' +
-    '<span class="fin-flow-bar" aria-hidden="true"><i style="--w:' + Math.min(100, Math.round(Math.abs(value) / scale * 100)) + '"></i></span><b>' + (cls === 'in' || cls === 'total' ? finMoney(value) : value ? '−' + finMoney(value) : '£0') + '</b></div>';
+    '<span class="fin-flow-bar" aria-hidden="true"><i style="--w:' + Math.min(100, Math.round(Math.abs(value) / scale * 100)) + '"></i></span><b>' + (cls === 'in' || cls === 'total' ? finMoney(value) : value ? '−' + finMoney(value) : finMoney(0)) + '</b></div>';
   return '<section class="fin-card"><h2 class="fin-eyebrow">Where it went</h2><div class="fin-flow">' +
     line('Sales', t.revenue, 'in', 'after refunds to buyers') +
     line('Clothes you sold', t.cost, 'out', 'what you paid for them') +
@@ -74,12 +74,15 @@ function finTiles() {
   const stock = db.items.filter(i => !i.deletedAt && i.status === 'In Stock'), tied = total(stock, i => Number(i.cost) || 0);
   const priced = stock.filter(i => Number.isFinite(i.price)), ifSold = total(priced, i => i.price - (Number(i.cost) || 0));
   let tax;
-  if (typeof isLtd === 'function' && isLtd()) tax = ['Company tax', 'See Reports', 'Corporation tax, not Self Assessment'];
+  if (typeof isUK === 'function' && !isUK()) {
+    const year = todayUK().slice(0, 4), p = reportTotals(accountingRows(db).filter(x => x.date && x.date.startsWith(year))).profit, pot = business().taxPot || 0;
+    tax = ['Put aside for tax', finMoney(Math.max(0, p) * pot / 100), pot + '% of ' + year + ' profit'];
+  } else if (typeof isLtd === 'function' && isLtd()) tax = ['Company tax', 'See Reports', 'Corporation tax, not Self Assessment'];
   else {
     const year = taxYearOf(todayUK()), s = taxSummary(year), other = otherIncome();
     const taxable = s.best === 'allowance-free' ? 0 : Math.min(s.actual, s.withAllowance);
     tax = other === null && taxable > 0 ? ['Put aside for tax', 'Set up', 'Add your other income in Reports']
-      : ['Put aside for tax', taxable > 0 ? gbp(taxToPutAside(taxable, other || 0).total).replace(/\.00$/, '') : '£0', taxable > 0 ? taxLabel(year) + ' so far' : s.best === 'allowance-free' ? 'Trading allowance covers you' : 'No profit to tax yet'];
+      : ['Put aside for tax', taxable > 0 ? gbp(taxToPutAside(taxable, other || 0).total).replace(/\.00$/, '') : finMoney(0), taxable > 0 ? taxLabel(year) + ' so far' : s.best === 'allowance-free' ? 'Trading allowance covers you' : 'No profit to tax yet'];
   }
   const tile = (attrs, label, value, sub, icon) => '<button type="button" class="fin-tile" ' + attrs + '><span class="fin-tile-icon" aria-hidden="true">' + uiIcon(icon, 18) + '</span><small>' + label + '</small><b>' + value + '</b><span>' + sub + '</span></button>';
   return '<div class="fin-tiles">' +
@@ -207,7 +210,7 @@ function transactionsView() {
     .map(([k, l]) => '<button type="button" data-view-activity="' + k + '" aria-pressed="' + (activityView === k) + '">' + l + '<span>' + counts[k] + '</span></button>').join('');
   return '<div class="fin tx">' +
     '<header class="fin-head"><h1>Transactions</h1>' + (isReadOnly() ? '' : '<button type="button" class="fin-pill" data-ledger="expense">' + uiIcon('plus', 16) + 'Expense</button><button type="button" class="fin-pill" data-ledger="sale">' + uiIcon('plus', 16) + 'Sale</button>') + '</header>' +
-    '<div class="tx-month"><div><small>' + esc(finMonthName(ym, 'short')) + ' in</small><b class="pos">' + finSigned(inM) + '</b></div><div><small>' + esc(finMonthName(ym, 'short')) + ' out</small><b>' + (outM ? '−' + finMoney(outM) : '£0') + '</b></div><div><small>' + esc(finMonthName(ym, 'short')) + ' net</small><b class="' + (inM - outM < 0 ? 'neg' : '') + '">' + finSigned(inM - outM) + '</b></div></div>' +
+    '<div class="tx-month"><div><small>' + esc(finMonthName(ym, 'short')) + ' in</small><b class="pos">' + finSigned(inM) + '</b></div><div><small>' + esc(finMonthName(ym, 'short')) + ' out</small><b>' + (outM ? '−' + finMoney(outM) : finMoney(0)) + '</b></div><div><small>' + esc(finMonthName(ym, 'short')) + ' net</small><b class="' + (inM - outM < 0 ? 'neg' : '') + '">' + finSigned(inM - outM) + '</b></div></div>' +
     '<label class="tx-search">' + uiIcon('search', 16) + '<input id="txSearch" type="search" placeholder="Search transactions" aria-label="Search transactions" value="' + esc(txQuery) + '"></label>' +
     '<div class="tx-chips" role="group" aria-label="Filter transactions">' + chips + sortControl('activity', 'newest', DATE_SORTS) + '</div>' +
     '<div id="txList">' + txList() + '</div>' + removedExpensesView('sale') + '</div>';
