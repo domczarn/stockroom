@@ -118,7 +118,7 @@ document.addEventListener('click', event => {
 addEventListener('keydown', event => { if (event.key === 'Escape' && document.querySelector('.label-view')) closeLabel(); });
 
 // ---------- Profile: everything lives here on your phone, like Vinted ----------
-const SETTINGS_TITLES = {account: 'Account & sign-in', plan: 'Plan & billing', privacy: 'Edit profile', connections: 'Connections', notifications: 'Notifications', data: 'Data & backups', advanced: 'Advanced'};
+const SETTINGS_TITLES = {account: 'Account & sign-in', business: 'Business', plan: 'Plan & billing', privacy: 'Edit profile', connections: 'Connections', notifications: 'Notifications', data: 'Data & backups', advanced: 'Advanced'};
 function meHubHtml() {
   const p = (typeof profile !== 'undefined' && profile) || {};
   const name = p.username ? '@' + p.username : 'Choose your username';
@@ -143,7 +143,8 @@ function meHubHtml() {
     help: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14M12 17.5h.01',
     tools: 'M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.5-2.5Z',
     shield: 'M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6Z',
-    out: 'M15 4h4a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-4M10 17l5-5-5-5M15 12H3'
+    out: 'M15 4h4a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-4M10 17l5-5-5-5M15 12H3',
+    briefcase: 'M3 8h18v11H3zM8 8V5h8v3M3 13h18'
   };
   const row = (attrs, icon, label, sub = '', extra = '') => '<button type="button" class="me-row" ' + attrs + '><i>' + svg(I[icon]) + '</i><span><b>' + label + '</b>' + (sub ? '<small>' + sub + '</small>' : '') + '</span>' + extra + '<em aria-hidden="true">›</em></button>';
   const group = (title, rows) => '<h2 class="me-group-title">' + title + '</h2><div class="me-group">' + rows + '</div>';
@@ -155,6 +156,7 @@ function meHubHtml() {
     '<div class="ig-buttons"><button type="button" data-settings-section="privacy">Edit profile</button><button type="button" data-me-share>Share profile</button></div>' +
     group('Your account',
       row('data-settings-section="account"', 'user', 'Account & sign-in', esc(account?.email || '')) +
+      row('data-settings-section="business"', 'briefcase', 'Business', (typeof business === 'function' && business().structure === 'ltd') ? 'Limited company' : 'Sole trader') +
       row('data-settings-section="plan"', 'star', 'Plan & billing', plan) +
       row('data-settings-section="notifications"', 'bell', 'Notifications') +
       row('data-settings-section="connections"', 'link', 'Connections', 'Gmail and Vinted emails') +

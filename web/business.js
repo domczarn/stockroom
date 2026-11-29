@@ -24,22 +24,28 @@ function businessPanel() {
   const b = business(), ltd = b.structure === 'ltd', num = v => Number.isFinite(v) ? v : '';
   const yearEnd = b.yearEnd ? '2000-' + b.yearEnd : '';
   const row = (label, input, hint = '', only = '') => '<label class="biz-field"' + (only ? ' data-biz-only="' + only + '"' + ((only === 'ltd') !== ltd ? ' hidden' : '') : '') + '><span>' + label + '</span>' + input + (hint ? '<small>' + hint + '</small>' : '') + '</label>';
+  const sw = (name, on, title, sub, only = '') => '<label class="st-row st-toggle"' + (only ? ' data-biz-only="' + only + '"' + ((only === 'ltd') !== ltd ? ' hidden' : '') : '') + '><span class="st-text"><b>' + title + '</b><small>' + sub + '</small></span><span class="st-right"><span class="st-switch"><input type="checkbox" name="' + name + '"' + (on ? ' checked' : '') + '><span></span></span></span></label>';
   return '<form id="businessForm" class="biz-form" novalidate>' +
-    '<fieldset class="biz-structure"><legend>Business structure</legend><div class="stock-view-switch" role="radiogroup" aria-label="Business structure">' +
+    '<div class="st-group"><h3 class="st-title">How you trade</h3><fieldset class="biz-structure"><legend class="st-sr">Business structure</legend><div class="st-seg" role="radiogroup" aria-label="Business structure">' +
       [['sole', 'Sole trader'], ['ltd', 'Limited company']].map(([v, l]) => '<button type="button" role="radio" data-biz-structure="' + v + '" aria-checked="' + (b.structure === v) + '" aria-pressed="' + (b.structure === v) + '">' + l + '</button>').join('') +
-    '</div><input type="hidden" name="structure" value="' + b.structure + '"></fieldset>' +
-    row('Business name', '<input name="name" maxlength="160" autocomplete="organization" value="' + esc(b.name || '') + '" placeholder="Trading or company name">') +
-    row('Company number', '<input name="companyNumber" maxlength="8" inputmode="text" autocapitalize="characters" value="' + esc(b.companyNumber || '') + '" placeholder="8 characters, e.g. 12345678">', '', 'ltd') +
-    row('Company year end', '<input name="yearEnd" type="date" value="' + yearEnd + '">', 'Only the day and month are used. The tax year is always 6 April to 5 April.', 'ltd') +
-    row('Profit kept from earlier years (£)', '<input name="retainedProfit" type="number" inputmode="decimal" step=".01" value="' + num(b.retainedProfit) + '" placeholder="0">', 'Retained profit brought forward, from your last accounts. Used to check dividends.', 'ltd') +
-    row('Other company profit this year (£)', '<input name="otherCompanyProfit" type="number" inputmode="decimal" step=".01" value="' + num(b.otherCompanyProfit) + '" placeholder="0">', 'Profit from anything else the company does. Sets the corporation tax rate.', 'ltd') +
-    row('Your other income this tax year (£)', '<input name="otherIncome" type="number" inputmode="decimal" min="0" step="100" value="' + num(b.otherIncome) + '" placeholder="e.g. 24000">', 'Job pay or pension before tax. Sets your income tax band.') +
-    row('Tax pot', '<span class="biz-suffix"><input name="taxPot" type="number" inputmode="decimal" min="0" max="60" step="1" value="' + b.taxPot + '">%</span>', 'Share of profit to set aside for tax. Suggested: ' + ratesOn(todayUK()).taxPot.ltd + '% for a company, ' + ratesOn(todayUK()).taxPot.sole + '% for a sole trader.') +
-    '<label class="adm-switch biz-switch"><input type="checkbox" name="vat"' + (b.vat ? ' checked' : '') + '><span></span><div><b>VAT registered</b><small>Turn on only if you have a VAT number.</small></div></label>' +
-    '<label class="adm-switch biz-switch" data-biz-only="ltd"' + (ltd ? '' : ' hidden') + '><input type="checkbox" name="useOfHome"' + (b.useOfHome ? ' checked' : '') + '><span></span><div><b>Use-of-home allowance</b><small>£' + ratesOn(todayUK()).useOfHomeWeekly + ' a week the company owes you for working from home.</small></div></label>' +
+    '</div><input type="hidden" name="structure" value="' + b.structure + '"></fieldset></div>' +
+    '<div class="st-group"><h3 class="st-title">Details</h3><div class="st-card st-pad st-fields">' +
+      row('Business name', '<input name="name" maxlength="160" autocomplete="organization" value="' + esc(b.name || '') + '" placeholder="Trading or company name">') +
+      row('Company number', '<input name="companyNumber" maxlength="8" inputmode="text" autocapitalize="characters" value="' + esc(b.companyNumber || '') + '" placeholder="e.g. 12345678">', '', 'ltd') +
+      row('Company year end', '<input name="yearEnd" type="date" value="' + yearEnd + '">', 'Only the day and month are used. The tax year is always 6 April to 5 April.', 'ltd') +
+    '</div></div>' +
+    '<div class="st-group"><h3 class="st-title">Income &amp; tax</h3><div class="st-card st-pad st-fields">' +
+      row('Your other income this tax year (£)', '<input name="otherIncome" type="number" inputmode="decimal" min="0" step="100" value="' + num(b.otherIncome) + '" placeholder="e.g. 24000">', 'Job pay or pension before tax. Sets your income tax band.') +
+      row('Profit kept from earlier years (£)', '<input name="retainedProfit" type="number" inputmode="decimal" step=".01" value="' + num(b.retainedProfit) + '" placeholder="0">', 'From your last accounts. Used to check dividends.', 'ltd') +
+      row('Other company profit this year (£)', '<input name="otherCompanyProfit" type="number" inputmode="decimal" step=".01" value="' + num(b.otherCompanyProfit) + '" placeholder="0">', 'Profit from anything else the company does. Sets the corporation tax rate.', 'ltd') +
+      row('Tax pot', '<span class="biz-suffix"><input name="taxPot" type="number" inputmode="decimal" min="0" max="60" step="1" value="' + b.taxPot + '">%</span>', 'Share of profit to set aside. Suggested: ' + ratesOn(todayUK()).taxPot.ltd + '% for a company, ' + ratesOn(todayUK()).taxPot.sole + '% for a sole trader.') +
+    '</div></div>' +
+    '<div class="st-group"><div class="st-card">' +
+      sw('vat', b.vat, 'VAT registered', 'Turn on only if you have a VAT number.') +
+      sw('useOfHome', b.useOfHome, 'Use-of-home allowance', '£' + ratesOn(todayUK()).useOfHomeWeekly + ' a week the company owes you for working from home.', 'ltd') +
+    '</div><p class="st-foot">Tax rates last updated ' + new Date(RATES_UPDATED + 'T12:00:00Z').toLocaleDateString('en-GB', {day: 'numeric', month: 'long', year: 'numeric'}) + '. Estimates only, not tax advice.</p></div>' +
     '<p class="biz-error" id="businessError" role="alert"></p>' +
-    '<div class="biz-actions"><button class="action" id="businessSave">Save business details</button></div>' +
-    '<p class="footnote">Tax rates last updated ' + new Date(RATES_UPDATED + 'T12:00:00Z').toLocaleDateString('en-GB', {day: 'numeric', month: 'long', year: 'numeric'}) + '. Estimates only, not tax advice.</p>' +
+    '<div class="biz-actions st-save"><button class="action" id="businessSave">Save business details</button></div>' +
   '</form>';
 }
 

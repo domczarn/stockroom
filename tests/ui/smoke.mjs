@@ -642,6 +642,23 @@ for (const viewport of [{width: 390, height: 844}, {width: 1440, height: 900}]) 
     await page.keyboard.press('Escape');
     await page.click('[data-view-activity=all]');
   });
+  await check('settings: grouped rows, one sign-out, business saves', viewport, async page => {
+    await page.evaluate(() => { settingsSection = 'account'; navigate('Account'); render(); });
+    await page.waitForSelector('.st-panel:not([hidden]) .st-identity');
+    await page.waitForTimeout(800);
+    assert.equal(await page.$$eval('.st-panel:not([hidden]) [data-sign-out]', b => b.length), 1, 'one sign-out after passkeys load');
+    for (const id of ['notifications', 'data', 'advanced', 'business']) {
+      await page.evaluate(id => { settingsSection = id; render(); }, id);
+      await page.waitForSelector('[data-settings-panel=' + id + ']:not([hidden]) .st-group');
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1), false, id + ' fits');
+    }
+    await page.click('[data-biz-structure=ltd]');
+    await page.waitForSelector('[name=companyNumber]:visible');
+    await page.click('[data-biz-structure=sole]');
+    await page.fill('#businessForm [name=name]', 'Test Trading');
+    await page.click('#businessSave');
+    await page.waitForFunction(() => db.business?.name === 'Test Trading');
+  });
   await check('item editor: cards, sticky header and save, both panes', viewport, async page => {
     await page.evaluate(() => openItem(db.items.find(i => !i.deletedAt && i.status === 'In Stock')));
     await page.waitForSelector('#modal.ed2[open] .ed-card');
