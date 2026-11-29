@@ -4087,3 +4087,5 @@ html body .me-hub .me-row>i{width:32px;height:32px;border-radius:10px;display:gr
 html body .me-hub .me-row>i svg{width:18px;height:18px}
 html body .me-hub .me-signout>i{background:color-mix(in srgb,var(--bad,#ff6166) 14%,transparent);color:var(--bad,#ff6166)}
 html body #view .me-hub .me-group-title{font-family:var(--mono);font-size:11px;font-weight:500;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-3);margin:18px 4px 8px}
+html body .st-panel[data-settings-panel=privacy] input[type=checkbox]{background:var(--line-3,#3a3a44)!important;box-shadow:none!important;border:0!important}html body .st-panel[data-settings-panel=privacy] input[type=checkbox]:checked{background:var(--good,#45d483)!important}
+html body .st-panel[data-settings-panel=privacy] input[type=checkbox]{height:31px!important;min-height:31px!important;max-height:31px!important;padding:0!important;flex:none}
