@@ -642,6 +642,18 @@ for (const viewport of [{width: 390, height: 844}, {width: 1440, height: 900}]) 
     await page.keyboard.press('Escape');
     await page.click('[data-view-activity=all]');
   });
+  await check('item editor: cards, sticky header and save, both panes', viewport, async page => {
+    await page.evaluate(() => openItem(db.items.find(i => !i.deletedAt && i.status === 'In Stock')));
+    await page.waitForSelector('#modal.ed2[open] .ed-card');
+    const r = await page.evaluate(() => ({cards: [...document.querySelectorAll('#detailsPane .ed-card .ed-card-title')].map(h => h.textContent), name: !!document.querySelector('.ed-piece [name=name]'), cost: !!document.querySelector('.ed-money [name=cost]'), tabsInHead: !!document.querySelector('.sheet-heading .editor-tabs'), overflow: document.getElementById('modal').scrollWidth > document.getElementById('modal').clientWidth + 1}));
+    assert.deepEqual(r.cards.slice(0, 3), ['The piece', 'Price', 'Buying']); assert.ok(r.name && r.cost && r.tabsInHead); assert.equal(r.overflow, false);
+    await page.fill('#form [name=price]', '41');
+    await page.click('[data-pane=listing]');
+    await page.waitForSelector('#listingPane:not([hidden]) .ed-card [name=listingTitle]');
+    await page.click('#saveItem');
+    await page.waitForFunction(() => !document.getElementById('modal').open);
+    assert.ok(await page.evaluate(() => db.items.some(i => i.price === 41)), 'price saved');
+  });
   await check('expenses: periods, category filter, stock bought, actions', viewport, async page => {
     await page.evaluate(() => { if (!db.expenses.length) db = {...db, expenses: [['Mailing bags', 4.5, 'Packaging', null, todayUK(), '']]}; });
     await go(page, 'Expenses');
