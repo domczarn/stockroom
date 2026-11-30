@@ -21,7 +21,8 @@ function fakeStripe(env) {
   const subscription = {id: 'sub_123', status: 'active', customer: 'cus_123', items: {data: [{current_period_end: Math.floor(Date.now() / 1000) + 30 * 86400}]}};
   env.STRIPE_SECRET_KEY = 'sk_test_fixture';
   env.STRIPE_FETCH = async (url, init) => {
-    const u = new URL(url); calls.push({method: init.method, path: u.pathname, body: init.body ? String(init.body) : u.search});
+    const u = new URL(url); calls.push({method: init.method, path: u.pathname, body: init.body ? String(init.body) : u.search, version: init.headers?.['stripe-version']});
+    if (env.STRIPE_NO_MANAGED && u.pathname === '/v1/checkout/sessions' && String(init.body).includes('managed_payments')) return new Response(JSON.stringify({error: {message: 'Managed Payments is not enabled'}}), {status: 400});
     const ok = data => new Response(JSON.stringify(data), {status: 200});
     if (u.pathname === '/v1/prices' && init.method === 'GET') return ok({data: [{id: 'price_m', lookup_key: 'stockroom_pro_month'}, {id: 'price_y', lookup_key: 'stockroom_pro_year'}]});
     if (u.pathname === '/v1/checkout/sessions' && init.method === 'POST') return ok({url: 'https://checkout.stripe.com/c/pay/cs_test_abcdefghijk'});
@@ -68,6 +69,8 @@ test('checkout, confirm and portal unlock Pro', async () => {
   assert.match(sent, /line_items\[0\]\[price\]=price_y/);
   assert.match(sent, /client_reference_id=member-a/);
   assert.match(sent, /customer_email=a@example.com/);
+  assert.match(sent, /managed_payments\[enabled\]=true/, 'Stripe sells as merchant of record');
+  assert.equal(calls.find(c => c.path === '/v1/checkout/sessions').version, '2025-03-31.basil');
   assert.equal((await call(env, '/api/billing/confirm', 'a', 'POST', {sessionId: 'not-a-session'})).status, 400);
   const confirmed = await call(env, '/api/billing/confirm', 'a', 'POST', {sessionId: 'cs_test_abcdefghijk'});
   assert.equal(confirmed.data.plan, 'pro');
@@ -116,4 +119,16 @@ test('a subscription Stripe no longer has stops Pro after the paid period', asyn
   await env.DB.prepare("UPDATE accounts SET plan = 'pro', stripe_subscription = 'sub_x', plan_until = '2020-01-01T00:00:00Z' WHERE id = 'member-a'").run();
   env.STRIPE_FETCH = async () => new Response('{}', {status: 500});
   assert.equal((await call(env, '/api/billing', 'a')).data.plan, 'pro');
+});
+
+// Runs last: once Stripe refuses Managed Payments, the worker remembers and uses plain Checkout.
+test('if Managed Payments is not switched on yet, checkout still works', async () => {
+  const env = environment();
+  env.STRIPE_NO_MANAGED = true;
+  const calls = fakeStripe(env);
+  const checkout = await call(env, '/api/billing/checkout', 'a', 'POST', {interval: 'month'});
+  assert.equal(checkout.status, 200);
+  const posts = calls.filter(c => c.path === '/v1/checkout/sessions' && c.method === 'POST');
+  assert.equal(posts.length, 2);
+  assert.doesNotMatch(decodeURIComponent(posts[1].body), /managed_payments/);
 });

@@ -24,13 +24,13 @@ function form(data, prefix = '', out = new URLSearchParams()) {
   }
   return out;
 }
-async function stripe(env, method, path, data) {
+async function stripe(env, method, path, data, version) {
   if (!env.STRIPE_SECRET_KEY) throw new HttpError(503, 'Payments are not set up yet.');
   const body = data && method !== 'GET' ? form(data) : undefined;
   const query = data && method === 'GET' ? '?' + form(data) : '';
   const response = await (env.STRIPE_FETCH || fetch)('https://api.stripe.com/v1' + path + query, {
     method, body, signal: AbortSignal.timeout(15000),
-    headers: {authorization: 'Bearer ' + env.STRIPE_SECRET_KEY, ...(body ? {'content-type': 'application/x-www-form-urlencoded'} : {})},
+    headers: {authorization: 'Bearer ' + env.STRIPE_SECRET_KEY, ...(version ? {'stripe-version': version} : {}), ...(body ? {'content-type': 'application/x-www-form-urlencoded'} : {})},
   });
   const result = await response.json().catch(() => ({}));
   if (!response.ok) {
@@ -42,6 +42,11 @@ async function stripe(env, method, path, data) {
   return result;
 }
 
+// Stripe Managed Payments: Stripe is the seller of record, so it charges and pays VAT and sales tax worldwide.
+// Pro is software as a service for businesses. Prices include tax, so £7 stays £7 for the customer.
+const TAX_CODE = 'txcd_10103001';
+const MANAGED_VERSION = '2025-03-31.basil';
+let managedOff = false;   // set when Stripe says Managed Payments isn't switched on for this account yet
 // Finds the Pro prices by lookup key, creating the product and both prices the first time.
 let priceCache = null;
 async function prices(env) {
@@ -50,9 +55,9 @@ async function prices(env) {
   const found = await stripe(env, 'GET', '/prices', {active: true, lookup_keys: keys, limit: 10});
   const byKey = Object.fromEntries((found.data || []).map(p => [p.lookup_key, p.id]));
   if (keys.some(k => !byKey[k])) {
-    const product = await stripe(env, 'POST', '/products', {name: 'Booked & Paid Stockroom Pro', description: 'Unlimited stock, Gmail auto-updates and Pip AI.'});
+    const product = await stripe(env, 'POST', '/products', {name: 'Booked & Paid Stockroom Pro', description: 'Unlimited stock, Gmail auto-updates and Pip AI.', tax_code: TAX_CODE});
     for (const [interval, p] of Object.entries(PRICES)) if (!byKey[p.lookup]) {
-      const price = await stripe(env, 'POST', '/prices', {product: product.id, currency: 'gbp', unit_amount: p.amount, recurring: {interval}, lookup_key: p.lookup, transfer_lookup_key: true});
+      const price = await stripe(env, 'POST', '/prices', {product: product.id, currency: 'gbp', unit_amount: p.amount, recurring: {interval}, lookup_key: p.lookup, transfer_lookup_key: true, tax_behavior: 'inclusive'});
       byKey[p.lookup] = price.id;
     }
   }
@@ -137,6 +142,10 @@ export async function billingRoute(request, url, env, user) {
     priceCache = null;
     const ids = await prices(env);
     const price = await stripe(env, 'GET', '/prices/' + ids.month, {});
+    // Ready the product for Managed Payments: a digital tax code, and prices that include tax.
+    await stripe(env, 'POST', '/products/' + price.product, {tax_code: TAX_CODE}).catch(() => {});
+    for (const id of Object.values(ids)) await stripe(env, 'POST', '/prices/' + id, {tax_behavior: 'inclusive'}).catch(() => {});
+    managedOff = false;
     return {ok: true, live: price.livemode, product: price.product, prices: ids};
   }
   if (url.pathname === '/api/billing/checkout') {
@@ -144,14 +153,27 @@ export async function billingRoute(request, url, env, user) {
     const interval = body.interval === 'year' ? 'year' : 'month';
     if (await isPro(env, user)) throw new HttpError(409, 'You’re already on Pro. Use Manage billing to switch.');
     const row = await account(env, user);
-    const session = await stripe(env, 'POST', '/checkout/sessions', {
+    const params = {
       mode: 'subscription', client_reference_id: user.id, allow_promotion_codes: true,
       line_items: [{price: (await prices(env))[interval], quantity: 1}],
       ...(row.stripe_customer ? {customer: row.stripe_customer} : {customer_email: row.email}),
       subscription_data: {metadata: {account_id: user.id}},
       success_url: origin + '/?billing=done&session_id={CHECKOUT_SESSION_ID}',
       cancel_url: origin + '/?billing=cancelled',
-    });
+    };
+    // Try Managed Payments first. If Stripe hasn't switched it on for this account yet, fall back to plain
+    // Checkout so nobody is ever stopped from subscribing.
+    if (!managedOff) {
+      try {
+        const session = await stripe(env, 'POST', '/checkout/sessions', {...params, managed_payments: {enabled: true}}, MANAGED_VERSION);
+        return {url: session.url};
+      } catch (error) {
+        if (error.stripeStatus !== 400 && error.stripeStatus !== 403) throw error;
+        managedOff = true;
+        console.error('Managed Payments unavailable, using standard Checkout');
+      }
+    }
+    const session = await stripe(env, 'POST', '/checkout/sessions', params);
     return {url: session.url};
   }
   if (url.pathname === '/api/billing/confirm') {
