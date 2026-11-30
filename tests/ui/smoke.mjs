@@ -702,6 +702,21 @@ for (const viewport of [{width: 390, height: 844}, {width: 1440, height: 900}]) 
     await page.evaluate(() => { try { closeTour(false); } catch {} });
     assert.equal(await page.evaluate(() => appLang()), 'en');
   });
+  await check('french & german: country picks the language, plurals and months', viewport, async page => {
+    for (const [code, lang, word, re] of [['FR', 'fr', 'Finances', /€/], ['DE', 'de', 'Finanzen', /€/]]) {
+      await page.evaluate(async c => { await setRegion(c); navigate('Finance'); render(); }, code);
+      await page.waitForFunction(w => document.querySelector('.fin-head h1')?.textContent === w, word);
+      const out = await page.evaluate(() => ({lang: document.documentElement.lang, money: document.querySelector('.fin-big').textContent, one: i18nText('Listed 1 days'), two: i18nText('Listed 5 days'), month: i18nText('Profit · November')}));
+      assert.equal(out.lang, lang); assert.match(out.money, re);
+      assert.match(out.one, lang === 'fr' ? /1 jour$/ : /1 Tag /); assert.match(out.two, lang === 'fr' ? /5 jours$/ : /5 Tagen /);
+      assert.match(out.month, lang === 'fr' ? /novembre/ : /November/);
+    }
+    await page.evaluate(async () => { await setRegion('GB'); });
+    await page.waitForFunction(() => !cloudSaving);
+    await page.reload(); await page.waitForFunction(() => typeof db !== 'undefined' && db && document.querySelector('#view').children.length);
+    await page.evaluate(() => { try { closeTour(false); } catch {} });
+    assert.equal(await page.evaluate(() => appLang()), 'en');
+  });
   await check('reports: period chips, tiles, downloads, ledger', viewport, async page => {
     await go(page, 'Reports');
     await page.waitForSelector('.rep .rep-tile.big');

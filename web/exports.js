@@ -30,7 +30,7 @@ const exportStamp = () => new Date().toLocaleDateString('en-GB', {day: 'numeric'
 // ---------- Print ----------
 // Builds a clean A4 document (#printDoc) and prints only that. The app is display:none while printing,
 // so nothing behind it adds blank pages. Styles live in app.css (page rules block inline styles).
-const printMoney = n => n === null || n === undefined || !Number.isFinite(Number(n)) ? '–' : (Number(n) < 0 ? '−£' : '£') + Math.abs(Number(n)).toLocaleString('en-GB', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+const printMoney = n => n === null || n === undefined || !Number.isFinite(Number(n)) ? '–' : typeof isUK === 'function' && !isUK() ? gbp(Number(n)) : (Number(n) < 0 ? '−£' : '£') + Math.abs(Number(n)).toLocaleString('en-GB', {minimumFractionDigits: 2, maximumFractionDigits: 2});
 function printTable(head, rows, {foot, numeric = []} = {}) {
   const cls = i => numeric.includes(i) ? ' class="num"' : '';
   return '<table><thead><tr>' + head.map((h, i) => '<th' + cls(i) + '>' + esc(h) + '</th>').join('') + '</tr></thead><tbody>' +

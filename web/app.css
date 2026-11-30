@@ -4236,3 +4236,35 @@ body.practice-mode .app-header::after{content:'Practice run · nothing is saved'
 .wf-country{display:grid;gap:6px;width:100%;text-align:left;font-size:13px;font-weight:600;color:var(--ink-2,#c9c9d1);margin-top:4px}
 .wf-country select{height:48px;border-radius:14px;border:1px solid var(--line-2,#2c2c34);background:var(--bg,#0d0d10);color:var(--ink,#f4f4f6);padding:0 14px;font-size:15px}
 html body .st-panel .st-note-box{margin:0;padding:12px 14px;border-radius:14px;background:color-mix(in srgb,var(--warn,#f5a524) 12%,transparent);color:var(--ink-2);font-size:13.5px;line-height:1.45}
+/* ===== Add stock (quick add), card style ===== */
+html body dialog#quickAdd{background:var(--bg)!important;border:1px solid var(--line)!important}
+html body #quickAdd .qa-top{position:sticky;top:0;z-index:5;display:grid;grid-template-columns:44px 1fr 44px;align-items:center;padding:20px 16px 12px;background:var(--bg);border-bottom:1px solid var(--line)}
+html body #quickAdd .qa-top::before{content:'';position:absolute;top:8px;left:50%;width:40px;height:5px;margin-left:-20px;border-radius:3px;background:var(--line-3)}
+@media (min-width:801px){html body #quickAdd .qa-top::before{display:none}html body #quickAdd .qa-top{padding-top:16px}}
+html body #quickAdd .qa-top h2{margin:0;text-align:center;font-size:18px;font-weight:700}
+html body #quickAdd .qa-x{width:40px!important;height:40px!important;min-width:40px!important;min-height:40px!important;border-radius:20px!important;border:1px solid var(--line)!important;background:var(--bg-1)!important;color:var(--ink)!important;padding:0!important;font-size:16px;outline-offset:2px}
+html body #quickAdd #quickAddForm{display:grid;gap:12px;padding:14px 16px 0}
+html body #quickAdd .qa-photos{border:0!important;padding:0!important;margin:0!important;background:none!important}
+html body #quickAdd .qa-upload{display:grid!important;justify-items:center;gap:4px;padding:22px 16px!important;border:1.5px dashed var(--line-3)!important;border-radius:20px!important;background:radial-gradient(120% 120% at 50% 0%,color-mix(in srgb,var(--pip) 12%,transparent),transparent 60%),var(--bg-1)!important;cursor:pointer;text-align:center;margin:0!important}
+html body #quickAdd .qa-upload span:not(.qa-up-ico){font-size:16px;font-weight:650;color:var(--ink);border:0!important;background:none!important;padding:0!important;height:auto!important;min-height:0!important}
+html body #quickAdd .qa-up-ico{width:44px;height:44px;border-radius:22px;display:grid;place-items:center;background:var(--pip);color:#fff;font-size:22px;font-weight:400;margin-bottom:4px}
+html body #quickAdd .qa-upload small{font-size:12.5px;color:var(--ink-3)}
+html body #quickAdd .qa-group,html body #quickAdd .qa-link{border:1px solid var(--line)!important;border-radius:18px!important;background:var(--bg-1)!important;padding:14px!important;margin:0!important;display:grid;gap:14px}
+html body #quickAdd .qa-title{margin:0 0 -4px;font-family:var(--mono);font-size:11px!important;font-weight:500!important;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-3)!important}
+html body #quickAdd .qa-row,html body #quickAdd .qa-field{border:0!important;padding:0!important;margin:0!important;display:grid;gap:8px;background:none!important}
+html body #quickAdd .qa-row>span,html body #quickAdd .qa-field>span{font-size:13px!important;font-weight:550!important;color:var(--ink-2)!important}
+html body #quickAdd .qa-row small,html body #quickAdd .qa-field small{font-weight:400;color:var(--ink-3)}
+html body #quickAdd input:not([type=file]),html body #quickAdd textarea{min-height:46px;border-radius:14px!important;border:1px solid var(--line-2)!important;background:var(--bg)!important;color:var(--ink)!important;font-size:16px!important;padding:11px 14px!important;box-shadow:none!important}
+html body #quickAdd input:focus,html body #quickAdd textarea:focus{border-color:var(--pip)!important;outline:0!important;box-shadow:0 0 0 3px color-mix(in srgb,var(--pip) 22%,transparent)!important}
+html body #quickAdd .qa-chips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;flex-wrap:nowrap;padding:1px;margin:0 -2px}
+html body #quickAdd .qa-cond .qa-chips,html body #quickAdd [data-qa-pick=color] .qa-chips{flex-wrap:wrap}
+html body #quickAdd .qa-chips::-webkit-scrollbar{display:none}
+html body #quickAdd .qa-chips button{flex:0 0 auto;height:36px!important;min-height:36px!important;padding:0 13px!important;border-radius:18px!important;border:1px solid var(--line)!important;background:var(--bg)!important;color:var(--ink-2)!important;font-size:14px!important;font-weight:550;width:auto!important;margin:0!important}
+html body #quickAdd .qa-chips button[aria-pressed=true]{background:var(--ink)!important;color:var(--bg)!important;border-color:var(--ink)!important}
+html body #quickAdd .qa-money{display:flex!important;align-items:center;gap:8px;color:var(--ink-3);font-size:15px}
+html body #quickAdd .qa-seg{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border-radius:14px;background:var(--bg);border:1px solid var(--line)}
+html body #quickAdd .qa-seg button{height:38px!important;min-height:38px!important;border:0!important;border-radius:10px!important;background:none!important;color:var(--ink-2)!important;font-weight:600;font-size:14px}
+html body #quickAdd .qa-seg button[aria-pressed=true]{background:var(--ink)!important;color:var(--bg)!important}
+html body #quickAdd .qa-links{display:flex;justify-content:center;gap:18px;padding:2px 0}
+html body #quickAdd .qa-foot{position:sticky;bottom:0;z-index:5;margin:4px -16px 0!important;padding:12px 16px calc(12px + env(safe-area-inset-bottom))!important;background:var(--bg)!important;border-top:1px solid var(--line)}
+html body #quickAdd #qaSave{width:100%;height:52px;border-radius:26px;font-size:17px;font-weight:650}

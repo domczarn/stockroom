@@ -6,12 +6,14 @@
 const I18N_MONTHS = {en: ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']};
 const I18N_MONTHS_SHORT = {en: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']};
 const I18N_DAYS = {en: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']};
-const I18N_LANGS = {en: 'English', pl: 'Polski'};
+const I18N_LANGS = {en: 'English', pl: 'Polski', fr: 'Français', de: 'Deutsch'};
 const I18N = {};
 
 function appLang() {
   try { const set = localStorage.getItem('stockroom-lang'); if (set && (set === 'en' || I18N[set])) return set; } catch {}
-  return typeof regionCode === 'function' && regionCode() === 'PL' ? 'pl' : 'en';
+  const c = typeof regionCode === 'function' ? regionCode() : 'GB';
+  const pick = {PL: 'pl', FR: 'fr', BE: 'fr', LU: 'fr', DE: 'de', AT: 'de'}[c];
+  return pick && I18N[pick] ? pick : 'en';
 }
 
 // Turn "Post by Fri 4 Dec · 5d left" into a key ("Post by {wd} {n} {mo} · {n}d left") plus the bits it took out.
@@ -53,10 +55,18 @@ function i18nText(text, lang = appLang()) {
   const out = dict[key];
   if (out === undefined) return null;
   const used = {};
-  return lead + out.replace(/\{(c|m|p|id|mo|wd|n)(?::(\w+))?\}/g, (_, t, form) => {
+  let lastN = null;
+  // {pl:one|few|many} picks the word form for the number just before it (Polish: 1 sprzedaż, 2 sprzedaże, 5 sprzedaży).
+  return lead + out.replace(/\{(c|m|p|id|mo|wd|n)(?::(\w+))?\}|\{pl:([^}]*)\}/g, (_, t, form, forms) => {
+    if (forms !== undefined) {
+      const f = forms.split('|'), cat = lastN === null ? 'other' : new Intl.PluralRules(lang).select(lastN);
+      return f[{one: 0, few: 1, many: 2, other: 3}[cat]] ?? f[2] ?? f[0];
+    }
     const i = order.findIndex((o, j) => o[0] === t && !used[j]);
     if (i < 0) return '';
-    used[i] = true; return i18nWord(lang, t, order[i][1], form);
+    used[i] = true;
+    if (t === 'n') lastN = Number(order[i][1]);
+    return i18nWord(lang, t, order[i][1], form);
   }) + tail;
 }
 

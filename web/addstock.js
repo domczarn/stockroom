@@ -83,24 +83,24 @@ function quickSheet() {
     '<header class="qa-top"><button type="button" class="qa-x" data-qa-close aria-label="Close">✕</button><h2>Add stock</h2><span></span></header>' +
     '<form id="quickAddForm" novalidate>' +
     '<section class="qa-photos"><div id="qaGrid" class="qa-grid"></div>' +
-    '<label class="qa-upload"><input type="file" id="qaFiles" accept="image/*" multiple hidden><span>＋ Upload photos</span><small>Add a Vinted screenshot and Pip fills in the details</small></label>' +
+    '<label class="qa-upload"><input type="file" id="qaFiles" accept="image/*" multiple hidden><span class="qa-up-ico" aria-hidden="true">＋</span><span>Add photos</span><small>Or a Vinted screenshot, and Pip fills in the details</small></label>' +
     '<div class="qa-reading" id="qaReading" hidden><span class="qa-pip"></span><div><strong>Pip is reading your screenshot…</strong><small>Title, brand, size, condition, colour and price</small></div></div></section>' +
     '<section class="qa-group qa-link"><label class="qa-field"><span>Vinted link <small>optional · fills the title and brand</small></span>' +
       '<input name="vintedUrl" type="url" inputmode="url" placeholder="Paste the listing link" autocomplete="off"></label></section>' +
     // Tap, don't type: every detail has one-tap choices, with "Other" for anything unusual.
-    '<section class="qa-group">' +
+    '<section class="qa-group"><h3 class="qa-title">The piece</h3>' +
       qaPick('brand', 'Brand') + qaPick('garment', 'Category') + qaPick('size', 'Size') + qaPick('color', 'Colour') +
       '<div class="qa-row qa-cond"><span>Condition</span><div class="qa-chips" id="qaCondition">' +
         CONDITIONS.map(c => '<button type="button" data-qa-cond="' + c + '">' + c + '</button>').join('') + '</div></div>' +
     '</section>' +
-    '<section class="qa-group">' +
-      '<div class="qa-row qa-pick"><span>Price paid</span><div class="qa-chips" data-qa-money="cost">' + [0, 3, 5, 8, 10, 12, 15, 20].map(v => '<button type="button" data-v="' + v + '">' + (v ? '£' + v : 'Free') + '</button>').join('') + '</div><span class="qa-money">£<input name="cost" inputmode="decimal" placeholder="other amount" autocomplete="off"></span></div>' +
-      '<div class="qa-row qa-pick"><span>Selling for <small>optional</small></span><div class="qa-chips" data-qa-money="price">' + [10, 15, 20, 25, 30, 40, 50].map(v => '<button type="button" data-v="' + v + '">£' + v + '</button>').join('') + '</div><span class="qa-money">£<input name="price" inputmode="decimal" placeholder="other amount" autocomplete="off"></span></div>' +
+    '<section class="qa-group"><h3 class="qa-title">Money &amp; dates</h3>' +
+      '<div class="qa-row qa-pick"><span>Price paid</span><div class="qa-chips" data-qa-money="cost">' + [0, 3, 5, 8, 10, 12, 15, 20].map(v => '<button type="button" data-v="' + v + '">' + (v ? (typeof gbp === 'function' ? gbp(v).replace(/[.,]00(?=\D*$)/, '') : '£' + v) : 'Free') + '</button>').join('') + '</div><span class="qa-money">' + (typeof curSym === 'function' ? curSym() : '£') + '<input name="cost" inputmode="decimal" placeholder="other amount" autocomplete="off"></span></div>' +
+      '<div class="qa-row qa-pick"><span>Selling for <small>optional</small></span><div class="qa-chips" data-qa-money="price">' + [10, 15, 20, 25, 30, 40, 50].map(v => '<button type="button" data-v="' + v + '">' + (typeof gbp === 'function' ? gbp(v).replace(/[.,]00(?=\D*$)/, '') : '£' + v) + '</button>').join('') + '</div><span class="qa-money">' + (typeof curSym === 'function' ? curSym() : '£') + '<input name="price" inputmode="decimal" placeholder="other amount" autocomplete="off"></span></div>' +
       '<div class="pg-hint qa-pg" aria-live="polite"></div>' +
       '<div class="qa-row qa-pick"><span>Bought</span><div class="qa-chips" data-qa-date><button type="button" data-d="0">Today</button><button type="button" data-d="1">Yesterday</button><button type="button" data-d="pick">Pick a date</button></div><input type="date" name="purchasedAt" class="qa-date" hidden></div>' +
       '<div class="qa-row"><span>Delivery</span><div class="qa-seg" role="group"><button type="button" data-qa-arrived="false">On its way</button><button type="button" data-qa-arrived="true">Got it</button></div></div>' +
     '</section>' +
-    '<section class="qa-group">' +
+    '<section class="qa-group"><h3 class="qa-title">Title &amp; notes</h3>' +
       '<label class="qa-field"><span>Title <small>optional · we build it from your choices</small></span><input name="name" maxlength="120" placeholder="e.g. Black Nike Windbreaker" autocomplete="off"></label>' +
       '<label class="qa-field"><span>Notes <small>optional</small></span><textarea name="notes" rows="2" placeholder="e.g. worn once, no flaws"></textarea></label>' +
     '</section>' +

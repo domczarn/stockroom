@@ -79,7 +79,10 @@ function rcLabel(bucket, grain, long = false) {
 const rcValue = (value, kind) => value === null || value === undefined ? '—' :
   kind === 'pct' ? value.toFixed(1) + '%' : kind === 'count' ? String(Math.round(value)) : gbp(value);
 const rcTick = (value, kind) => kind === 'pct' ? Math.round(value) + '%' : kind === 'count' ? String(Math.round(value)) :
-  (Math.abs(value) >= 1000 ? '£' + (value / 1000).toFixed(value % 1000 ? 1 : 0) + 'k' : '£' + Math.round(value));
+  (typeof isUK === 'function' && !isUK() ? rcLocalTick(value) : Math.abs(value) >= 1000 ? '£' + (value / 1000).toFixed(value % 1000 ? 1 : 0) + 'k' : '£' + Math.round(value));
+// Outside the UK, write axis money the local way ("100 €", "1k zł") using the seller's currency.
+const rcLocalTick = value => { const k = Math.abs(value) >= 1000, s = gbp(k ? Math.round(value / 100) / 10 : Math.round(value)).replace(/[.,]00(?=\D*$)/, '');
+  return k ? s.replace(/(\d)(?!.*\d)/, '$1k') : s; };
 
 function rcNiceMax(max, kind) {
   if (max <= 0) return kind === 'count' ? 2 : kind === 'pct' ? 100 : 10;
