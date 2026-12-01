@@ -103,7 +103,8 @@ async function saveReceipts(env, context, row, receipts) {
     const done = await env.DB.prepare('UPDATE gmail_connections SET receipts=?,state=?,checked_at=? WHERE owner_id=? AND connection_id=? AND receipts=?')
       .bind(JSON.stringify(recent), state, new Date().toISOString(), row.owner_id, row.connection_id, current.receipts).run();
     if (done.meta.changes) {
-      if (current.alerts && receipts.some(r => r.event && !before.some(b => b.id === r.id))) notifyAccount(context, env, row.owner_id, 'gmail');
+      const events = receipts.filter(r => r.event && !before.some(b => b.id === r.id)).map(r => r.event);
+      if (current.alerts && events.length) notifyAccount(context, env, row.owner_id, 'gmail', null, undefined, {events});
       return;
     }
   }

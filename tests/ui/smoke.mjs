@@ -30,6 +30,8 @@ async function check(name, viewport, fn) {
     console.log('ok   ' + name + ' @' + viewport.width);
   } catch (error) {
     failures.push(name + ' @' + viewport.width + ': ' + error.message);
+    await page.screenshot({path: '/tmp/fail-' + name.slice(0, 20).replace(/\W+/g, '-') + '-' + viewport.width + '.png'}).catch(() => {});
+    console.log('     state', await page.evaluate(() => JSON.stringify({tab, dialogs: [...document.querySelectorAll('dialog[open]')].map(d => d.id), view: document.querySelector('#view')?.firstElementChild?.className})).catch(e => String(e)));
     console.log('FAIL ' + name + ' @' + viewport.width + ': ' + error.message);
   } finally { await context.close(); }
 }
@@ -716,6 +718,44 @@ for (const viewport of [{width: 390, height: 844}, {width: 1440, height: 900}]) 
     await page.reload(); await page.waitForFunction(() => typeof db !== 'undefined' && db && document.querySelector('#view').children.length);
     await page.evaluate(() => { try { closeTour(false); } catch {} });
     assert.equal(await page.evaluate(() => appLang()), 'en');
+  });
+  await check('inbox: parcels due first, act in place, snooze, push choices', viewport, async page => {
+    await page.evaluate(async () => {
+      window.__inboxBefore = cloneWorkspace(db);
+      let next = cloneWorkspace(db);
+      const id = next.items.find(i => !i.deletedAt && i.status === 'In Stock').id;
+      next = recordSale(next, id, 30, todayUK());
+      await persist(next); navigate('Dashboard'); render(); window.__inboxSold = id;
+    });
+    await page.waitForFunction(() => !cloudSaving);
+    await page.waitForFunction(() => !document.getElementById('notificationCount').hidden);
+    await page.click('#notificationBell');
+    await page.waitForSelector('#notificationsDialog[open] .ib-row');
+    assert.ok(await page.$('.ib-summary'));
+    const first = await page.$eval('.ib-row', r => r.textContent);
+    assert.match(first, /Post /, 'parcels to post come first');
+    const live = await page.$$eval('.ib-row:not(.snoozed)', r => r.length);
+    await page.click('.ib-row [data-ib-snooze]');
+    await page.waitForFunction(n => document.querySelectorAll('#notificationList .ib-row').length === n - 1, live);
+    await page.click('[data-ib-show-snoozed]');
+    await page.waitForSelector('.ib-row.snoozed');
+    await page.evaluate(() => localStorage.removeItem('stockroom-inbox-snooze'));
+    await page.evaluate(() => { navigate('Dashboard'); render(); });
+    if (!await page.$('#notificationsDialog[open]')) await page.click('#notificationBell');
+    const id = await page.evaluate(() => window.__inboxSold);
+    await page.waitForSelector('[data-ib-act="post:' + id + '"]');
+    await page.click('.ib-row:has([data-ib-act="post:' + id + '"]) .ib-act:not(.primary)');
+    await page.waitForFunction(id => tradeStatus(lastTrade(db, id)) === 'Posted', id);
+    assert.equal(await page.$('#notificationsDialog[open]'), null, 'inbox closes after acting');
+    await page.waitForFunction(() => !cloudSaving);
+    await page.evaluate(() => { settingsSection = 'notifications'; navigate('Account'); render(); });
+    await page.waitForSelector('[data-push-pref="post"]:not([disabled])');
+    await page.click('label:has([data-push-pref="pip"]) .st-switch');
+    await page.waitForFunction(() => ibPrefs && ibPrefs.pip === false);
+    await page.click('label:has([data-push-pref="pip"]) .st-switch');
+    await page.waitForFunction(() => ibPrefs && ibPrefs.pip === true);
+    await page.evaluate(async () => { await persist(window.__inboxBefore); navigate('Dashboard'); render(); });
+    await page.waitForFunction(() => !cloudSaving);
   });
   await check('reports: period chips, tiles, downloads, ledger', viewport, async page => {
     await go(page, 'Reports');

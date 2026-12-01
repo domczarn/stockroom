@@ -355,7 +355,8 @@ export async function check(env,user,context,row){
     const result=await env.DB.prepare('UPDATE gmail_connections SET state=?,checked_at=?,receipts=?,lease=0 WHERE owner_id=? AND connection_id=? AND lease=? AND enabled=1 AND receipts=?')
       .bind(state,new Date().toISOString(),JSON.stringify(recent),user.id,row.connection_id,lease,current.receipts).run();
     const added=recent.filter(receipt=>!before.some(existing=>existing.id===receipt.id)).length;
-    if(result.meta.changes&&current.alerts&&current.checked_at&&added)notifyAccount(context,env,user.id,'gmail');
+    const events=recent.filter(receipt=>receipt.event&&!before.some(existing=>existing.id===receipt.id)).map(receipt=>receipt.event);
+    if(result.meta.changes&&current.alerts&&current.checked_at&&added)notifyAccount(context,env,user.id,'gmail',null,undefined,{events});
     return result.meta.changes?added:false;
   };
   try{

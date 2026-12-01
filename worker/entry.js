@@ -4,6 +4,7 @@ import {scheduledGmail} from './gmail.js';
 import {scheduledWeekly} from './weekly.js';
 import {scheduledAlerts} from './alerts.js';
 import {scheduledNudges} from './nudges.js';
+import {scheduledReminders} from './reminders.js';
 import {backupBeforeRelease} from './feeds.js';
 import {rebuildPriceIndex} from './grow.js';
 import {inboundEmail} from './inbound.js';
@@ -21,6 +22,7 @@ export default {
     context.waitUntil(backupBeforeRelease(env).catch(error=>console.error('Backup failed',String(error?.message||error).slice(0,160))));
     context.waitUntil(scheduledAlerts(env).catch(()=>{}));
     context.waitUntil(rebuildPriceIndex(env).catch(error=>console.error('Price index failed',String(error?.message||error).slice(0,160))));
+    context.waitUntil(scheduledReminders(env).catch(error=>console.error('Reminders failed',String(error?.message||error).slice(0,160))));
     context.waitUntil(scheduledNudges(env).catch(error=>console.error('Nudges failed',String(error?.message||error).slice(0,160))));
     context.waitUntil(scheduledWeekly(env).catch(error=>console.error('Weekly report failed',String(error?.message||error).slice(0,160))));
   }
