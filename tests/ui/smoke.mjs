@@ -57,6 +57,7 @@ for (const viewport of [{width: 390, height: 844}, {width: 1440, height: 900}]) 
     assert.ok(await page.$('.rc-nav'), 'timeline strip missing');
   });
   await check('stock', viewport, async page => {
+    await page.evaluate(() => localStorage.setItem('stockroom-stock-v2', 'off'));   // the classic tab's own tools
     await go(page, 'Stock');
     await page.selectOption('#sortQuick', 'label');
     const ids = await page.$$eval('#stockResults [data-edit]', els => [...new Set(els.map(e => e.dataset.edit))]);
@@ -267,7 +268,7 @@ for (const viewport of [{width: 390, height: 844}, {width: 1440, height: 900}]) 
     await page.click('[data-fin-period=month]');
   });
   await check('new Stock tab: switch on, stages, View sheet, hold for actions, switch back', viewport, async page => {
-    await page.evaluate(() => { localStorage.removeItem('stockroom-stock-v2'); navigate('Stock'); render(); });
+    await page.evaluate(() => { localStorage.setItem('stockroom-stock-v2', 'off'); navigate('Stock'); render(); });
     await page.click('[data-s2-try]');
     await page.waitForSelector('.s2 .s2-grid, .s2 .s2-list, .s2 .s2-empty');
     const tiles = await page.evaluate(() => ({tiles: document.querySelectorAll('.s2-tile, .s2-row').length, heading: !!document.querySelector('.stock-page-heading'), overflow: document.documentElement.scrollWidth > innerWidth + 1}));

@@ -125,7 +125,7 @@ function meHubHtml() {
   const admin = account?.role === 'admin';
   const plan = admin ? 'Owner' : account?.plan === 'pro' ? 'Pro' : 'Free';
   const live = (db?.items || []).filter(i => !i.deletedAt);
-  const inStock = live.filter(i => i.status === 'In Stock').length, sold = live.filter(i => i.status === 'Sold').length;
+  const inStock = live.filter(i => i.status === 'In Stock').length, sold = typeof accountingRows === 'function' ? accountingRows(db).filter(r => r.kind === 'Sale').length : live.filter(i => i.status === 'Sold').length; // every sale ever, matching Transactions
   const friendCount = (typeof friends !== 'undefined' && Array.isArray(friends)) ? friends.filter(f => !f.status || f.status === 'accepted' || f.state === 'accepted').length : 0;
   const unread = Number(document.getElementById('mobileUnread')?.textContent) || 0;
   const svg = d => '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + d + '"/></svg>';
@@ -158,6 +158,7 @@ function meHubHtml() {
       row('data-settings-section="account"', 'user', 'Account & sign-in', esc(account?.email || '')) +
       row('data-settings-section="business"', 'briefcase', 'Business', (typeof business === 'function' && business().structure === 'ltd') ? 'Limited company' : 'Sole trader') +
       row('data-settings-section="plan"', 'star', 'Plan & billing', plan) +
+      (typeof apSettings === 'function' ? row('data-settings-section="autopilot"', 'spark', 'Pip autopilot', (() => { const on = Object.values(apSettings()).filter(Boolean).length; return on ? on + ' of 3 jobs on' : 'Off'; })()) : '') +
       row('data-settings-section="notifications"', 'bell', 'Notifications') +
       row('data-settings-section="connections"', 'link', 'Connections', 'Gmail and Vinted emails') +
       row('data-settings-section="data"', 'box', 'Data & backups')) +

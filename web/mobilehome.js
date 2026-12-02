@@ -146,14 +146,14 @@ function mobileHome() {
   const pulses = mhPulses(today), p = pulses[mhPulse % pulses.length];
   const ro = isReadOnly();
   return '<section class="mh">' +
+    '<p class="mh-range-note mh-range-top">' + (mhRange === 1 ? 'Last 24 hours' : 'Last ' + mhRange + ' days') + '</p>' +
     '<div class="mh-stats">' +
       '<div class="mh-stat"><small><i class="mh-live"></i>In stock</small><b>' + inStock + '</b></div>' +
       '<div class="mh-stat mh-main"><small>Sales</small><b>' + gbp(tNow.revenue) + '</b>' + delta(pct(tNow.revenue, tBefore.revenue)) + '</div>' +
       '<div class="mh-stat"><small>Profit on sales</small><b>' + gbp(tNow.profit) + '</b>' + delta(pct(tNow.profit, tBefore.profit)) + '</div>' +
       '<div class="mh-stat"><small>Sold</small><b>' + soldNow + '</b>' + delta(pct(soldNow, soldBefore)) + '</div>' +
     '</div>' +
-    '<p class="mh-range-note">' + (mhRange === 1 ? 'Last 24 hours' : 'Last ' + mhRange + ' days') + '</p>' +
-    '<div class="mh-chart-wrap">' + mhChart(mhSeries(rows, mhRange, today)) + (soldNow || tNow.revenue ? '' : '<p class="chart-empty">No sales ' + (mhRange === 1 ? 'in the last 24 hours' : 'in the last ' + mhRange + ' days') + '. Your sales chart here as they come in.</p>') + '</div>' +
+    '<div class="mh-chart-wrap">' + mhChart(mhSeries(rows, mhRange, today)) + (soldNow || tNow.revenue ? '' : '<p class="chart-empty">No sales ' + (mhRange === 1 ? 'in the last 24 hours' : 'in the last ' + mhRange + ' days') + '. Your sales show here as they come in.</p>') + '</div>' +
     '<div class="mh-pills"><div class="mh-range" role="group" aria-label="Chart range">' + [1, 7, 30, 90].map(r => '<button type="button" data-mh-range="' + r + '" aria-pressed="' + (r === mhRange) + '">' + (r === 1 ? '24H' : r + 'D') + '</button>').join('') + '</div>' +
       '<button type="button" class="mh-pill" data-tab="Reports"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h10l4 4v12H5z"/><path d="M9 13h6M9 17h4"/></svg>View report</button></div>' +
     '<div class="mh-sheet hm">' +

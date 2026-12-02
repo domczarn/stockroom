@@ -4312,3 +4312,9 @@ html body #notificationsDialog [data-settings-section=notifications]{margin-top:
 @media (max-width:420px){.ib-acts{padding-left:14px}}
 .st-pill{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:9px;font-size:10.5px;font-weight:700;letter-spacing:.03em;background:color-mix(in srgb,var(--pip) 22%,transparent);color:var(--pip);vertical-align:1px}
 .pg-hint.ap-filled .pg-use{opacity:.7;cursor:default}
+.mh-range-note.mh-range-top{margin:0 2px 8px;font-family:var(--mono);font-size:10.5px;text-transform:uppercase;letter-spacing:.08em;color:var(--ink-3)}
+.s2-first{display:grid;justify-items:center;text-align:center;gap:10px;padding:40px 20px;margin:8px 0;border:1px dashed var(--line-2);border-radius:20px;background:var(--bg-1)}
+.s2-first-ico{width:56px;height:56px;border-radius:28px;display:grid;place-items:center;font-size:26px;background:color-mix(in srgb,var(--pip) 22%,transparent);color:var(--pip)}
+html body #view .s2-first h3{margin:4px 0 0!important;font-size:19px!important;color:var(--ink)!important}
+html body #view .s2-first p{margin:0!important;max-width:300px;font-size:14px!important;line-height:1.45;color:var(--ink-3)!important}
+html body #view .s2-first .action{margin-top:8px!important;min-height:48px;padding:0 24px!important;border-radius:24px!important;background:var(--ink)!important;color:var(--bg)!important;font-weight:650!important;width:auto!important}

@@ -4,7 +4,8 @@
 // press-and-hold for actions, swipe in list view. Behind a switch until it replaces the classic tab.
 
 const S2_KEY = 'stockroom-stock-v2';
-const s2On = () => { try { return localStorage.getItem(S2_KEY) === 'on'; } catch { return false; } };
+// On for everyone; only someone who chose the classic tab (stored 'off') keeps it.
+const s2On = () => { try { return localStorage.getItem(S2_KEY) !== 'off'; } catch { return true; } };
 function s2Set(on) { try { localStorage.setItem(S2_KEY, on ? 'on' : 'off'); } catch {} render(); scrollTo(0, 0); }
 
 let s2Stage = 'live', s2Fan = false, s2StatsOpen = false, s2Search = false;
@@ -110,6 +111,12 @@ function s2Row(item) {
 function s2Results() {
   const {shown} = s2Items();
   if (!shown.length) {
+    // Brand-new seller: one clear first step instead of an empty grid.
+    if (!query && !db.items.some(i => !i.deletedAt) && !isReadOnly()) return '<div class="s2-first stock-empty">' +
+      '<span class="s2-first-ico" aria-hidden="true">＋</span><h3>Your stock lives here</h3>' +
+      '<p>Add a piece with a photo or a Vinted screenshot. Pip fills in the details and the price.</p>' +
+      '<button type="button" class="action" data-s2-add>＋ Add your first item</button>' +
+      '<button type="button" class="s2-link" data-tour-open>Or try a 2-minute practice run</button></div>';
     const label = S2_STAGES.find(([k]) => k === s2Stage)?.[1] || '';
     return '<div class="s2-empty">' + (query ? 'Nothing matches “' + esc(query) + '”.' : 'Nothing in ' + esc(label) + ' right now.') +
       (isReadOnly() ? '' : ' <button type="button" class="s2-link" data-s2-add>＋ Add stock</button>') + '</div>';
