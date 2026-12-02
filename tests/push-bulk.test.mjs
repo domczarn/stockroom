@@ -43,6 +43,8 @@ globalThis.fetch=async(url,init)=>{
 try{
   assert.equal((await call('/api/push/test',owner,'POST',{endpoint})).status,200);
   assert.equal(delivered,1);
+  // Quiet hours (10pm to 8am) would hold these pushes back when the suite runs at night.
+  for(const who of [owner,visitor])assert.equal((await call('/api/push/prefs',who,'PUT',{quiet:false})).status,200);
   await call('/api/profile',owner,'PUT',{username:'owner_test',shareRevenue:false});
   await call('/api/profile',visitor,'PUT',{username:'friend_test',shareRevenue:false});
   assert.equal((await call('/api/friends',visitor,'POST',{username:'owner_test'})).status,200);

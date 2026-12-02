@@ -18,25 +18,35 @@ let email = '', resendAt = 0;
 // Cloudflare Turnstile bot check: invisible for almost everyone, only asks when something looks automated.
 const turnstileSlot = $('turnstile'), siteKey = turnstileSlot?.dataset.sitekey;
 let turnstileId = null, turnstileToken = '';
-let turnstileFailed = false;
+let turnstileFailed = false, turnstileNeedsTick = false, sendWhenTicked = false;
 function turnstileReady() {
   if (!siteKey || turnstileId !== null) return;
   if (typeof window.turnstile?.render !== 'function') return void setTimeout(turnstileReady, 200); // script still loading
   try {
     turnstileId = window.turnstile.render(turnstileSlot, {sitekey: siteKey, appearance: 'interaction-only', theme: 'dark', retry: 'auto',
-      callback: token => { turnstileToken = token; turnstileFailed = false; }, 'expired-callback': () => { turnstileToken = ''; },
+      // Cloudflare wants a tick: the box is now showing. Once it's ticked, carry on with the code they asked for.
+      'before-interactive-callback': () => { turnstileNeedsTick = true; },
+      'after-interactive-callback': () => { turnstileNeedsTick = false; },
+      callback: token => {
+        turnstileToken = token; turnstileFailed = false; turnstileNeedsTick = false;
+        if (sendWhenTicked) { sendWhenTicked = false; err(''); sendCode(); }
+      },
+      'expired-callback': () => { turnstileToken = ''; },
       'error-callback': () => { turnstileToken = ''; turnstileFailed = true; }});
   } catch { turnstileFailed = true; }
 }
 window.onTurnstileLoad = turnstileReady; turnstileReady();
 async function humanToken() {
   if (!siteKey) return '';
-  for (let i = 0; i < 60 && !turnstileToken; i++) await new Promise(r => setTimeout(r, 150)); // give the invisible check a moment
-  if (!turnstileToken) {
-    if (turnstileId !== null) try { window.turnstile.reset(turnstileId); } catch {}
-    throw new Error(turnstileFailed ? 'The human check didn’t load. Refresh the page, or turn off any ad or tracker blocker for this site, then try again.' : 'Just checking you’re human. If a box appears above, tick it, then try again.');
+  for (let i = 0; i < 60 && !turnstileToken && !turnstileNeedsTick && !turnstileFailed; i++) await new Promise(r => setTimeout(r, 150)); // give the invisible check a moment
+  if (turnstileToken) return turnstileToken;
+  if (turnstileFailed) {
+    if (turnstileId !== null) try { window.turnstile.reset(turnstileId); turnstileFailed = false; } catch {}
+    throw new Error('The human check didn’t load. Refresh the page, or turn off any ad or tracker blocker for this site, then try again.');
   }
-  return turnstileToken;
+  // Never reset here: that would hide the very box we're asking them to tick.
+  sendWhenTicked = true;
+  throw Object.assign(new Error(turnstileNeedsTick ? 'Tick “Verify you are human” above and your code sends straight away.' : 'Still checking you’re human. Your code sends as soon as it’s done.'), {gentle: true});
 }
 const passkeys = browserSupportsWebAuthn();
 if (passkeys) { $('passkeyButton').hidden = false; $('orDivider').hidden = false; }
@@ -66,7 +76,7 @@ async function sendCode() {
     resendAt = Date.now() + 30000;
     if (data.devCode) { $('code').value = data.devCode; err('Dev mode: code filled in.', true); }
     setTimeout(() => $('code').focus(), 50);
-  } catch (e) { err(e.message); }
+  } catch (e) { err(e.message, Boolean(e.gentle)); }
   finally { busy(false); }
 }
 $('emailForm').onsubmit = e => {
