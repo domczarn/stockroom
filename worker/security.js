@@ -134,7 +134,7 @@ export function validateWorkspace(data,owner) {
     if(!string(item.brand,150)||!string(item.listingTitle,150)||!string(item.listingDescription,20000)||!string(item.purchasedAt,10)|| (item.purchasedAt&&!/^\d{4}-\d{2}-\d{2}$/.test(item.purchasedAt)))throw new HttpError(400,'Invalid item details.');
     if(![item.receivedAt,item.listedAt,item.soldAt,item.refundedAt,item.priceChangedAt,item.deletedAt].every(v=>v==null||v===''||exactDate(v)) || (item.stage&&!['Awaiting delivery','Ready to photograph','Ready to list','Listed','Return inspection'].includes(item.stage)))throw new HttpError(400,'Invalid stock timeline.');
     if(!date(item.purchasedAt))throw new HttpError(400,'Invalid purchase date.');
-    if(item.listingUrl && !/^https:\/\/www\.vinted\.co\.uk\/items\/\d+[^\s]*$/.test(item.listingUrl))throw new HttpError(400,'Use a Vinted UK item URL.');
+    if(item.listingUrl && !/^https:\/\/(www\.)?vinted\.(co\.uk|ie|fr|de|at|be|nl|lu|es|pt|it|pl|cz|sk|lt|lv|ee|hu|ro|hr|si|gr|fi|se|dk)\/items\/\d+[^\s]*$/.test(item.listingUrl))throw new HttpError(400,'Use a Vinted item link, like vinted.co.uk/items/123.');
   }
   for(const row of [...data.sales,...data.expenses])if(!Array.isArray(row)||!string(row[0],500)||!money(row[1])||row[1]==null||!money(row[3])||row.some((v,i)=>typeof v==='string'&&v.length>20000&&!(i===9&&receiptOk(v,owner))))throw new HttpError(400,'Invalid transaction.');
   for(const row of [...data.sales,...data.expenses])if(!date(row[4]))throw new HttpError(400,'Invalid transaction date.');

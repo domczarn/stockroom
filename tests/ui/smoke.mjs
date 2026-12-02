@@ -757,6 +757,32 @@ for (const viewport of [{width: 390, height: 844}, {width: 1440, height: 900}]) 
     await page.evaluate(async () => { await persist(window.__inboxBefore); navigate('Dashboard'); render(); });
     await page.waitForFunction(() => !cloudSaving);
   });
+  await check('autopilot: prices new stock, marks listed from the link, settings', viewport, async page => {
+    const ids = await page.evaluate(async () => {
+      window.__apBefore = cloneWorkspace(db);
+      const base = db.items.find(i => i.status === 'In Stock' && !i.deletedAt);
+      const next = cloneWorkspace(db), n = Math.max(...db.items.map(i => Number(i.id) || 0));
+      const id = k => String(n + k).padStart(4, '0'), a = id(1), b = id(2);
+      const piece = {name: 'Autopilot Zorbo hoodie', brand: 'Zorbo', garment: 'Hoodie'};
+      next.items.push({...base, ...piece, id: id(3), status: 'Sold', sale: 30, price: 30}, {...base, ...piece, id: id(4), status: 'Sold', sale: 34, price: 34});
+      next.items.push({...base, ...piece, id: a, price: null, listingUrl: '', stage: '', listedAt: '', receivedAt: todayUK()});
+      next.items.push({...base, id: b, name: 'Linked jacket', price: 20, listingUrl: 'https://www.vinted.co.uk/items/1234567-jacket', stage: '', listedAt: '', receivedAt: todayUK()});
+      await persist(next); render();
+      return {a, b};
+    });
+    await page.waitForFunction(({a, b}) => {
+      const A = db.items.find(i => i.id === a), B = db.items.find(i => i.id === b);
+      return A.price > 0 && A.pipPriceKey && B.stage === 'Listed' && B.listedAt === todayUK();
+    }, ids, {timeout: 20000});
+    const why = await page.evaluate(a => db.items.find(i => i.id === a).pipWhy, ids.a);
+    assert.match(why, /similar pieces you’ve sold/);
+    await page.waitForFunction(() => !cloudSaving);
+    await page.evaluate(() => { settingsSection = 'autopilot'; navigate('Account'); render(); });
+    await page.waitForSelector('[data-settings-panel="autopilot"]:not([hidden]) [data-ap-set="price"]');
+    assert.match(await page.textContent('[data-settings-panel="autopilot"]'), /Priced .* at/);
+    await page.evaluate(async () => { await persist(window.__apBefore); localStorage.removeItem('stockroom-autopilot-log'); navigate('Dashboard'); render(); });
+    await page.waitForFunction(() => !cloudSaving);
+  });
   await check('reports: period chips, tiles, downloads, ledger', viewport, async page => {
     await go(page, 'Reports');
     await page.waitForSelector('.rep .rep-tile.big');

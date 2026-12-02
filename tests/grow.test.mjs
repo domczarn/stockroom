@@ -114,3 +114,25 @@ test('free accounts get a few Pip price checks and Buy or pass scans a day, then
   assert.equal(scans[3], 402);
   assert.ok(scans.slice(0, 3).every(s => s !== 402), scans.join());
 });
+
+test('Pip prices for the seller’s own Vinted site and currency; bad markets fall back to the UK', async () => {
+  const {environment} = await import('./support.mjs');
+  const app = (await import('../dist/server/app.js')).default;
+  const env = environment(); let prompt = '';
+  env.ANTHROPIC_API_KEY = 'test';
+  env.ANTHROPIC_FETCH = async (url, init) => { prompt = JSON.stringify(JSON.parse(init.body).messages); return new Response(JSON.stringify({content: [{type: 'text', text: '{"low":10,"high":20,"suggested":15,"why":"ok"}'}]}), {status: 200}); };
+  const call = body => app.fetch(new Request('https://x/api/pip/price', {method: 'POST', headers: {'content-type': 'application/json', 'oai-authenticated-user-id': 'mkt-1', 'oai-authenticated-user-email': 'mkt@example.test'}, body: JSON.stringify(body)}), env);
+  assert.equal((await call({item: {brand: 'Nike', garment: 'Hoodie'}, market: {site: 'vinted.fr', currency: 'EUR'}})).status, 200);
+  assert.match(prompt, /vinted\.fr/); assert.match(prompt, /in EUR/);
+  await call({item: {brand: 'Nike', garment: 'Hoodie'}, market: {site: 'evil.example', currency: 'BTC'}});
+  assert.match(prompt, /vinted\.co\.uk/); assert.match(prompt, /in GBP/);
+});
+
+test('Vinted links from any Vinted site are accepted, other links are not', async () => {
+  const {validateWorkspace} = await import('../worker/security.js');
+  const ws = url => ({items: [{id: '1', name: 'Jacket', cost: 5, status: 'In Stock', price: null, sale: null, refund: null, listingUrl: url}], sales: [], expenses: [], sources: [], research: []});
+  for (const url of ['https://www.vinted.co.uk/items/123-nike', 'https://www.vinted.fr/items/456', 'https://vinted.de/items/789-x'])
+    assert.ok(validateWorkspace(ws(url), 'owner'), url);
+  for (const url of ['https://www.vinted.evil.com/items/1', 'https://evil.example/items/1', 'javascript:alert(1)'])
+    assert.throws(() => validateWorkspace(ws(url), 'owner'), /Vinted item link/, url);
+});

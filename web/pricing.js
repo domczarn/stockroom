@@ -96,11 +96,11 @@ document.addEventListener('click', async event => {
   const photo = (typeof quick !== 'undefined' && form.id === 'quickAddForm' ? quick.photos?.[0] : (typeof draftPhotos !== 'undefined' ? draftPhotos?.[0] : '')) || '';
   btn.disabled = true; btn.textContent = 'Pricing…';
   try {
-    const r = await api('/api/pip/price', {method: 'POST', body: JSON.stringify({item, ...(String(photo).startsWith('data:image/') ? {photo} : {})})});
+    const r = await api('/api/pip/price', {method: 'POST', body: JSON.stringify({item, ...(typeof region === 'function' ? {market: {site: region().site, currency: region().currency}} : {}), ...(String(photo).startsWith('data:image/') ? {photo} : {})})});
     const cost = f.cost && f.cost.value !== '' ? Number(String(f.cost.value).replace(/[£,\s]/g, '')) : null;
     const profit = Number.isFinite(cost) && cost !== null ? r.suggested - cost : null;
     box.innerHTML = '<span class="pg-line"><span class="pg-pip" aria-hidden="true"></span><span><strong>Pip suggests ' + gbp(r.suggested) + '</strong>' +
       '<small>Usually sells for ' + gbp(r.low) + '–' + gbp(r.high) + (r.community?.days != null ? ' · sells in about ' + r.community.days + ' days' : '') + (profit !== null ? ' · ' + (profit >= 0 ? '+' : '') + gbp(profit) + ' profit' : '') + '</small>' +
       (r.why ? '<small class="pg-why">' + esc(r.why) + '</small>' : '') + '</span><button type="button" class="pg-use" data-pg-use="' + r.suggested + '">Use ' + gbp(r.suggested) + '</button></span>';
-  } catch (error) { btn.disabled = false; btn.textContent = 'Ask Pip'; if (error.status === 402 && typeof openUpgrade === 'function') openUpgrade(error.message); else toast(error.message || 'Pip couldn’t price that.'); }
+  } catch (error) { btn.disabled = false; btn.textContent = 'Ask Pip'; if (btn.dataset.auto) return; /* Pip tried by itself: stay quiet */ if (error.status === 402 && typeof openUpgrade === 'function') openUpgrade(error.message); else toast(error.message || 'Pip couldn’t price that.'); }
 });

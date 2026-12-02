@@ -173,17 +173,20 @@ export async function priceRoute(request, env, user) {
   if (!details.Brand && !details['Item type'] && !details.Name) throw new HttpError(400, 'Pick a brand or category first.');
   // Free accounts: a few price checks a day, so everyone can try Pip.
   await freeDaily(env, user, 'pip-price', FREE_PRICE_CHECKS, 'You’ve used today’s ' + FREE_PRICE_CHECKS + ' free price checks. Go Pro for unlimited Pip.');
-  const community = await lookupIndex(env, details.Brand, garmentType(details['Item type'] || details.Name));
+  // The seller's own Vinted site and currency (UK unless they say otherwise). Community prices are UK pounds only.
+  const market = /^vinted\.(co\.uk|ie|fr|de|at|be|nl|lu|es|pt|it|pl|cz|sk|lt|lv|ee|hu|ro|hr|si|gr|fi|se|dk)$/.test(String(body.market?.site || '')) ? body.market.site : 'vinted.co.uk';
+  const currency = ['GBP', 'EUR', 'PLN', 'CZK', 'HUF', 'RON', 'SEK', 'DKK'].includes(body.market?.currency) ? body.market.currency : 'GBP';
+  const community = currency === 'GBP' ? await lookupIndex(env, details.Brand, garmentType(details['Item type'] || details.Name)) : null;
   await aiAllowance(env, user);
   const image = imageFromDataUrl(body.photo, 1_100_000);
-  const prompt = `You price second-hand clothing for resale on Vinted UK in ${new Date().getFullYear()}. Be realistic about what it actually SELLS for (not asking prices), for a typical seller.
+  const prompt = `You price second-hand clothing for resale on ${market} in ${new Date().getFullYear()}. Be realistic about what it actually SELLS for (not asking prices), for a typical seller.
 ${Object.entries(details).filter(([, v]) => v).map(([k, v]) => `- ${k}: ${v}`).join('\n')}
 ${community ? `- Stockroom sellers' recent sold prices for similar items: median £${community.median}, typical £${community.low}-£${community.high} (${community.n} sales)` : ''}
 ${image ? '- A photo of the item is attached.' : ''}
 Reply with ONLY JSON: {"low": number, "high": number, "suggested": number, "why": string}
-low/high: realistic sold range in GBP; suggested: a good listing price that leaves a little room for offers; why: one short plain-English sentence a beginner understands (max 25 words). If details are too vague, give a wide range and say what would narrow it.`;
+low/high: realistic sold range in ${currency}; suggested: a good listing price that leaves a little room for offers; why: one short plain-English sentence a beginner understands (max 25 words). If details are too vague, give a wide range and say what would narrow it.`;
   const data = jsonFrom(await ask(env, {prompt, maxTokens: 300, ...(image ? {image} : {})}), 'Pip couldn’t price that. Try again.');
-  const n = v => { const x = Math.round(Number(v) * 2) / 2; return Number.isFinite(x) && x > 0 && x < 5000 ? x : null; };
+  const n = v => { const x = Math.round(Number(v) * 2) / 2; return Number.isFinite(x) && x > 0 && x < (currency === 'GBP' || currency === 'EUR' ? 5000 : 100000) ? x : null; };
   const low = n(data.low), high = n(data.high), suggested = n(data.suggested);
   if (!low || !high || !suggested || low > high) throw new HttpError(502, 'Pip couldn’t price that. Add a brand or category and try again.');
   return {low, high, suggested: Math.min(Math.max(suggested, low), high * 1.2), why: text(data.why, 200), community: community ? {median: community.median, count: community.n, days: community.days ?? null} : null};

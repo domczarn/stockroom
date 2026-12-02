@@ -4310,3 +4310,5 @@ html body #notificationsDialog .ib-later:hover{color:var(--ink)!important;backgr
 html body #notificationsDialog .ib-snoozed-link{all:unset;cursor:pointer;justify-self:center;margin-top:6px;padding:8px 12px;font-size:13px;color:var(--ink-3);text-decoration:underline;text-underline-offset:3px}
 html body #notificationsDialog [data-settings-section=notifications]{margin-top:14px!important}
 @media (max-width:420px){.ib-acts{padding-left:14px}}
+.st-pill{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:9px;font-size:10.5px;font-weight:700;letter-spacing:.03em;background:color-mix(in srgb,var(--pip) 22%,transparent);color:var(--pip);vertical-align:1px}
+.pg-hint.ap-filled .pg-use{opacity:.7;cursor:default}
