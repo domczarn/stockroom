@@ -66,6 +66,12 @@ test('sign-in codes are sent through Resend', async () => {
   assert.match(sent.init.subject, /^\d{6} is your Stockroom code$/);
   env.RESEND_FETCH = async () => new Response('bad', {status: 422});
   assert.equal((await post(env, '/auth/code', {email: 'other@example.test'})).status, 502);
+  // A sender the API key isn't allowed to use (Resend 403) falls back to the main address.
+  env.AUTH_EMAIL_FROM = 'pip@stockroom.bookednpaid.com';
+  const froms = [];
+  env.RESEND_FETCH = async (url, init) => { const from = JSON.parse(init.body).from; froms.push(from); return new Response('{}', {status: /pip@/.test(from) ? 403 : 200}); };
+  assert.deepEqual(await (await post(env, '/auth/code', {email: 'third@example.test'})).json(), {sent: true});
+  assert.deepEqual(froms, ['Booked & Paid Stockroom <pip@stockroom.bookednpaid.com>', 'Booked & Paid Stockroom <login@bookednpaid.com>']);
 });
 
 test('the owner signs in to their existing workspace even without a members row', async () => {

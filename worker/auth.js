@@ -99,11 +99,14 @@ export async function authRoute(request, url, env) {
       .bind(email, await sha(email + ':' + code), Date.now() + CODE_MINUTES * 60000).run();
     if (env.RESEND_API_KEY) {
       const {text, html} = codeEmail(code, env.APP_ORIGIN || 'https://stockroom.bookednpaid.com');
-      const response = await (env.RESEND_FETCH || fetch)('https://api.resend.com/emails', {
+      const send = from => (env.RESEND_FETCH || fetch)('https://api.resend.com/emails', {
         method: 'POST', signal: AbortSignal.timeout(10000),
         headers: {authorization: 'Bearer ' + env.RESEND_API_KEY, 'content-type': 'application/json'},
-        body: JSON.stringify({from: 'Booked & Paid Stockroom <' + (env.AUTH_EMAIL_FROM || 'login@bookednpaid.com') + '>', to: [email], subject: code + ' is your Stockroom code', text, html}),
+        body: JSON.stringify({from: 'Booked & Paid Stockroom <' + from + '>', to: [email], subject: code + ' is your Stockroom code', text, html}),
       }).catch(() => null);
+      let response = await send(env.AUTH_EMAIL_FROM || 'login@bookednpaid.com');
+      // Sign-in must never break over a sender setting: if Resend refuses the configured address, use the main one.
+      if (response?.status === 403 && env.AUTH_EMAIL_FROM && env.AUTH_EMAIL_FROM !== 'login@bookednpaid.com') response = await send('login@bookednpaid.com');
       if (!response?.ok) {
         console.log(JSON.stringify({auth: 'email_failed', status: response?.status || 0, message: (await response?.text().catch(() => '') || '').slice(0, 200)}));
         throw new HttpError(502, 'We couldn’t send the email just now. Try again in a minute.');
