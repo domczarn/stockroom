@@ -96,7 +96,7 @@ I18N.pl = {
   '{n} similar sales · {m}–{m} · sold in about {n} days · +{m} profit': '{n} podobnych sprzedaży · {m}–{m} · sprzedane w ok. {n} dni · +{m} zysku',
   'Delete item': 'Usuń rzecz', 'Delete stock item?': 'Usunąć rzecz?', 'will be removed from your stock. Recorded sales and expenses will be kept.': 'zostanie usunięta z magazynu. Zapisana sprzedaż i wydatki zostaną.',
   'Keep item': 'Zostaw rzecz', 'You have edits that haven’t been saved yet.': 'Masz niezapisane zmiany.', 'Keep editing': 'Edytuj dalej', 'Discard edits': 'Odrzuć zmiany', 'Keep working on this?': 'Kontynuować?',
-  'UNSAVED CHANGES': 'NIEZAPISANE ZMIANY', 'NEW PIECE': 'NOWA RZECZ', 'Close stock editor': 'Zamknij edycję',
+  'Unsaved changes': 'Niezapisane zmiany', 'New piece': 'Nowa rzecz', 'Close stock editor': 'Zamknij edycję',
   'Purchase cost ({c})': 'Koszt zakupu ({c})', 'Refund received ({c})': 'Otrzymany zwrot ({c})', 'Your other income this tax year ({c})': 'Twój inny dochód w tym roku podatkowym ({c})',
   'Leave blank if unknown. Enter {n} only if the item was free.': 'Zostaw puste, jeśli nie wiesz. Wpisz {n} tylko, jeśli rzecz była za darmo.',
   // Sale dialog
@@ -166,7 +166,7 @@ I18N.pl = {
   'The owner account can’t be deleted.': 'Konta właściciela nie można usunąć.', 'Occasional tools, kept away from everyday settings.': 'Rzadziej używane narzędzia, z dala od codziennych ustawień.',
   'Stock tools': 'Narzędzia magazynu', 'Extra stock tools': 'Dodatkowe narzędzia', 'Owner': 'Właściciel', 'Member administration': 'Zarządzanie członkami', 'Move legacy device data': 'Przenieś stare dane z urządzenia',
   'Your account': 'Twoje konto', 'Gmail and Vinted emails': 'Gmail i e-maile z Vinted', 'Data & backups ': 'Dane i kopie', 'Friends & messages': 'Znajomi i wiadomości', 'Share profile': 'Udostępnij profil',
-  'Choose your username': 'Wybierz nazwę użytkownika', '＋ Add your Instagram': '＋ Dodaj Instagram', 'YOUR NETWORK': 'TWOJA SIEĆ', 'Find by username or Instagram': 'Szukaj po nazwie albo Instagramie',
+  'Choose your username': 'Wybierz nazwę użytkownika', '＋ Add your Instagram': '＋ Dodaj Instagram', 'Your network': 'Twoja sieć', 'Find by username or Instagram': 'Szukaj po nazwie albo Instagramie',
   'username or @instagram': 'nazwa albo @instagram', 'Add friend': 'Dodaj znajomego', 'No connections yet. Add someone by their Stockroom username or their Instagram @handle.': 'Brak połączeń. Dodaj kogoś po nazwie w Stockroom albo po @nazwie na Instagramie.',
   'To post · {n}': 'Do wysłania · {n}', '{n} {mo} {n}': '{n} {mo:gen} {n}', 'Sold {n} {mo} {n}': 'Sprzedane {n} {mo:gen} {n}', 'Show all {n}': 'Pokaż wszystkie {n}',
   // Settings navigation and leftovers
@@ -177,7 +177,7 @@ I18N.pl = {
   'Stockroom reads UK and Irish Vinted emails so far. vinted.pl emails are in a different language and format, so sales there need adding by hand or telling Pip for now.': 'Stockroom czyta na razie e-maile z Vinted z Wielkiej Brytanii i Irlandii. E-maile z vinted.pl są w innym języku i formacie, więc na razie dodawaj sprzedaż ręcznie albo powiedz Pipowi.',
   'Main account': 'Główne konto', 'Manage accounts': 'Zarządzaj kontami', 'Private workspace': 'Prywatny obszar', 'Mark all read': 'Oznacz wszystko jako przeczytane', 'Notification settings': 'Ustawienia powiadomień',
   'Look for Install in your browser’s address bar or menu.': 'Szukaj opcji Zainstaluj w pasku adresu albo menu przeglądarki.', 'Check the return status in Stock.': 'Sprawdź status zwrotu w magazynie.',
-  'Notifications, unread updates': 'Powiadomienia, nieprzeczytane', 'PIP’S INBOX': 'SKRZYNKA PIPA', 'Unread': 'Nieprzeczytane', 'Close notifications': 'Zamknij powiadomienia',
+  'Notifications, unread updates': 'Powiadomienia, nieprzeczytane', 'Pip’s inbox': 'Skrzynka Pipa', 'Unread': 'Nieprzeczytane', 'Close notifications': 'Zamknij powiadomienia',
   'Booked & Paid Stockroom': 'Booked & Paid Stockroom', 'Practice run': 'Ćwiczenie', 'Practice run · nothing is saved': 'Ćwiczenie · nic się nie zapisuje',
   'Gmail connection': 'Połączenie z Gmailem', 'Awaiting first check': 'Czeka na pierwsze sprawdzenie', 'Last automatic check': 'Ostatnie automatyczne sprawdzenie', 'Not checked yet': 'Jeszcze nie sprawdzono',
   'Verified purchases': 'Potwierdzone zakupy', 'Pause automatic imports': 'Wstrzymaj automatyczny import', 'Choose your Vinted inbox': 'Wybierz skrzynkę z e-mailami Vinted', 'Check for recent emails': 'Sprawdź nowe e-maile',

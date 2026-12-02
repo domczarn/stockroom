@@ -76,7 +76,7 @@ function editorHeading(item) {
   const modal = document.getElementById('modal');
   const eyebrow = modal?.querySelector('.sheet-heading .eyebrow'), title = document.getElementById('title');
   if (!eyebrow || !title) return;
-  eyebrow.textContent = item ? ['#' + item.id, item.brand].filter(Boolean).join(' · ') : 'NEW PIECE';
+  eyebrow.textContent = item ? ['#' + item.id, item.brand].filter(Boolean).join(' · ') : 'New piece';
   title.textContent = item ? 'Edit item' : 'Add stock item';
 }
 

@@ -50,7 +50,7 @@ function profileView() {
     '<p>Your public identity and privacy controls live in Settings.</p><button class="secondary" type="button" data-settings-section="privacy">Edit profile & privacy</button>'+
     '<button class="link profile-settings" type="button" data-tab="Leaderboard">Revenue leaderboard ↗</button> '+
     '<button class="link profile-settings" type="button" data-tab="Account">Account settings ↗</button></section>'+
-    '<section class="panel social-panel"><span class="eyebrow">YOUR NETWORK</span><h2>Friends</h2>'+
+    '<section class="panel social-panel"><span class="eyebrow">Your network</span><h2>Friends</h2>'+
     '<form id="friendForm" class="social-inline"><label>Find by username or Instagram<input name="username" required maxlength="60" autocapitalize="none" spellcheck="false" placeholder="username or @instagram"></label><button class="action">Add friend</button></form>'+
     '<div id="friendsList">'+friendsMarkup()+'</div></section></div>';
 }

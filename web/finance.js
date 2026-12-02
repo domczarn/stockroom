@@ -42,7 +42,8 @@ function finChart(rows, range) {
   if (finPeriod === 'tax') { const first = range.from.slice(0, 7); months = Array.from({length: 12}, (_, i) => finShift(first, i)); }
   else { const end = finPeriod === 'month' ? (range.ym > finShift(thisMonth, -5) ? thisMonth : finShift(range.ym, 5)) : thisMonth; months = Array.from({length: finPeriod === 'all' ? 12 : 6}, (_, i) => finShift(end, i - (finPeriod === 'all' ? 11 : 5))); }
   const values = months.map(ym => ym > thisMonth ? null : reportTotals(rows.filter(r => r.date && r.date.slice(0, 7) === ym)).profit);
-  const top = Math.max(1, ...values.filter(v => v != null).map(Math.abs));
+  // A floor on the scale, so one small month (a £10 loss) doesn't fill the whole chart and look like a crisis.
+  const top = Math.max(50, ...values.filter(v => v != null).map(Math.abs));
   const hasNeg = values.some(v => v < 0);
   const bars = months.map((ym, i) => {
     const v = values[i], on = finPeriod === 'month' && ym === range.ym, now = ym === thisMonth;

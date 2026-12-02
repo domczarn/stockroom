@@ -89,6 +89,17 @@ function s2NoPrice(item) {
     (item.brand || item.garment || String(item.name || '').trim().length >= 4) && typeof apKey === 'function' && item.pipPriceKey !== apKey(item);
   return pricing ? '<span class="s2-pricing">Pip is pricing…</span>' : '<span class="s2-noprice">Add a price</span>';
 }
+// No photo yet: a swatch in the piece's own colour with its brand, so a grid of new stock is still easy to scan.
+const S2_SWATCH = [[/black|charcoal/, '#3a3a44'], [/navy/, '#1f2a4a'], [/white|cream|ivory|ecru/, '#d9d4c8'], [/grey|gray|silver/, '#5b5e66'],
+  [/blue|denim/, '#2f5d9c'], [/red|burgundy|maroon/, '#8e2f36'], [/green|khaki|olive/, '#3f5b3c'], [/brown|tan|camel/, '#6b4a33'],
+  [/beige|stone|sand/, '#a8977c'], [/pink/, '#b8637e'], [/purple|lilac/, '#5e4a8c'], [/yellow|mustard/, '#a98b2c'], [/orange/, '#b0612b']];
+function s2Swatch(item) {
+  const c = String(item.color || item.name || '').toLowerCase(), hit = S2_SWATCH.find(([re]) => re.test(c));
+  const brand = String(item.brand || '').trim() || String(item.name || '').trim().split(/\s+/).slice(0, 2).join(' ') || 'Piece';
+  return '<span class="s2-ph s2-sw' + (hit && ['#d9d4c8', '#a8977c'].includes(hit[1]) ? ' light' : '') + '" style="--sw:' + (hit ? hit[1] : '#34303f') + '">' +
+    '<b>' + esc(brand.slice(0, 24)) + '</b><small>' + esc([item.garment, item.size].filter(Boolean).join(' · ') || 'No photo yet') + '</small>' +
+    '<i class="s2-sw-cam" aria-hidden="true">' + s2Icon.photo + '</i></span>';
+}
 function s2Tile(item) {
   const {src} = stockPicture(item), days = s2Days(item), sold = item.status !== 'In Stock';
   const price = sold ? proceeds(item) : item.price, gain = Number.isFinite(price) ? profit(item) : null;
@@ -96,7 +107,7 @@ function s2Tile(item) {
   const ring = days == null ? '' : '<span class="s2-days' + (days > 30 ? ' old' : '') + '" title="In stock ' + days + (days === 1 ? ' day' : ' days') + '">' + (days < 21 ? days + (days === 1 ? ' day' : ' days') : Math.round(days / 7) + ' wks') + '</span>';
   return '<article class="s2-tile" data-s2-id="' + esc(item.id) + '">' + stockSelectionBox(item) +
     '<button type="button" class="s2-open" data-s2-open="' + esc(item.id) + '" aria-label="Open ' + esc(item.name) + '">' +
-      (src ? '<img src="' + esc(src) + '" alt="" loading="lazy" decoding="async">' : '<span class="s2-ph">' + s2Icon.photo + '<small>No photo yet</small></span>') + '</button>' +
+      (src ? '<img src="' + esc(src) + '" alt="" loading="lazy" decoding="async">' : s2Swatch(item)) + '</button>' +
     (gain != null ? '<span class="s2-pill' + (gain < 0 ? ' neg' : '') + '">' + (gain < 0 ? '−' : '+') + gbp(Math.abs(gain)) + '</span>' : '') +
     '<span class="s2-scrim"><span class="s2-meta"><b>' + (Number.isFinite(price) ? gbp(price) : s2NoPrice(item)) + '</b><small>' + esc(item.name) + '</small></span>' + ring + '</span></article>';
 }
@@ -377,7 +388,7 @@ function s2ItemHtml(item) {
       (pics.length ? '<div class="s2-gallery" data-s2-gallery>' + pics.map((src, i) => '<button type="button" class="s2-shot" data-s2-zoom="' + i + '" aria-label="View photo ' + (i + 1) + '"><img src="' + esc(src) + '" alt="" ' + (i ? 'loading="lazy"' : 'class="s2-hero-img"') + '></button>').join('') + '</div>' +
         (pics.length > 1 ? '<div class="s2-dots" aria-hidden="true">' + pics.map((_, i) => '<i class="' + (i ? '' : 'on') + '"></i>').join('') + '</div>' : '') +
         (!own.length ? '<span class="s2-ref-note">Seller photos</span>' : '')
-        : '<div class="s2-nophoto">' + s2Icon.photo + '<span>No photos yet</span>' + (isReadOnly() ? '' : s2Btn({stockAddPhotos: item.id}, 'Add photos')) + '</div>') +
+        : '<div class="s2-nophoto">' + s2Swatch(item) + '</div>') +
       '<div class="s2-hero-bar"><button type="button" class="s2-glass" data-s2-item-close aria-label="Back to stock"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg></button>' +
         (isReadOnly() ? '' : '<span><button type="button" class="s2-glass wide" data-s2-fire=\'' + esc(JSON.stringify({edit: item.id})) + '\'>Edit</button><button type="button" class="s2-glass" data-s2-item-more aria-label="More actions"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg></button></span>') + '</div>' +
     '</div>' +
