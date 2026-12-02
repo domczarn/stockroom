@@ -4318,3 +4318,16 @@ html body #notificationsDialog [data-settings-section=notifications]{margin-top:
 html body #view .s2-first h3{margin:4px 0 0!important;font-size:19px!important;color:var(--ink)!important}
 html body #view .s2-first p{margin:0!important;max-width:300px;font-size:14px!important;line-height:1.45;color:var(--ink-3)!important}
 html body #view .s2-first .action{margin-top:8px!important;min-height:48px;padding:0 24px!important;border-radius:24px!important;background:var(--ink)!important;color:var(--bg)!important;font-weight:650!important;width:auto!important}
+.s2-days{flex:none;padding:4px 8px;border-radius:10px;background:rgba(0,0,0,.45);backdrop-filter:blur(6px);font-family:var(--mono);font-size:10.5px;color:#fff;white-space:nowrap}
+.s2-days.old{background:color-mix(in srgb,var(--warn,#f5a524) 30%,rgba(0,0,0,.5));color:#ffd9a0}
+.s2-meta b .s2-pricing{font-size:14px;font-weight:600;color:var(--pip)}
+.s2-meta b .s2-noprice{font-size:14px;font-weight:600;color:var(--ink-2)}
+.chart-empty .chart-empty-link{all:unset;cursor:pointer;color:var(--pip);font-weight:600;text-decoration:underline;text-underline-offset:3px;pointer-events:auto}
+/* Desktop Finance uses the screen: wider column, and on Overview the money breakdown sits beside its tiles. */
+@media (min-width:1100px){
+  html body #view .fin{max-width:1180px}
+  html body #view .fin:has(> .fin-hero:not(.exp-hero)){grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);align-items:start}
+  html body #view .fin:has(> .fin-hero:not(.exp-hero)) > :is(.fin-head,.fin-seg,.fin-hero,.fin-actions,.fin-tiles){grid-column:1/-1}
+}
+@media (min-width:801px){html body .sidebar nav .nav-group-label{display:block;margin:18px 0 4px;padding:0 13px;font-family:var(--mono);font-size:10px;letter-spacing:.12em;color:var(--ink-3)}}
+@media (max-width:800px){html body nav .nav-group-label{display:none!important}}

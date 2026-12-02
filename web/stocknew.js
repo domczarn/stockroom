@@ -83,15 +83,22 @@ function s2Passes() {
     '<div class="s2-stack">' + cards + '</div></section>';
 }
 
+// Why there's no price yet: Pip is on it, or it's waiting for you.
+function s2NoPrice(item) {
+  const pricing = typeof apSettings === 'function' && apSettings().price && typeof apStopped !== 'undefined' && !apStopped.price && item.status === 'In Stock' &&
+    (item.brand || item.garment || String(item.name || '').trim().length >= 4) && typeof apKey === 'function' && item.pipPriceKey !== apKey(item);
+  return pricing ? '<span class="s2-pricing">Pip is pricing…</span>' : '<span class="s2-noprice">Add a price</span>';
+}
 function s2Tile(item) {
   const {src} = stockPicture(item), days = s2Days(item), sold = item.status !== 'In Stock';
   const price = sold ? proceeds(item) : item.price, gain = Number.isFinite(price) ? profit(item) : null;
-  const ring = days == null ? '' : '<span class="s2-ring' + (days > 30 ? ' old' : '') + '" style="--p:' + Math.min(100, Math.round(days / 60 * 100)) + '"><span>' + days + 'd</span></span>';
+  // Age in plain words ("12 days", "6 wks") rather than a bare "40d"; amber once it's been over a month.
+  const ring = days == null ? '' : '<span class="s2-days' + (days > 30 ? ' old' : '') + '" title="In stock ' + days + (days === 1 ? ' day' : ' days') + '">' + (days < 21 ? days + (days === 1 ? ' day' : ' days') : Math.round(days / 7) + ' wks') + '</span>';
   return '<article class="s2-tile" data-s2-id="' + esc(item.id) + '">' + stockSelectionBox(item) +
     '<button type="button" class="s2-open" data-s2-open="' + esc(item.id) + '" aria-label="Open ' + esc(item.name) + '">' +
       (src ? '<img src="' + esc(src) + '" alt="" loading="lazy" decoding="async">' : '<span class="s2-ph">' + s2Icon.photo + '<small>No photo yet</small></span>') + '</button>' +
-    (gain != null ? '<span class="s2-pill' + (gain < 0 ? ' neg' : '') + '">' + (gain < 0 ? '−' : '+') + gbp(Math.abs(gain)).replace('.00', '') + '</span>' : '') +
-    '<span class="s2-scrim"><span class="s2-meta"><b>' + (Number.isFinite(price) ? gbp(price).replace('.00', '') : 'No price') + '</b><small>' + esc(item.name) + '</small></span>' + ring + '</span></article>';
+    (gain != null ? '<span class="s2-pill' + (gain < 0 ? ' neg' : '') + '">' + (gain < 0 ? '−' : '+') + gbp(Math.abs(gain)) + '</span>' : '') +
+    '<span class="s2-scrim"><span class="s2-meta"><b>' + (Number.isFinite(price) ? gbp(price) : s2NoPrice(item)) + '</b><small>' + esc(item.name) + '</small></span>' + ring + '</span></article>';
 }
 
 function s2Row(item) {
@@ -104,7 +111,7 @@ function s2Row(item) {
     '<div class="s2-row-body">' + stockSelectionBox(item) +
       '<button type="button" class="s2-open s2-row-open" data-s2-open="' + esc(item.id) + '" aria-label="Open ' + esc(item.name) + '">' + (src ? '<img src="' + esc(src) + '" alt="" loading="lazy">' : '<span class="s2-ph small">' + s2Icon.photo + '</span>') + '</button>' +
       '<span class="s2-row-text"><b>' + esc(item.name) + '</b><small' + (days > 30 ? ' class="s2-warn"' : '') + '>#' + esc(item.id) + (days != null ? ' · ' + days + ' days' : sold ? ' · ' + esc(item.status) : '') + '</small></span>' +
-      '<span class="s2-row-money"><b>' + (Number.isFinite(price) ? gbp(price).replace('.00', '') : '–') + '</b>' + (gain != null ? '<small class="' + (gain < 0 ? 's2-bad' : 's2-good') + '">' + (gain < 0 ? '−' : '+') + gbp(Math.abs(gain)).replace('.00', '') + '</small>' : '') + '</span>' +
+      '<span class="s2-row-money"><b>' + (Number.isFinite(price) ? gbp(price).replace('.00', '') : '–') + '</b>' + (gain != null ? '<small class="' + (gain < 0 ? 's2-bad' : 's2-good') + '">' + (gain < 0 ? '−' : '+') + gbp(Math.abs(gain)) + '</small>' : '') + '</span>' +
     '</div></article>';
 }
 
