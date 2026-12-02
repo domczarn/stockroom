@@ -97,8 +97,12 @@ function cloneWorkspace(value) {
   return typeof structuredClone==='function'?structuredClone(value):JSON.parse(JSON.stringify(value));
 }
 if(typeof HTMLDialogElement==='undefined'||typeof HTMLDialogElement.prototype.showModal!=='function'){
+  // Only very old browsers need the <dialog> polyfill, so only they download it.
   document.documentElement.classList.add('dialog-fallback');
-  for(const dialog of document.querySelectorAll('dialog'))window.dialogPolyfill.registerDialog(dialog);
+  const css=document.createElement('link');css.rel='stylesheet';css.href='dialog-polyfill.css';document.head.append(css);
+  const js=document.createElement('script');js.src='dialog-polyfill.js';
+  js.onload=()=>{for(const dialog of document.querySelectorAll('dialog'))window.dialogPolyfill.registerDialog(dialog);};
+  document.head.append(js);
 }
 
 // One line-icon set for the whole app (same weight as the nav icons), instead of emoji.

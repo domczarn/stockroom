@@ -4,8 +4,8 @@
 // press-and-hold for actions, swipe in list view. Behind a switch until it replaces the classic tab.
 
 const S2_KEY = 'stockroom-stock-v2';
-// On for everyone; only someone who chose the classic tab (stored 'off') keeps it.
-const s2On = () => { try { return localStorage.getItem(S2_KEY) !== 'off'; } catch { return true; } };
+// The only Stock tab now (the classic one has been removed). Kept as a function for older callers.
+const s2On = () => true;
 function s2Set(on) { try { localStorage.setItem(S2_KEY, on ? 'on' : 'off'); } catch {} render(); scrollTo(0, 0); }
 
 let s2Stage = 'live', s2Fan = false, s2StatsOpen = false, s2Search = false;
@@ -172,7 +172,7 @@ function s2ViewSheet() {
       '<label>Location <select data-s2-location>' + stockFacetOptions(inventory, 'location', stockLocation, 'All locations') + '</select></label></div>' +
     (isReadOnly() ? '' : '<h2 class="s2-eyebrow">Tools</h2><div class="s2-tools"><button type="button" class="secondary" data-bulk="toggle">' + (selectingStock ? 'Stop selecting' : 'Select items') + '</button>' +
       tradeButton('lookup', 'Find stock label') + tradeButton('bundleBuy', 'Purchase bundle') + tradeButton('bundleSell', 'Sell bundle') + '</div>') +
-    '<button type="button" class="link s2-classic" data-s2-classic>Switch back to the classic Stock tab</button>', 'View options');
+    '', 'View options');
 }
 function s2ActionSheet(item) {
   const id = esc(item.id), w = stockWorkflow(item), order = item.status === 'Sold' && lastTrade(db, item.id);
@@ -232,8 +232,6 @@ let s2Held = null, s2HoldTimer = 0, s2Swipe = null, s2Suppress = false;
 document.addEventListener('click', event => {
   const t = event.target;
   if (s2Suppress && t.closest('.s2-tile, .s2-row')) { s2Suppress = false; event.preventDefault(); event.stopPropagation(); return; }
-  if (t.closest('[data-s2-try]')) { s2Set(true); return; }
-  if (t.closest('[data-s2-classic]')) { s2CloseSheet(); s2Set(false); return; }
   if (t.closest('[data-s2-close]')) { s2CloseSheet(); return; }
   // Taps inside a sheet run their own action, then the sheet closes.
   if (t.closest('.s2-sheet .s2-act, .s2-sheet .s2-tools button')) setTimeout(s2CloseSheet, 0);
@@ -393,9 +391,11 @@ function s2ItemHtml(item) {
         '<div><span>Profit</span><b class="' + (gain == null ? '' : gain < 0 ? 's2-bad' : 's2-good') + '">' + (gain == null ? '–' : (gain < 0 ? '−' : '+') + s2Money(Math.abs(gain))) + '</b>' + (roi != null ? '<small>' + roi + '% return</small>' : '') + '</div>' +
       '</div>' +
       (days != null ? '<p class="s2-age' + ((listed ?? 0) >= 30 ? ' old' : '') + '">' + (listed != null ? 'Listed ' + listed + (listed === 1 ? ' day' : ' days') + (listed >= 30 ? ' · worth a price drop or a bump' : '') : 'In stock ' + days + (days === 1 ? ' day' : ' days')) + '</p>' : '') +
+      (!sold && typeof apPriceNote === 'function' ? apPriceNote(item) : '') +
       s2NextStep(item, trade) +
       '<section class="s2-card"><h3 class="s2-eyebrow">Journey</h3>' + s2Journey(item, trade) + '</section>' +
       (!sold ? '<section class="s2-card s2-listing"><div class="s2-card-head"><h3 class="s2-eyebrow">Listing</h3>' + (isReadOnly() ? '' : '<button type="button" class="s2-link" data-s2-fire=\'' + esc(JSON.stringify({listing: item.id})) + '\'>Edit with Pip</button>') + '</div>' +
+        (typeof apListingNote === 'function' ? apListingNote(item) : '') +
         '<b>' + esc(listing.title || item.name) + '</b><p>' + esc(listing.description || '') + '</p>' +
         '<div class="s2-copyrow"><button type="button" class="secondary" data-s2-copy="title">Copy title</button><button type="button" class="secondary" data-s2-copy="all">Copy all</button>' + (item.listingUrl ? '<a class="secondary" href="' + esc(item.listingUrl) + '" target="_blank" rel="noopener">Open on Vinted</a>' : '') + '</div></section>' : '') +
       (facts.length ? '<section class="s2-card"><h3 class="s2-eyebrow">Details</h3><dl class="s2-facts">' + facts.map(([k, v]) => '<div><dt>' + k + '</dt><dd>' + esc(v) + '</dd></div>').join('') + '</dl></section>' : '') +
@@ -495,9 +495,5 @@ document.addEventListener('keydown', event => {
 });
 
 // ---------- Hook into the Stock tab ----------
-const s2ClassicPage = stockPage, s2ClassicConnect = connectStockControls;
-stockPage = function () {
-  if (s2On()) return s2Page();
-  return '<aside class="s2-try"><span><b>New Stock tab</b> Photos first, QR passes, swipe and hold.</span><button type="button" class="secondary" data-s2-try>Try it</button></aside>' + s2ClassicPage();
-};
-connectStockControls = function () { return s2On() ? s2Connect() : s2ClassicConnect(); };
+function stockPage() { return s2Page(); }
+function connectStockControls() { return s2Connect(); }

@@ -31,11 +31,11 @@ function apJobs() {
   for (const item of db.items) {
     if (!apLive(item)) continue;
     // A pasted Vinted link means it's live: no separate "mark listed" tap.
-    if (s.listed && item.listingUrl && ['ready', 'photos'].includes(apWorkflow(item))) jobs.push({kind: 'listed', item});
+    if (s.listed && item.listingUrl && !item.pipListedUndone && ['ready', 'photos'].includes(apWorkflow(item))) jobs.push({kind: 'listed', item});
     const key = apKey(item);
     if (s.price && !(Number(item.price) > 0) && (item.brand || item.garment || String(item.name || '').trim().length >= 4) && item.pipPriceKey !== key && !apTried.has('price:' + item.id + ':' + key))
       jobs.push({kind: 'price', item, key});
-    if (s.listing && apPro() && apHasPhoto(item) && apWorkflow(item) !== 'arriving' && !String(item.listingDescription || '').trim() && !String(item.listingTitle || '').trim() && !apTried.has('listing:' + item.id))
+    if (s.listing && apPro() && !item.pipListingUndone && apHasPhoto(item) && apWorkflow(item) !== 'arriving' && !String(item.listingDescription || '').trim() && !String(item.listingTitle || '').trim() && !apTried.has('listing:' + item.id))
       jobs.push({kind: 'listing', item});
   }
   return jobs.filter(j => j.kind === 'listed' || (!apStopped[j.kind] && apSpent[j.kind] < AP_BUDGET[j.kind]));
@@ -87,13 +87,13 @@ async function apListing(job) {
   if (!listing?.title || !listing?.description) return false;
   const title = typeof withStockNo === 'function' ? withStockNo(listing.title, item.id) : listing.title;
   const description = listing.description + (listing.hashtags?.length ? '\n\n' + listing.hashtags.join(' ') : '');
-  const done = await apUpdate(item.id, it => (!apLive(it) || String(it.listingTitle || '').trim() || String(it.listingDescription || '').trim()) ? it : {...it, listingTitle: title.slice(0, 150), listingDescription: description.slice(0, 20000)});
+  const done = await apUpdate(item.id, it => (!apLive(it) || String(it.listingTitle || '').trim() || String(it.listingDescription || '').trim()) ? it : {...it, listingTitle: title.slice(0, 150), listingDescription: description.slice(0, 20000), pipListingAt: todayUK(), pipListingTitle: title.slice(0, 150)});
   if (done) apNote({kind: 'listing', id: item.id, name: item.name});
   return done;
 }
 
 async function apListed(job) {
-  const done = await apUpdate(job.item.id, it => apLive(it) && it.listingUrl && ['ready', 'photos'].includes(apWorkflow(it)) ? {...it, stage: 'Listed', listedAt: it.listedAt || todayUK()} : it);
+  const done = await apUpdate(job.item.id, it => apLive(it) && it.listingUrl && ['ready', 'photos'].includes(apWorkflow(it)) ? {...it, stage: 'Listed', listedAt: it.listedAt || todayUK(), pipListedAt: todayUK()} : it);
   if (done) apNote({kind: 'listed', id: job.item.id, name: job.item.name});
   return done;
 }
@@ -136,6 +136,10 @@ const AP_CHOICES = [
   ['listing', 'Write listings', 'Once a piece has a photo, Pip writes the Vinted title, description and hashtags, ready to copy. Pro.'],
   ['listed', 'Mark listed from the link', 'Paste the Vinted link on a piece and it moves to Listed with today’s date.'],
 ];
+function apCanUndo(e) {
+  const it = db?.items.find(i => i.id === e.id);
+  return Boolean(it && !isReadOnly() && (e.kind === 'price' ? apPriceLive(it) : e.kind === 'listing' ? apListingLive(it) : apListedLive(it)));
+}
 function apPanel() {
   const s = apSettings(), log = apLog().slice(0, 8);
   const when = iso => { const d = Math.round((Date.now() - Date.parse(iso)) / 6e4); return d < 1 ? 'just now' : d < 60 ? d + ' min ago' : d < 1440 ? Math.round(d / 60) + ' h ago' : Math.round(d / 1440) + ' d ago'; };
@@ -144,7 +148,7 @@ function apPanel() {
     '<label class="st-row st-toggle">' + stIcon('autopilot') + '<span class="st-text"><b>' + label + (id === 'listing' && !apPro() ? ' <span class="st-pill">Pro</span>' : '') + '</b><small>' + help + '</small></span><span class="st-right"><span class="st-switch"><input type="checkbox" data-ap-set="' + id + '"' + (s[id] ? ' checked' : '') + '><span></span></span></span></label>').join('') +
     '</div><p class="st-foot">Pip never changes a price or text you’ve typed yourself, and never touches Vinted.</p></div>' +
     '<div class="st-group"><h3 class="st-title">Recently</h3><div class="st-card">' + (log.length ? log.map(e =>
-      '<div class="st-row"><span class="st-text"><b>' + what(e) + '</b><small>' + when(e.at) + '</small></span></div>').join('') :
+      '<div class="st-row"><span class="st-text"><b>' + what(e) + '</b><small>' + when(e.at) + '</small></span>' + (apCanUndo(e) ? '<span class="st-right"><button type="button" class="ap-undo" data-ap-undo="' + e.kind + ':' + esc(e.id) + '">Undo</button></span>' : '') + '</div>').join('') :
       '<div class="st-row"><span class="st-text"><b>Nothing yet</b><small>Add a piece without a price and watch it fill in.</small></span></div>') + '</div></div>';
 }
 if (typeof ST_PATHS !== 'undefined') ST_PATHS.autopilot = 'M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z';
@@ -197,3 +201,32 @@ if (typeof pgRefresh === 'function') {
   pgRefresh = function (form) { apBasePg(form); try { apFormFill(form); } catch {} };
 }
 document.addEventListener('input', event => { if (event.isTrusted && event.target.name === 'price') delete event.target.dataset.apAuto; });
+
+// ---------- Undo: everything Pip did by itself can be taken back in one tap ----------
+const apPriceLive = item => item.pipPricedAt && Number(item.price) === Number(item.pipPrice) && Number(item.price) > 0;
+const apListingLive = item => item.pipListingAt && item.listingTitle && item.listingTitle === item.pipListingTitle;
+const apListedLive = item => item.pipListedAt && item.stage === 'Listed';
+function apPriceNote(item) {
+  if (!apPriceLive(item) || isReadOnly()) return '';
+  return '<p class="ap-note"><span>Pip set this price' + (item.pipWhy ? ': ' + esc(item.pipWhy) : '.') + '</span><button type="button" class="ap-undo" data-ap-undo="price:' + esc(item.id) + '">Undo</button></p>';
+}
+function apListingNote(item) {
+  if (!apListingLive(item) || isReadOnly()) return '';
+  return '<p class="ap-note"><span>Written by Pip. Check the size and any flaws before you copy it.</span><button type="button" class="ap-undo" data-ap-undo="listing:' + esc(item.id) + '">Undo</button></p>';
+}
+async function apUndo(kind, id) {
+  const done = await apUpdate(id, it => {
+    if (kind === 'price' && apPriceLive(it)) return {...it, price: null, pipPricedAt: '', pipUndone: true};   // pipPriceKey stays, so Pip won't price it again
+    if (kind === 'listing' && apListingLive(it)) return {...it, listingTitle: '', listingDescription: '', pipListingAt: '', pipListingTitle: '', pipListingUndone: true};
+    if (kind === 'listed' && apListedLive(it)) return {...it, stage: '', listedAt: '', pipListedAt: '', pipListedUndone: true};
+    return it;
+  });
+  if (done) { render(); toast(kind === 'price' ? 'Price removed. Pip won’t price this piece again.' : kind === 'listing' ? 'Listing removed. Pip won’t rewrite it.' : 'Back to not listed.'); }
+}
+document.addEventListener('click', event => {
+  const b = event.target.closest('[data-ap-undo]');
+  if (!b || isReadOnly()) return;
+  event.preventDefault(); event.stopPropagation();
+  const [kind, id] = b.dataset.apUndo.split(':');
+  apUndo(kind, id).catch(error => toast(error.message));
+}, true);

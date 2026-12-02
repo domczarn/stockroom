@@ -57,17 +57,16 @@ for (const viewport of [{width: 390, height: 844}, {width: 1440, height: 900}]) 
     assert.ok(await page.$('.rc-nav'), 'timeline strip missing');
   });
   await check('stock', viewport, async page => {
-    await page.evaluate(() => localStorage.setItem('stockroom-stock-v2', 'off'));   // the classic tab's own tools
     await go(page, 'Stock');
-    await page.selectOption('#sortQuick', 'label');
-    const ids = await page.$$eval('#stockResults [data-edit]', els => [...new Set(els.map(e => e.dataset.edit))]);
+    await page.evaluate(() => { s2Stage = 'all'; render(); });
+    await page.click('[data-s2-view]'); await page.waitForSelector('.s2-sheet-wrap.open');
+    await page.click('[data-s2-sort="label"]');
+    await page.waitForFunction(() => !document.querySelector('.s2-sheet-wrap'));
+    const ids = await page.$$eval('[data-s2-id]', els => els.map(e => e.dataset.s2Id));
+    assert.ok(ids.length > 1);
     assert.deepEqual(ids, [...ids].sort((a, b) => Number(a) - Number(b)), 'label sort order');
-    const row = await page.$('.stock-filters');
-    const scrolls = await row.evaluate(el => getComputedStyle(el).overflowX);
-    if (viewport.width < 500) assert.ok(['auto', 'scroll'].includes(scrolls), 'filter chips must scroll on phone');
-    await page.click('.stock-more summary');
-    const menu = await page.$eval('.stock-more[open] > div', el => { const r = el.getBoundingClientRect(); const hit = document.elementFromPoint(r.left + r.width / 2, r.top + 10); return {inView: r.top >= 0 && r.bottom <= innerHeight && r.left >= 0 && r.right <= innerWidth, onTop: el.contains(hit)}; });
-    assert.ok(menu.inView && menu.onTop, 'card menu clipped or hidden');
+    const scrolls = await page.$eval('.s2-tabs', el => getComputedStyle(el).overflowX);
+    if (viewport.width < 500) assert.ok(['auto', 'scroll'].includes(scrolls), 'stage tabs must scroll on phone');
   });
   await check('add stock sheet', viewport, async page => {
     await page.evaluate(() => openItem(null));
@@ -267,9 +266,8 @@ for (const viewport of [{width: 390, height: 844}, {width: 1440, height: 900}]) 
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1), false);
     await page.click('[data-fin-period=month]');
   });
-  await check('new Stock tab: switch on, stages, View sheet, hold for actions, switch back', viewport, async page => {
-    await page.evaluate(() => { localStorage.setItem('stockroom-stock-v2', 'off'); navigate('Stock'); render(); });
-    await page.click('[data-s2-try]');
+  await check('Stock tab: stages, View sheet, hold for actions, no classic tab', viewport, async page => {
+    await page.evaluate(() => { localStorage.setItem('stockroom-stock-v2', 'off'); navigate('Stock'); render(); });   // an old "classic" choice is ignored now
     await page.waitForSelector('.s2 .s2-grid, .s2 .s2-list, .s2 .s2-empty');
     const tiles = await page.evaluate(() => ({tiles: document.querySelectorAll('.s2-tile, .s2-row').length, heading: !!document.querySelector('.stock-page-heading'), overflow: document.documentElement.scrollWidth > innerWidth + 1}));
     assert.ok(tiles.tiles > 0, 'photos show'); assert.equal(tiles.heading, false, 'no classic heading'); assert.equal(tiles.overflow, false);
@@ -299,8 +297,9 @@ for (const viewport of [{width: 390, height: 844}, {width: 1440, height: 900}]) 
     await page.click('[data-s2-layout=grid]');
     await page.waitForFunction(() => !document.querySelector('.s2-sheet-wrap'));
     await page.click('[data-s2-view]'); await page.waitForSelector('.s2-sheet-wrap.open');
-    await page.click('[data-s2-classic]');
-    await page.waitForSelector('[data-s2-try]');
+    assert.equal(await page.$('[data-s2-classic]'), null, 'no switch back to a second Stock tab');
+    await page.keyboard.press('Escape');
+    await page.waitForFunction(() => !document.querySelector('.s2-sheet-wrap'));
   });
   await check('delete has undo, offline is explained', viewport, async page => {
     await go(page, 'Stock');
@@ -777,6 +776,13 @@ for (const viewport of [{width: 390, height: 844}, {width: 1440, height: 900}]) 
     }, ids, {timeout: 20000});
     const why = await page.evaluate(a => db.items.find(i => i.id === a).pipWhy, ids.a);
     assert.match(why, /similar pieces you’ve sold/);
+    // One tap takes Pip's price back, and Pip doesn't redo it.
+    await page.evaluate(a => { navigate('Stock'); render(); s2ItemOpen(a); }, ids.a);
+    await page.click('.s2-item.open [data-ap-undo^="price:"]');
+    await page.waitForFunction(a => { const it = db.items.find(i => i.id === a); return it.price == null && it.pipUndone; }, ids.a);
+    await page.evaluate(() => { try { s2ItemClose(); } catch {} });
+    await page.waitForTimeout(3500);
+    assert.equal(await page.evaluate(a => db.items.find(i => i.id === a).price, ids.a), null, 'Pip leaves an undone price alone');
     await page.waitForFunction(() => !cloudSaving);
     await page.evaluate(() => { settingsSection = 'autopilot'; navigate('Account'); render(); });
     await page.waitForSelector('[data-settings-panel="autopilot"]:not([hidden]) [data-ap-set="price"]');

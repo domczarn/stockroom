@@ -9,11 +9,28 @@ const I18N_DAYS = {en: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']};
 const I18N_LANGS = {en: 'English', pl: 'Polski', fr: 'Français', de: 'Deutsch'};
 const I18N = {};
 
-function appLang() {
-  try { const set = localStorage.getItem('stockroom-lang'); if (set && (set === 'en' || I18N[set])) return set; } catch {}
+// The language this person wants, whether or not its words have downloaded yet.
+function i18nWanted() {
+  try { const set = localStorage.getItem('stockroom-lang'); if (set && I18N_LANGS[set]) return set; } catch {}
   const c = typeof regionCode === 'function' ? regionCode() : 'GB';
-  const pick = {PL: 'pl', FR: 'fr', BE: 'fr', LU: 'fr', DE: 'de', AT: 'de'}[c];
-  return pick && I18N[pick] ? pick : 'en';
+  return {PL: 'pl', FR: 'fr', BE: 'fr', LU: 'fr', DE: 'de', AT: 'de'}[c] || 'en';
+}
+// Each language's words are a separate file, downloaded only by people who use it. English until it arrives.
+const I18N_FILES = {pl: 'i18n-pl.js', fr: 'i18n-fr.js', de: 'i18n-de.js'}, i18nLoading = {};
+function i18nLoad(lang) {
+  if (lang === 'en' || I18N[lang] || i18nLoading[lang] || !I18N_FILES[lang] || typeof document === 'undefined') return;
+  const script = document.createElement('script');
+  script.src = I18N_FILES[lang];
+  i18nLoading[lang] = script;
+  script.onload = () => { if (i18nWanted() === lang && document.body) { document.documentElement.lang = lang; i18nApply(document.body); } };
+  script.onerror = () => { delete i18nLoading[lang]; };
+  document.head.append(script);
+}
+function appLang() {
+  const want = i18nWanted();
+  if (want === 'en' || I18N[want]) return want;
+  i18nLoad(want);
+  return 'en';
 }
 
 // Turn "Post by Fri 4 Dec · 5d left" into a key ("Post by {wd} {n} {mo} · {n}d left") plus the bits it took out.
@@ -105,6 +122,7 @@ function setAppLang(lang) {
   const before = appLang();
   try { localStorage.setItem('stockroom-lang', lang); } catch {}
   if (before !== 'en' && lang !== before) { location.reload(); return; }   // put the English back cleanly
+  if (lang !== 'en' && !I18N[lang]) { i18nLoad(lang); return; }   // applies itself once downloaded
   document.documentElement.lang = lang;
   i18nApply(document.body);
 }
