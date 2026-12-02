@@ -28,6 +28,17 @@ assets['/pip-wave.gif']={base64:(await readFile('web/pip-wave.gif')).toString('b
 assets['/pip-icon.png']={base64:(await readFile('web/pip-icon.png')).toString('base64'),type:'image/png'};
 assets['/geist.woff2']={base64:(await readFile('node_modules/geist/dist/fonts/geist-sans/Geist-Variable.woff2')).toString('base64'),type:'font/woff2'};
 assets['/geist-mono.woff2']={base64:(await readFile('node_modules/geist/dist/fonts/geist-mono/GeistMono-Variable.woff2')).toString('base64'),type:'font/woff2'};
+// One script instead of ~50: the app's start-up scripts, joined in page order, compress better together and load as
+// a single request. Each file is still written out on its own (some load on demand). The page loads the bundle.
+if(!process.env.NO_BUNDLE){
+  const tags=[...assets['/index.html'].matchAll(/<script src="([^"]+)" defer><\/script>/g)];
+  const names=tags.map(m=>m[1]).filter(n=>typeof assets['/'+n]==='string');
+  assets['/app-bundle.js']='"use strict";\n'+names.map(n=>'/* '+n+' */\n'+assets['/'+n]).join('\n;\n');
+  let html=assets['/index.html'],first=true;
+  for(const n of names)html=html.replace('<script src="'+n+'" defer></script>',()=>{const t=first?'<script src="app-bundle.js" defer></script>':'';first=false;return t;});
+  assets['/index.html']=html;
+  console.log('Bundled',names.length,'start-up scripts');
+}
 // Build version: open apps poll /version.json and reload when it changes.
 const version=createHash('sha256').update(JSON.stringify(assets)).digest('hex').slice(0,12);
 assets['/version.json']=JSON.stringify({version});
