@@ -823,6 +823,54 @@ for (const viewport of [{width: 390, height: 844}, {width: 1440, height: 900}]) 
     await page.evaluate(async () => { localStorage.removeItem('stockroom-collected'); await persist(window.__colBefore); navigate('Dashboard'); render(); });
     await page.waitForFunction(() => !cloudSaving);
   });
+  await check('cross-listing: accounts, where it is listed, delist reminder, report by account', viewport, async page => {
+    await page.evaluate(async () => { window.__xlBefore = cloneWorkspace(db); settingsSection = 'accounts'; navigate('Account'); render(); });
+    try {
+      const add = async (platform, name) => {
+        await page.waitForSelector('[data-settings-panel="accounts"]:not([hidden]) [data-seller-add]');
+        await page.selectOption('[data-settings-panel="accounts"] [data-seller-new="platform"]', platform);
+        await page.fill('[data-settings-panel="accounts"] [data-seller-new="name"]', name);
+        await page.click('[data-settings-panel="accounts"] [data-seller-add]');
+        await page.waitForFunction(n => db.sellers?.some(s => s.name === n), name);
+        await page.waitForFunction(() => !cloudSaving);
+      };
+      await add('Vinted', 'main_shop');
+      await add('Depop', 'second_shop');
+      assert.match(await page.textContent('[data-settings-panel="accounts"]'), /main_shop[\s\S]*second_shop/);
+      const id = '9970';
+      await page.evaluate(async () => { await persist({...db, items: [...db.items, {id: '9970', name: 'Cross-list test jacket', brand: 'Test', cost: 5, price: 20, status: 'In Stock', photos: [], stage: '', purchasedAt: todayUK(), receivedAt: todayUK(), platform: 'Vinted'}]}); });
+      await page.waitForFunction(() => !cloudSaving);
+      await page.evaluate(i => { navigate('Stock'); render(); s2ItemOpen(i); }, id);
+      await page.waitForSelector('.s2-item.open .xl-card');
+      await page.click('.s2-item.open [data-xl-kit^="Depop:"]');
+      await page.waitForSelector('.xl-sheet.open [data-xl-save]');
+      assert.match(await page.textContent('.xl-sheet'), /List on Depop/);
+      await page.fill('.xl-sheet [data-xl-url]', 'https://www.depop.com/products/main-shop-jacket-1/');
+      await page.click('.xl-sheet [data-xl-save]');
+      await page.waitForFunction(i => db.items.find(x => x.id === i).onDepop === true, id);
+      await page.waitForFunction(() => !cloudSaving);
+      await page.click('.s2-item.open [data-seller-pick]');
+      await page.click('.xl-sheet [data-seller-set^="main-shop:"]');
+      await page.waitForFunction(i => db.items.find(x => x.id === i).seller === 'main-shop', id);
+      await page.waitForFunction(() => !cloudSaving);
+      // Sells on Vinted while still up on Depop: the inbox says to take it down.
+      await page.evaluate(async i => { await persist(recordSale(db, i, 25, todayUK())); render(); }, id);
+      await page.waitForFunction(() => !cloudSaving);
+      assert.deepEqual(await page.evaluate(i => xlToRemove(db.items.find(x => x.id === i)), id), ['Depop']);
+      assert.ok(await page.evaluate(i => ibEntries().some(e => e.id === 'delist:' + i && e.group === 'now'), id));
+      await page.evaluate(() => { navigate('Reports'); render(); });
+      await page.waitForSelector('.sellers-report');
+      const want = await page.evaluate(() => db.trades.filter(t => db.items.find(i => i.id === t.itemId)?.seller === 'main-shop').length);
+      assert.match(await page.textContent('.sellers-report'), new RegExp('main_shop[^·]*· ' + want + ' sales?'));
+      await page.evaluate(i => { navigate('Stock'); render(); s2ItemOpen(i); }, id);
+      await page.click('.s2-item.open [data-xl-done^="Depop:"]');
+      await page.waitForFunction(i => xlToRemove(db.items.find(x => x.id === i)).length === 0, id);
+      await page.waitForFunction(() => !cloudSaving);
+    } finally {
+      await page.evaluate(async () => { try { s2ItemClose(); } catch {} document.querySelector('.xl-sheet')?.remove(); stockSeller = ''; settingsSection = 'account'; await persist(window.__xlBefore); navigate('Dashboard'); render(); });
+      await page.waitForFunction(() => !cloudSaving);
+    }
+  });
   await check('reports: period chips, tiles, downloads, ledger', viewport, async page => {
     await go(page, 'Reports');
     await page.waitForSelector('.rep .rep-tile.big');

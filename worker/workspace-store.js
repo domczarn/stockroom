@@ -1,7 +1,7 @@
 // Workspace storage. The core (items, sales, trades: everything stats and leaderboards read with SQL) stays in
 // workspaces.payload. Bulky per-item text lives in workspace_parts, keyed by the core's revision, so a save that
 // fails half-way can never mix old and new text. Old single-record workspaces load unchanged.
-const HEAVY = ['listingDescription', 'listingNotes', 'notes', 'measurements', 'flaws', 'listingTitle'];
+const HEAVY = ['listingDescription', 'listingNotes', 'notes', 'measurements', 'flaws', 'listingTitle', 'depopDescription', 'ebayDescription'];
 const PART_CHARS = 900_000;
 export const CORE_LIMIT = 1_900_000, TEXT_LIMIT = 30_000_000;
 

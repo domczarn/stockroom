@@ -63,6 +63,17 @@ function renderGmail(){
   gmailReceiptsView(connection,updates,optionsLocked,needsCheck);
 }
 
+// Exactly what Stockroom reads and keeps, so nobody has to take it on trust.
+function gmailTrustBlock(c){
+  const all=(c.receipts||[]),dates=all.map(r=>r.receivedAt).filter(Boolean).sort();
+  const how=c.mode==='forward'?'Only the emails your filter forwards reach Stockroom. Nothing else in your inbox can.'
+    :c.mode==='outlook'?'Stockroom asks Outlook for messages from the senders below only. It never opens any other email.'
+    :'Stockroom only ever searches for messages from the senders below. It can’t send, delete or change anything in your inbox.';
+  return '<details class="gmail-trust"><summary>What Stockroom reads</summary><p>'+esc(how)+'</p>'+
+    '<p><b>'+all.length+' email'+(all.length===1?'':'s')+' read</b>'+(dates.length?' between '+esc(new Date(dates[0]).toLocaleDateString('en-GB'))+' and '+esc(new Date(dates.at(-1)).toLocaleDateString('en-GB')):'')+'. Every one is listed below with its subject. Stockroom keeps the details it needs (item, price, tracking) and not the rest of the email.</p>'+
+    (Array.isArray(c.senders)&&c.senders.length?'<p class="footnote">Senders it looks for:</p><ul class="gmail-senders">'+c.senders.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>':'')+
+    '<p class="footnote">Turn it off any time below. Disconnecting deletes the saved updates and the access key straight away.</p></details>';
+}
 function gmailReceiptsView(connection,updates,optionsLocked,needsCheck=!connection.checkedAt){
   const renderPart=(target,markup)=>{if(target.dataset.markup!==markup){target.innerHTML=markup;target.dataset.markup=markup;}};
   const forward=connection.mode!=='gmail';   // only Gmail has a web link to the original email
@@ -70,7 +81,7 @@ function gmailReceiptsView(connection,updates,optionsLocked,needsCheck=!connecti
   const filtered=(typeof sortList==='function'?(rows=>sortList('updates',rows.map((item,order)=>({...item,date:item.receivedAt,order:-order})),'newest',['newest','oldest'])):(rows=>rows))(connection.receipts.filter(item=>!item.quiet&&item.category!=='Order update'&&!/confirmation needed|order confirmed|payment successful|purchase confirmed/i.test(item.subject)&&(gmailFilters.category==='All'||item.category===gmailFilters.category)&&
     (gmailFilters.review==='all'||item.reviewed===(gmailFilters.review==='reviewed'))));
   const options=['All',...gmailCategories].map(label=>'<option'+(gmailFilters.category===label?' selected':'')+'>'+esc(label)+'</option>').join('');
-  renderPart(updates,'<h2>Vinted updates</h2><p class="footnote">Open the original email to confirm item details and amounts before recording a purchase or sale.</p><div class="gmail-actions">'+
+  renderPart(updates,'<h2>Vinted updates</h2><p class="footnote">Open the original email to confirm item details and amounts before recording a purchase or sale.</p>'+gmailTrustBlock(connection)+'<div class="gmail-actions">'+
     '<label>Update type <select data-gmail-filter="category">'+options+'</select></label>'+
     '<label>Review status <select data-gmail-filter="review">'+[['unreviewed','To review'],['reviewed','Reviewed'],['all','All updates']].map(([key,label])=>'<option value="'+key+'"'+(gmailFilters.review===key?' selected':'')+'>'+label+'</option>').join('')+'</select></label>'+(typeof sortControl==='function'?sortControl('updates','newest',['newest','oldest']):'')+'</div>'+
     '<ul class="gmail-receipts">'+filtered.map(item=>'<li id="gmail-receipt-'+esc(item.id)+'" tabindex="-1"><div><small>'+esc(item.category)+' · '+esc(new Date(item.receivedAt).toLocaleDateString('en-GB'))+'</small><strong>'+esc(item.subject)+'</strong></div>'+

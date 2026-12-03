@@ -172,7 +172,7 @@ async function auRun() {
     let told = false; try { told = !!localStorage.getItem(key); localStorage.setItem(key, '1'); } catch {}
     if (!told && typeof openUpgrade === 'function') setTimeout(() => openUpgrade('You’ve had 20 sales tracked for free this month. Go Pro to keep every sale tracking itself, or add the rest from Vinted updates.'), 600);
   }
-  const events = receipts.filter(r => r.event && !r.capped && !auDone.has(auKey(r))).map(r => ({...r.event, id: auKey(r), at: r.receivedAt || r.event.date}))
+  const events = receipts.filter(r => r.event && !r.capped && !auDone.has(auKey(r))).map(r => ({...r.event, id: auKey(r), at: r.receivedAt || r.event.date, ...(r.inbox ? {inbox: r.inbox} : {})}))
     .sort((a, b) => String(a.at).localeCompare(String(b.at)) || (stage[a.type] ?? 9) - (stage[b.type] ?? 9));
   // Older sales recorded from emails get their exact time from the email (once), for the 24H chart.
   if (!auTimesFilled && receipts.length && !isReadOnly()) {

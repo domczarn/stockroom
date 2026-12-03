@@ -8,6 +8,7 @@ import {notifyOwner,pushRoute} from './push.js';
 import { socialRoute, ownProfile, findConnection } from './social.js';
 import { pipSvg } from './pip.js';
 import {visionRoute,writeListingRoute} from './vision.js';
+import {proofRoute} from './proof.js';
 import {priceIndexRoute,measureRoute,crosslistRoute,priceRoute} from './grow.js';
 import {snapRoute,flawsRoute,commandRoute} from './pipplus.js';
 import {studioRoute} from './studio.js';
@@ -120,6 +121,8 @@ export default {
       if(url.pathname==='/email/unsubscribe'&&(request.method==='GET'||request.method==='POST'))return await unsubscribePage(url,env);
       // Spreadsheet feeds: public, the signed link is the key (Google Sheets fetches them from its own servers).
       if(url.pathname.startsWith('/feed/')&&['GET','HEAD'].includes(request.method))return await feedRoute(url,env);
+      // Landing page: the founder's live counts (no money, no names).
+      if(url.pathname==='/api/proof'&&request.method==='GET')return await proofRoute(env);
       // Mutations must be same-origin; identity comes from the Stockroom session cookie.
       if (!['GET','HEAD'].includes(request.method)) {
         if (request.headers.get('origin') && request.headers.get('origin') !== url.origin) throw new HttpError(403,'Invalid origin');

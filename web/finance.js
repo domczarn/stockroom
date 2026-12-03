@@ -388,6 +388,7 @@ function reportsViewNew() {
       tile('Awaiting payout', finMoney(pending), 'All recorded orders') +
     '</section>' +
     (rows.length ? finFlow(t, rows) : '') +
+    (typeof sellersReport === 'function' ? sellersReport(reportMonth) : '') +
     '<section class="fin-card"><h2 class="fin-eyebrow">Download</h2>' +
       doc('data-trade="csv"', 'receipt', 'Spreadsheet (CSV)', 'Every line for ' + esc(repPeriodLabel(reportMonth).toLowerCase() === 'all time' ? 'all time' : finMonthName(reportMonth) + ' ' + reportMonth.slice(0, 4)) + ', for your accountant or Excel', 'Export') +
       doc('data-trade="print"', 'pen', 'Report (PDF)', 'Summary, totals by type and the full ledger. Print or save as PDF', 'Print') +

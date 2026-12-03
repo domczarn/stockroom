@@ -36,3 +36,12 @@ assert.equal(verifiedSender('Relay <notifications@relaytech.co>', 'mx.google.com
 // The push says where and by when.
 assert.deepEqual(eventCopy([a]), {title: 'Ready to collect', body: 'At InPost Locker - Corner Shop SO14 0AA Southampton, by Sat 5 Dec. Tap for the QR code.'});
 console.log('collect ok');
+
+// Which mailbox an email went to (tells several Vinted accounts apart).
+const {recipientOf, withInbox} = await import('../worker/gmail.js');
+assert.equal(recipientOf('Sam Seller <Sam.Second@Example.com>'), 'sam.second@example.com');
+assert.equal(recipientOf('other@example.com, x@y.z'), 'other@example.com');
+assert.equal(recipientOf('not an address'), '');
+assert.deepEqual(withInbox({id: 'a'}, 'B@x.com'), {id: 'a', inbox: 'b@x.com'});
+assert.equal(withInbox(null, 'b@x.com'), null);
+console.log('inbox ok');

@@ -123,6 +123,11 @@ export function validateWorkspace(data,owner) {
     if(item.shipQr!==undefined&&item.shipQr!==''&&(typeof item.shipQr!=='string'||!((photoPattern.test(item.shipQr)&&item.shipQr.length<3000000)||new RegExp('^/api/media/'+encodeURIComponent(owner).replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'/[a-f0-9-]{36}$').test(item.shipQr))))throw new HttpError(400,'Invalid shipping QR code.');
     if(item.shipQrAt!==undefined&&item.shipQrAt!==''&&!exactDate(item.shipQrAt))throw new HttpError(400,'Invalid shipping QR date.');
     if(item.paidBy!==undefined&&item.paidBy!==''&&!PAID_BY.includes(item.paidBy))throw new HttpError(400,'Invalid paid-by.');
+    // Cross-listing: links on Depop and eBay, which platforms it's on, and the account it belongs to.
+    if(item.depopUrl&&!/^https:\/\/(www\.)?depop\.com\/products\/[A-Za-z0-9_-]{3,120}\/?(\?[^\s]*)?$/.test(item.depopUrl))throw new HttpError(400,'Use a Depop product link, like depop.com/products/…');
+    if(item.ebayUrl&&!/^https:\/\/(www\.)?ebay\.(co\.uk|com|ie|de|fr|it|es|at|be|nl|pl)\/itm\/(?:[^\s/]+\/)?\d{6,20}(?:[/?][^\s]*)?$/.test(item.ebayUrl))throw new HttpError(400,'Use an eBay item link, like ebay.co.uk/itm/123…');
+    if(![item.onDepop,item.onEbay].every(v=>v===undefined||typeof v==='boolean'))throw new HttpError(400,'Invalid listing details.');
+    if(!string(item.seller,40)||!string(item.delisted,60)||!string(item.ebayTitle,80)||!string(item.depopDescription,20000)||!string(item.ebayDescription,20000))throw new HttpError(400,'Invalid listing details.');
     if(!string(item.purchaseSource,60))throw new HttpError(400,'Invalid purchase source.');
     if(item.receiptPhoto!==undefined&&item.receiptPhoto!==''&&!receiptOk(item.receiptPhoto,owner))throw new HttpError(400,'Invalid receipt photo.');
     const ownMedia=new RegExp('^/api/media/'+encodeURIComponent(owner).replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'/[a-f0-9-]{36}$');
@@ -160,6 +165,16 @@ export function validateWorkspace(data,owner) {
       (b.companyNumber!==undefined&&b.companyNumber!==''&&!/^[A-Z0-9]{8}$/.test(b.companyNumber))||(b.yearEnd!==undefined&&b.yearEnd!==''&&!/^(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(b.yearEnd))||
       ![b.otherIncome,b.otherCompanyProfit,b.retainedProfit,b.taxPot].every(num)||(b.otherIncome!==undefined&&b.otherIncome<0)||(b.taxPot!==undefined&&(b.taxPot<0||b.taxPot>60))||
       ![b.vat,b.useOfHome].every(v=>v===undefined||typeof v==='boolean')||(b.country!==undefined&&!COUNTRIES.includes(b.country)))throw new HttpError(400,'Invalid business details.');
+  }
+  // Selling accounts: several Vinted (or Depop/eBay) accounts in one business.
+  if(data.sellers!==undefined){
+    if(!Array.isArray(data.sellers)||data.sellers.length>12)throw new HttpError(400,'Use up to 12 selling accounts.');
+    const seen=new Set();
+    for(const a of data.sellers){
+      if(!a||typeof a!=='object'||typeof a.id!=='string'||!/^[a-z0-9-]{1,40}$/.test(a.id)||seen.has(a.id)||!['Vinted','Depop','eBay'].includes(a.platform)||typeof a.name!=='string'||!a.name.trim()||a.name.length>40||
+        (a.email!==undefined&&a.email!==''&&(typeof a.email!=='string'||a.email.length>254||!/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(a.email)))||Object.keys(a).some(k=>!['id','platform','name','email'].includes(k)))throw new HttpError(400,'Invalid selling account.');
+      seen.add(a.id);
+    }
   }
   if(data.bulkOrders!==undefined){
     const seen=new Set(),safeLink=v=>{try{const u=new URL(v);return u.protocol==='https:'&&!u.username&&!u.password;}catch{return false;}};

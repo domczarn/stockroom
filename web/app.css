@@ -4087,3 +4087,50 @@ html body #view .collect-card.urgent{background:linear-gradient(135deg,color-mix
 html body .collect-which .collect-pick{min-height:48px;padding:0 16px!important;border-radius:14px!important;border:1px solid #e3e2ea!important;background:#f4f3f8!important;color:#16151a!important;text-align:left;font-size:14px!important;font-weight:600!important;width:100%!important;margin:0!important}
 html body .collect-which .link{margin-top:6px!important;justify-self:center}
 html body .collect-which .link{color:#5c5a66!important}
+
+/* Cross-listing and selling accounts */
+.xl-card{gap:0}
+.xl-card .s2-card-head{margin-bottom:6px}
+.xl-row{display:flex;align-items:center;gap:12px;min-height:52px;border-top:1px solid var(--line)}
+.xl-row:first-of-type{border-top:0}
+.xl-logo{flex:none;display:inline-grid;place-items:center;width:30px;height:30px;border-radius:9px;font:700 14px/1 inherit;font-style:normal;color:#fff}
+.xl-vinted{background:#0d7f86}.xl-depop{background:#c8102e}.xl-ebay{background:#3a63c4}
+.xl-name{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.xl-name b{font-size:15px;color:var(--ink,#f4f2f8)}
+.xl-state{font-size:12px;color:var(--muted,#9c98aa)}
+.xl-state.on{color:#7fd6a1}.xl-state.sold{color:#b9a6ff}.xl-state.warn{color:#ffb35c;font-weight:600}
+.xl-acts{display:flex;gap:6px}
+html body .xl-act{all:unset;box-sizing:border-box;min-height:36px;padding:8px 13px;border-radius:11px;background:rgba(255,255,255,.07);color:var(--ink,#f4f2f8);font-size:13px;font-weight:600;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center}
+html body .xl-act.primary{background:#f4f2f8;color:#17151d}
+html body .xl-act:focus-visible,html body .xl-who:focus-visible,html body .xl-copy:focus-visible,html body .xl-pick:focus-visible{outline:2px solid #b9a6ff;outline-offset:2px}
+.xl-note{margin:8px 0 0;font-size:13px;color:#ffb35c}
+html body .xl-who{all:unset;cursor:pointer;font-size:12px;font-weight:600;color:var(--muted,#9c98aa);padding:6px 10px;border-radius:20px;border:1px solid var(--line)}
+.xl-sheet-card{max-height:86vh;overflow:auto;display:grid;gap:12px}
+.xl-sheet-head{display:flex;align-items:center;justify-content:space-between}
+.xl-sheet-head h3{margin:0;font-size:17px;color:var(--ink,#f4f2f8)}
+html body .xl-x{all:unset;cursor:pointer;width:36px;height:36px;display:grid;place-items:center;font-size:22px;color:var(--muted,#9c98aa)}
+.xl-pip{display:flex;align-items:center;gap:10px;justify-content:space-between;padding:10px 12px;border-radius:14px;background:rgba(185,166,255,.1);font-size:13px;color:var(--ink,#f4f2f8)}
+.xl-field{border:1px solid var(--line);border-radius:14px;padding:10px 12px}
+.xl-field-head{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--muted,#9c98aa)}
+.xl-field p{margin:6px 0 0;font-size:14px;line-height:1.5;color:var(--ink,#f4f2f8);max-height:180px;overflow:auto;user-select:text;-webkit-user-select:text}
+html body .xl-copy{all:unset;cursor:pointer;font-size:13px;font-weight:600;color:#b9a6ff;padding:6px 4px;min-height:28px}
+.xl-link{display:grid;gap:6px;font-size:13px;color:var(--muted,#9c98aa)}
+html body .xl-link input{background:rgba(255,255,255,.05);color:var(--ink,#f4f2f8);border:1px solid var(--line);border-radius:12px;padding:11px 12px;font-size:16px}
+html body .xl-save{width:100%;min-height:48px}
+html body .xl-unlist{color:var(--muted,#9c98aa);justify-self:center}
+html body .xl-pick{all:unset;box-sizing:border-box;display:flex;justify-content:space-between;align-items:center;padding:14px;border-radius:14px;background:rgba(255,255,255,.06);color:var(--ink,#f4f2f8);cursor:pointer}
+html body .xl-pick.on{outline:2px solid #b9a6ff}
+html body .xl-pick small{color:var(--muted,#9c98aa)}
+.seller-form{display:grid;gap:10px;padding:14px!important}
+.seller-field{display:grid;gap:6px;font-size:13px;color:var(--muted,#9c98aa)}
+html body .seller-field input,html body .seller-field select{background:rgba(255,255,255,.05);color:var(--ink,#f4f2f8);border:1px solid var(--line);border-radius:12px;padding:11px 12px;font-size:16px}
+.sellers-report .sr-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line)}
+.sellers-report .sr-row:first-of-type{border-top:0}
+.sellers-report .sr-row span{display:flex;flex-direction:column;gap:2px}
+.sellers-report .sr-num{text-align:right;align-items:flex-end}
+.sellers-report small{font-size:12px;color:var(--muted,#9c98aa)}
+.gmail-trust{border:1px solid var(--line);border-radius:14px;padding:4px 14px;margin:10px 0}
+.gmail-trust summary{cursor:pointer;font-weight:600;padding:10px 0;min-height:24px}
+.gmail-trust p{font-size:14px;line-height:1.5}
+.gmail-senders{display:flex;flex-wrap:wrap;gap:6px;list-style:none;padding:0;margin:4px 0 10px}
+.gmail-senders li{font-size:12px;padding:4px 9px;border-radius:20px;border:1px solid var(--line)}

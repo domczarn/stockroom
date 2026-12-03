@@ -125,4 +125,15 @@
     const r = tile.getBoundingClientRect();
     tile.style.setProperty('--mx', (e.clientX - r.left) + 'px'); tile.style.setProperty('--my', (e.clientY - r.top) + 'px');
   }));
+
+  // Founder's live numbers: shown only when the read works, never a made-up fallback.
+  fetch('/api/proof', {credentials: 'omit'}).then(r => r.ok ? r.json() : null).then(p => {
+    const box = $('proof');
+    if (!box || !p || !p.available || !(p.sales > 0)) return;
+    box.querySelectorAll('[data-proof]').forEach(el => { const v = Number(p[el.dataset.proof]) || 0; el.dataset.count = String(v); el.textContent = v.toLocaleString('en-GB'); });
+    const since = box.querySelector('[data-proof-since]');
+    if (since && /^\d{4}-\d{2}$/.test(p.since || '')) since.textContent = 'Tracking since ' + new Date(p.since + '-01T12:00:00Z').toLocaleDateString('en-GB', {month: 'long', year: 'numeric'}) + '. Updated ' + new Date(p.updatedAt).toLocaleTimeString('en-GB', {hour: '2-digit', minute: '2-digit'}) + '.';
+    box.hidden = false;
+    if (!reduce) box.querySelectorAll('[data-proof]').forEach(countUp);
+  }).catch(() => {});
 })();

@@ -404,6 +404,7 @@ function s2ItemHtml(item) {
       (days != null ? '<p class="s2-age' + ((listed ?? 0) >= 30 ? ' old' : '') + '">' + (listed != null ? 'Listed ' + listed + (listed === 1 ? ' day' : ' days') + (listed >= 30 ? ' · worth a price drop or a bump' : '') : 'In stock ' + days + (days === 1 ? ' day' : ' days')) + '</p>' : '') +
       (!sold && typeof apPriceNote === 'function' ? apPriceNote(item) : '') +
       s2NextStep(item, trade) +
+      (typeof xlCard === 'function' ? xlCard(item) : '') +
       '<section class="s2-card"><h3 class="s2-eyebrow">Journey</h3>' + s2Journey(item, trade) + '</section>' +
       (!sold ? '<section class="s2-card s2-listing"><div class="s2-card-head"><h3 class="s2-eyebrow">Listing</h3>' + (isReadOnly() ? '' : '<button type="button" class="s2-link" data-s2-fire=\'' + esc(JSON.stringify({listing: item.id})) + '\'>Edit with Pip</button>') + '</div>' +
         (typeof apListingNote === 'function' ? apListingNote(item) : '') +

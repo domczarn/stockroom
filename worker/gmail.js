@@ -41,6 +41,7 @@ function publicConnection(row,env){
   return {available:configured(env),forwarding:!!env.FORWARD_DOMAIN,outlook:outlookConfigured(env),url:origin,connection:row?{
     mailbox:row.mailbox,enabled:!!row.enabled,alerts:!!row.alerts,days:row.days,
     state:row.state,checkedAt:row.checked_at,receipts:all.filter(r=>r.category!=='Setup'),
+    senders:[...VINTED_SENDERS,...Object.keys(PLATFORM_SENDERS),...COURIER_DOMAINS.map(d=>'anyone @'+d)],
     ...(forward?{mode:'forward',address:row.mailbox,filter:forwardFilter(),confirm:all.find(r=>r.id==='fwdconfirm')?.forward||null}:{mode:row.connection_id?.startsWith(MS_PREFIX)?'outlook':'gmail'})
   }:null};
 }
@@ -110,6 +111,14 @@ async function finish(env,user,url){
   finally{await env.DB.prepare('DELETE FROM gmail_oauth_states WHERE owner_id=? AND state=?').bind(user.id,state).run();}
 }
 
+// Which of the seller's mailboxes an email was sent to: tells their Vinted accounts apart when several
+// forward into one inbox. Only the address, lower case.
+export function recipientOf(to){
+  const m=String(to||'').match(/<([^<>\s]+@[^<>\s]+)>/)||String(to||'').match(/([^\s,<>"]+@[^\s,<>"]+)/);
+  const a=m?m[1].toLowerCase():'';
+  return a.length<=254&&/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(a)?a:'';
+}
+export const withInbox=(receipt,to)=>{const inbox=receipt&&recipientOf(to);return inbox?{...receipt,inbox}:receipt;};
 export function receiptUpdate(message,days,now=Date.now()){
   if(!messageId.test(message?.id||''))return null;
   const headers=message.payload?.headers;
@@ -414,9 +423,9 @@ export async function check(env,user,context,row){
       const slice=fresh.slice(i,i+Math.min(6,budget));
       budget-=slice.length;
       const batch=await Promise.all(slice.map(id=>getGmail('messages/'+id,access_token,{
-        format:'metadata',metadataHeaders:['From','Subject','Authentication-Results'],fields:'id,internalDate,snippet,payload(headers)'
+        format:'metadata',metadataHeaders:['From','To','Subject','Authentication-Results'],fields:'id,internalDate,snippet,payload(headers)'
       }).catch(()=>null)));
-      const parsed=batch.filter(Boolean).map(message=>[message,receiptUpdate(message,BACKFILL_DAYS,now)]);
+      const parsed=batch.filter(Boolean).map(message=>[message,withInbox(receiptUpdate(message,BACKFILL_DAYS,now),message.payload?.headers?.find(x=>x.name?.toLowerCase()==='to')?.value)]);
       await countVintedMail(env,parsed.map(([m,r])=>{const h=n=>m.payload?.headers?.find(x=>x.name?.toLowerCase()===n)?.value||'';return VINTED_DOMAINS.includes(verifiedSender(h('from'),h('authentication-results')))?{subject:h('subject'),receipt:r}:null;}).filter(Boolean));
       results.push(...parsed.map(([,r])=>r).filter(Boolean));
     }

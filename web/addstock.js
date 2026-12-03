@@ -247,6 +247,7 @@ async function saveQuick() {
     condition: quick.condition, notes: f.notes.trim(), cost: Math.round(cost * 100) / 100,
     price: price === null ? null : Math.round(price * 100) / 100,
     photos: [...quick.photos], status: 'In Stock', platform: 'Vinted',
+    seller: typeof sellerDefault === 'function' ? sellerDefault() : '',
     purchasedAt: f.purchasedAt || today, purchaseDateReviewed: true,
     stage: quick.arrived ? '' : 'Awaiting delivery', receivedAt: quick.arrived ? today : '',
     listedAt: '', material: quick.extra?.material || '', measurements: '', flaws: quick.extra?.flaws || '', listingTitle: quick.extra?.listingTitle || '', listingDescription: quick.extra?.listingDescription || '', listingUrl: '', listingNotes: '', location: '',

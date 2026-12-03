@@ -45,7 +45,7 @@ globalThis.fetch=async(input,options)=>{
     return Response.json({messages:[{id},{id:fake}]});
   }
   assert.equal(url.searchParams.get('format'),'metadata');
-  assert.deepEqual(url.searchParams.getAll('metadataHeaders'),['From','Subject','Authentication-Results']);
+  assert.deepEqual(url.searchParams.getAll('metadataHeaders'),['From','To','Subject','Authentication-Results']);
   const genuine=url.pathname.endsWith(id);
   return Response.json({id:genuine?id:fake,internalDate:String(Date.now()),payload:{headers:[
     {name:'From',value:'Vinted <no-reply@vinted.co.uk>'},

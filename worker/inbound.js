@@ -3,7 +3,7 @@
 // email (Gmail, Outlook…) for Vinted, courier, eBay and Depop emails; Cloudflare Email Routing hands each email to
 // this Worker, and it goes through exactly the same reader as Gmail sync. No Google permission, no 100-user cap.
 import PostalMime from 'postal-mime';
-import {receiptUpdate, enrichFromParts, capFreeSales, verifiedSender, countVintedMail, COURIER_DOMAINS, PLATFORM_SENDERS, VINTED_DOMAINS, VINTED_SENDERS} from './gmail.js';
+import {withInbox, receiptUpdate, enrichFromParts, capFreeSales, verifiedSender, countVintedMail, COURIER_DOMAINS, PLATFORM_SENDERS, VINTED_DOMAINS, VINTED_SENDERS} from './gmail.js';
 import {isPro} from './billing.js';
 import {notifyAccount} from './push.js';
 import {HttpError} from './security.js';
@@ -82,7 +82,7 @@ export async function inboundEmail(message, env, context) {
   const sent = Date.parse(email.date || '') || now;
   const fake = {id, internalDate: String(Math.min(sent, now)), snippet: text.slice(0, 400),
     payload: {headers: [{name: 'From', value: fromHeader}, {name: 'Subject', value: email.subject || ''}, {name: 'Authentication-Results', value: 'mx.google.com; dmarc=pass header.from=' + sender}]}};
-  let receipt = receiptUpdate(fake, 30, now);
+  let receipt = withInbox(receiptUpdate(fake, 30, now), header('to')[0] || email.to?.[0]?.address || '');
   if (VINTED_DOMAINS.includes(sender)) await countVintedMail(env, [{subject: email.subject, receipt}]);
   if (!receipt) return;
   const files = (email.attachments || []).map(a => ({name: a.filename || 'attachment', type: a.mimeType, size: a.content?.byteLength || 0, bytes: new Uint8Array(a.content || new ArrayBuffer(0))}));

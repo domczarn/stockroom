@@ -960,7 +960,7 @@ function mergePurchases(data,purchases) {
     if (!item) {
       const id = String(Math.max(0,...items.map(item=>Number(item.id)||0))+1).padStart(4,'0');
       item = {id,name:purchase.name,brand:purchase.brand,cost:purchase.cost,price:null,status:'In Stock',photos:[],
-        stage:'Awaiting delivery',size:purchase.size||'',color:purchase.color||'',garment:purchase.garment||'',purchasedAt:(purchase.purchasedAt||'').slice(0,10)};
+        stage:'Awaiting delivery',size:purchase.size||'',color:purchase.color||'',garment:purchase.garment||'',purchasedAt:(purchase.purchasedAt||'').slice(0,10),seller:typeof sellerDefault==='function'?sellerDefault():''};
       items.push(item);
       added++;
     }
