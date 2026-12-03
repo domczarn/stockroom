@@ -36,6 +36,11 @@ export async function unprotect(env,id,value){
     return new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv,additionalData:encoder.encode(id)},await encryptionKey(env),data));
   }catch{throw new HttpError(409,'Reconnect Gmail to continue.');}
 }
+// One-tap Gmail needs Google's paid yearly security check before it can open to everyone. Until Dom switches it on in
+// Admin, members forward their emails (no Google access at all); people already connected keep working.
+async function gmailPublic(env){
+  try{return (await env.DB.prepare("SELECT value FROM app_settings WHERE key='gmail_public'").first())?.value==='1';}catch{return false;}
+}
 function publicConnection(row,env){
   const forward=!!row?.connection_id?.startsWith(FORWARD_PREFIX), all=row?JSON.parse(row.receipts):[];
   return {available:configured(env),forwarding:!!env.FORWARD_DOMAIN,outlook:outlookConfigured(env),url:origin,connection:row?{
@@ -458,7 +463,7 @@ export async function check(env,user,context,row){
 
 export async function gmailRoute(request,url,env,user,context){
   const path=url.pathname, method=request.method;
-  if(path==='/api/gmail'&&method==='GET')return publicConnection(await connection(env,user.id),env);
+  if(path==='/api/gmail'&&method==='GET'){const row=await connection(env,user.id),out=publicConnection(row,env);return {...out,available:out.available&&(user.admin||await gmailPublic(env)||Boolean(row&&!/^(fwd|ms):/.test(row.connection_id||'')))};}
   if(path==='/api/gmail'&&method==='DELETE'){
     await env.DB.prepare('DELETE FROM gmail_oauth_states WHERE owner_id=?').bind(user.id).run();
     await env.DB.prepare('DELETE FROM gmail_connections WHERE owner_id=?').bind(user.id).run();
@@ -473,7 +478,8 @@ export async function gmailRoute(request,url,env,user,context){
   if(path==='/api/gmail/connect'&&method==='POST'){
     // Gmail is in beta: until Google verifies the app, only a limited number of people can connect.
     if(!user.admin){
-      const mine=await env.DB.prepare('SELECT 1 FROM gmail_connections WHERE owner_id=?').bind(user.id).first();
+      const mine=await env.DB.prepare("SELECT 1 FROM gmail_connections WHERE owner_id=? AND connection_id NOT LIKE 'fwd:%' AND connection_id NOT LIKE 'ms:%'").bind(user.id).first();
+      if(!mine&&!await gmailPublic(env))throw new HttpError(403,'One-tap Gmail isn’t available. Forward your emails instead: Settings → Connections.');
       if(!mine){
         const cap=Number((await env.DB.prepare("SELECT value FROM app_settings WHERE key='gmail_cap'").first().catch(()=>null))?.value??90);
         const used=(await env.DB.prepare("SELECT COUNT(*) AS n FROM gmail_connections WHERE connection_id NOT LIKE 'fwd:%' AND connection_id NOT LIKE 'ms:%'").first())?.n||0;

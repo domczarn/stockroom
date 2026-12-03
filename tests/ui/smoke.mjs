@@ -493,7 +493,7 @@ for (const viewport of [{width: 390, height: 844}, {width: 1440, height: 900}]) 
       personalGmail = saved; navigate('Dashboard'); render();
       return res;
     });
-    assert.deepEqual(out.choice, ['Gmail', 'Any other email']);
+    assert.deepEqual(out.choice, ['Forward your emails (recommended)', 'Connect Gmail']);
     assert.equal(out.address, 'k3j4h5g6f7d8s9a0@in.stockroom.test');
     assert.equal(out.code, '738201934');
     assert.equal(out.overflow, false, 'page scrolls sideways');

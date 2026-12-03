@@ -122,6 +122,12 @@ test('Gmail beta cap and company details on the legal pages', async () => {
   const r = await call(env, '/api/gmail/connect', 'a', 'POST', {});
   assert.ok([402, 403].includes(r.status));
   await env.DB.prepare("INSERT INTO accounts (id,email,created_at,plan) VALUES ('member-a','a@example.com','2026-01-01','pro') ON CONFLICT(id) DO UPDATE SET plan='pro'").run();
+  const closed = await call(env, '/api/gmail/connect', 'a', 'POST', {});
+  assert.equal(closed.status, 403); assert.match(closed.data.error, /Forward your emails/);
+  assert.equal((await call(env, '/api/gmail', 'a')).data.available, false);
+  assert.equal((await call(env, '/api/gmail', 'admin')).data.available, true);
+  await call(env, '/api/admin/settings', 'admin', 'PUT', {gmail_public: true});
+  assert.equal((await call(env, '/api/admin/settings', 'admin')).data.settings.gmail_public, '1');
   const capped = await call(env, '/api/gmail/connect', 'a', 'POST', {});
   assert.equal(capped.status, 403); assert.match(capped.data.error, /beta/);
   const page = await (await app.fetch(new Request('https://test.local/privacy.html'), env)).text();

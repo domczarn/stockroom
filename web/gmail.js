@@ -31,10 +31,10 @@ function renderGmail(){
     if(personalGmail.forwarding||personalGmail.outlook){
       const here=location.origin===url, off=gmailBusy?' disabled':'';
       const opt=(action,title,text,primary)=>'<button type="button" class="fwd-option'+(primary?' primary':'')+'" data-gmail-action="'+action+'"'+off+'><b>'+title+'</b><span>'+text+'</span></button>';
-      renderPart(panel,'<div class="fwd-choice">'+
-        (available&&here?opt('connect','Gmail','One tap. Limited spaces while in beta.',true):'')+
-        (personalGmail.outlook&&here?opt('outlook','Outlook / Hotmail','One tap. Works with outlook.com, hotmail and live addresses.',!available):'')+
-        (personalGmail.forwarding?opt('forward','Any other email','Forward your sale emails to a private Stockroom address. Set up once on a computer.',false):'')+'</div>');
+      renderPart(panel,'<p class="fwd-intro">Stockroom fills itself in from your Vinted, eBay, Depop and courier emails. You choose which emails it gets: it never has access to your inbox.</p><div class="fwd-choice">'+
+        (personalGmail.forwarding?opt('forward','Forward your emails (recommended)','Works with Gmail, Outlook, iCloud, anything. Takes about 2 minutes on a computer, once. Free and private.',true):'')+
+        (available&&here?opt('connect','Connect Gmail','One tap. Stockroom searches your Gmail for those senders only.',!personalGmail.forwarding):'')+
+        (personalGmail.outlook&&here?opt('outlook','Connect Outlook / Hotmail','One tap. Works with outlook.com, hotmail and live addresses.',false):'')+'</div>');
       return;
     }
     const action=!available?'<p class="footnote">Personal Gmail connection is unavailable until Stockroom’s Google setup is complete. You can still find your receipts in Gmail and record items in Stockroom.</p>':

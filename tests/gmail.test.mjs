@@ -53,6 +53,7 @@ globalThis.fetch=async(input,options)=>{
     {name:'Authentication-Results',value:'mx.google.com; dmarc='+(genuine?'pass':'fail')+' header.from=vinted.co.uk'}
   ]}});
 };
+env.sql.prepare("INSERT INTO app_settings (key,value,updated_at) VALUES ('gmail_public','1','2026-01-01')").run();
 try{
   const start=await (await call('/api/gmail/connect','alice','POST')).json();
   const url=new URL(start.authorizeUrl);

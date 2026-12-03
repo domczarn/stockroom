@@ -4196,3 +4196,4 @@ html body .s2-chips button[aria-checked=true]{background:var(--ink);color:var(--
 .win-orb{display:inline-grid;place-items:center;width:26px;height:26px}
 .win-orb svg,.win-orb img{width:26px;height:26px}
 @media (min-width:900px){#winsFeed{max-width:680px}}
+.fwd-intro{margin:0 0 12px;font-size:14px;line-height:1.5;color:var(--ink-2,#cfcbd9)}

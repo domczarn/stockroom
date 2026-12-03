@@ -143,7 +143,8 @@ function admSettings() {
   const s = adminData.settings;
   return admAiCard() + admBillingCard() + '<section class="panel"><h2>Sign-ups</h2>' +
     '<label class="adm-switch"><input type="checkbox" id="admSignups"' + (s.signups_open === '1' ? ' checked' : '') + '><span></span><div><b>Anyone can sign up</b><small>Turn off for invite-only. Existing members can always sign in.</small></div></label></section>' +
-    '<section class="panel"><h2>Gmail beta</h2><label>Spaces for Gmail auto-updates<input type="number" id="admGmailCap" min="0" max="100000" step="1" inputmode="numeric" value="' + esc(s.gmail_cap) + '"></label><p class="footnote">Google allows 100 people to connect an unverified app. Keep this below 100 until Google verifies Stockroom.</p></section>' +
+    '<section class="panel"><h2>One-tap Gmail</h2><label class="adm-switch"><input type="checkbox" id="admGmailPublic"' + (s.gmail_public === '1' ? ' checked' : '') + '><span></span><div><b>Let members connect Gmail in one tap</b><small>Leave off until Google has verified Stockroom (paid yearly security check). Members forward their emails instead, which needs no Google approval. You can always connect.</small></div></label>' +
+      '<label>Spaces when it’s on<input type="number" id="admGmailCap" min="0" max="100000" step="1" inputmode="numeric" value="' + esc(s.gmail_cap) + '"></label><p class="footnote">Unverified, Google allows 100 people in the app’s lifetime. People already connected keep working.</p></section>' +
     '<section class="panel"><h2>Company details</h2><p>Shown on the Privacy policy and Terms.</p><label>Company number<input id="admCompanyNumber" maxlength="12" value="' + esc(s.company_number) + '" placeholder="e.g. 12345678"></label><label>Registered office address<input id="admCompanyAddress" maxlength="200" value="' + esc(s.company_address) + '" placeholder="Street, town, postcode"></label></section>' +
     '<section class="panel"><h2>Free plan</h2><label>New items per month on Free<input type="number" id="admFreeLimit" min="0" max="10000" step="1" inputmode="numeric" value="' + esc(s.free_limit) + '"></label><p class="footnote">Pro is always unlimited. Changes apply immediately.</p></section>' +
     '<section class="panel"><h2>Announcement banner</h2><p>Shows at the top of the app for every member. Good for updates, new features or downtime.</p>' +
@@ -258,7 +259,7 @@ document.addEventListener('click', async event => {
       const {settings} = await api('/api/admin/settings', {method: 'PUT', body: JSON.stringify({
         signups_open: document.getElementById('admSignups').checked, free_limit: Number(document.getElementById('admFreeLimit').value),
         announcement: document.getElementById('admAnnouncement').value, announcement_tone: document.getElementById('admTone').value, announcement_on: document.getElementById('admAnnounceOn').checked,
-        gmail_cap: Number(document.getElementById('admGmailCap').value), company_number: document.getElementById('admCompanyNumber').value, company_address: document.getElementById('admCompanyAddress').value})});
+        gmail_cap: Number(document.getElementById('admGmailCap').value), gmail_public: document.getElementById('admGmailPublic').checked, company_number: document.getElementById('admCompanyNumber').value, company_address: document.getElementById('admCompanyAddress').value})});
       adminData.settings = settings; account.announcement = settings.announcement_on === '1' && settings.announcement ? {text: settings.announcement, tone: settings.announcement_tone} : null;
       toast('App settings saved.'); await loadAdmin(); render();
     } catch (error) { toast(error.message); button.disabled = false; }

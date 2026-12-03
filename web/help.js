@@ -5,7 +5,7 @@
 const HELP_TOPICS = [
   {id: 'start', title: 'Getting started', tabs: ['Dashboard'], body: [
     'Stockroom tracks every piece from the moment you buy it to the money landing. Three things get you going:',
-    ['Add your first piece: Stock → Add stock. A photo, what you paid, done.', 'Connect your email: Account → Settings → Connections. Sales, labels and deliveries then update themselves.', 'Turn on Pip autopilot: Account → Settings → Pip autopilot. Pip prices and drafts listings for you.'],
+    ['Add your first piece: Stock → Add stock. A photo, what you paid, done.', 'Forward your emails: Account → Settings → Connections. Sales, labels and deliveries then update themselves.', 'Turn on Pip autopilot: Account → Settings → Pip autopilot. Pip prices and drafts listings for you.'],
     'After that, open the bell each day. It tells you exactly what needs doing, most urgent first.']},
   {id: 'inbox', title: 'The bell: what to do next', tabs: [], body: [
     'The bell is your to-do list. Stockroom fills it from your stock and your emails.',
@@ -29,10 +29,10 @@ const HELP_TOPICS = [
     'Two Vinted accounts, or Vinted plus Depop? Keep them in one Stockroom.',
     ['Account → Settings → Selling accounts → add each one, with the email it uses.', 'Each piece shows which account it belongs to. Tap to change it.', 'Stock → View → Account filters to one account.', 'Reports → By account splits the totals. Tax still uses the combined figures.'],
     'Second account on a different email? Forward its Vinted emails to the inbox Stockroom reads. Stockroom sees which address each email went to.']},
-  {id: 'email', keys: 'gmail outlook forward privacy safe', title: 'Email tracking: what it reads', tabs: ['Vinted updates'], body: [
-    'Connecting email is optional, but it’s what makes Stockroom fill itself in.',
-    ['It only searches for emails from Vinted, eBay and Depop sale alerts, and parcel couriers.', 'It can’t send, delete or change anything in your inbox.', 'Home → Vinted updates lists every email it has read, with the subject and date, plus the exact senders.', 'Rather not give access? Forward those emails to your private Stockroom address instead (Settings → Connections).'],
-    'Disconnect any time and the saved updates are deleted.']},
+  {id: 'email', keys: 'gmail outlook icloud forward forwarding filter privacy safe connect', title: 'Email forwarding: how Stockroom fills itself in', tabs: ['Vinted updates'], body: [
+    'Optional, but it’s what makes sales, labels and deliveries appear by themselves.',
+    ['Account → Settings → Connections → Forward your emails.', 'Copy your private Stockroom address.', 'In your email on a computer, add a forwarding address and paste it. Stockroom shows the confirmation code your email sends, so you can paste that straight back.', 'Make a filter for emails from Vinted, eBay, Depop and couriers, set to forward to that address. The steps in the app show the exact senders.'],
+    'Stockroom never logs in to your email: it only sees what you forward. Home → Vinted updates lists every email it has received. Delete the filter to stop, and turn it off in Settings to delete the saved updates.']},
   {id: 'sold', keys: 'posting post ship shipping send label qr drop off parcel', title: 'When something sells', tabs: ['Stock', 'Activity'], body: [
     ['With email connected, the sale is recorded for you and the piece moves to To post.', 'No email? Open the piece → Record sale and enter the price.', 'When the label email arrives, the QR code shows on the Dashboard under Ready to post. Show it at the drop-off and tap Posted.'],
     'Delivery and payout update by themselves from the emails that follow.']},
@@ -63,7 +63,7 @@ const HELP_TOPICS = [
   {id: 'data', title: 'Your data, backups and privacy', tabs: ['Account'], body: [
     ['Your stock lives in your own private workspace. Nobody else can see it.', 'Account → Settings → Data & backups: download a full backup any time, or restore one.', 'Your public profile only shows what you choose in Profile & privacy.']]},
   {id: 'fix', title: 'Something looks wrong', tabs: [], body: [
-    ['A sale didn’t appear: check Home → Vinted updates. If the email isn’t there, tap Check now in Settings → Connections and make sure it’s the inbox Vinted uses. If it is there, open the piece → Record sale.', '“Your change needs saving”: you edited on two devices. Export your changes first, then use the latest version.', 'A wrong number: open the piece and edit it. Every total updates straight away.', 'Still stuck? Tell Pip what happened, in your own words.']]}
+    ['A sale didn’t appear: check Home → Vinted updates. If the email isn’t there, check your forwarding filter includes that sender and is on the inbox Vinted uses. If it is there, open the piece → Record sale.', '“Your change needs saving”: you edited on two devices. Export your changes first, then use the latest version.', 'A wrong number: open the piece and edit it. Every total updates straight away.', 'Still stuck? Tell Pip what happened, in your own words.']]}
 ];
 
 let helpOpen = '', helpQuery = '';
