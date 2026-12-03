@@ -62,6 +62,13 @@ function ibSmartEntries() {
         {label: 'Mark posted', data: {trade: 'post', stockId: item.id}}]});
   }
 
+  // Parcels you bought, waiting at a locker or shop.
+  if (typeof parcelsToCollect === 'function') for (const p of parcelsToCollect()) {
+    const d = collectDays(p), urgent = d !== null && d <= 1;
+    out.push({id: 'collect:' + p.tracking, group: urgent ? 'now' : 'soon', tone: urgent ? 'urgent' : 'soon', icon: 'package', rank: urgent ? 0 : 3,
+      title: 'Ready to collect: ' + collectShort(p), text: [collectWhen(p), p.carrier].filter(Boolean).join(' · '),
+      keys: ['collect:' + p.tracking], open: {collect: p.tracking}, actions: [{label: 'Show QR', data: {collectShow: p.tracking}, primary: true}]});
+  }
   // Bought but not arrived after a week.
   for (const item of items) {
     if (typeof stockWorkflow !== 'function' || stockWorkflow(item) !== 'arriving') continue;
@@ -226,6 +233,7 @@ async function ibAct(entry, action) {
 }
 function ibOpen(entry) {
   closePanel($('notificationsDialog'));
+  if (entry.open?.collect) { showCollect(entry.open.collect); return; }
   if (entry.open?.item) {
     if (typeof s2ItemOpen === 'function') { if (tab !== 'Stock') navigate('Stock'); s2ItemOpen(entry.open.item); }
     else { const item = db.items.find(i => i.id === entry.open.item); if (item) openItem(item); }

@@ -175,3 +175,19 @@ Object.assign(I18N.de, {
   'Block account': 'Konto sperren',
   'Paper size': 'Papierformat', 'Job pay or pension before tax. Sets your income tax band.': 'Lohn oder Rente vor Steuern. Bestimmt deinen Steuersatz.',
 });
+
+Object.assign(I18N.de, {
+  'Ready to collect': 'Abholbereit',
+  '{n} parcels to collect': '{n} Pakete abzuholen',
+  'Show QR': 'QR zeigen',
+  'Collected': 'Abgeholt',
+  'Which piece was it?': 'Welcher Artikel war es?',
+  'It moves from Arriving to your stock, dated today.': 'Er wandert von „Kommt an“ in deinen Bestand, mit heutigem Datum.',
+  'Not in Stockroom yet': 'Noch nicht in Stockroom',
+  'Collect today': 'Heute abholen',
+  'Collect by tomorrow': 'Bis morgen abholen',
+  'Collect by {wd} {n} {mo}': 'Abholen bis {wd} {n}. {mo}',
+  'Directions': 'Route',
+  'Your code': 'Dein Code',
+  'Collected.': 'Abgeholt.',
+});

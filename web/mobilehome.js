@@ -158,6 +158,7 @@ function mobileHome() {
       '<button type="button" class="mh-pill" data-tab="Reports"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h10l4 4v12H5z"/><path d="M9 13h6M9 17h4"/></svg>View report</button></div>' +
     '<div class="mh-sheet hm">' +
       '<div class="hm-greet"><h2>' + greeting + '</h2><small>' + esc(dateLabel(today)) + '</small></div>' +
+      (typeof collectCard === 'function' ? collectCard() : '') +
       '<div class="hm-tiles">' +
         '<button type="button" class="mh-tile hm-tile" data-tab="Activity"><span class="hm-ico" aria-hidden="true">' + uiIcon('truck', 18) + '</span><small>On the way</small><b>' + finMoney(owed) + '</b></button>' +
         '<button type="button" class="mh-tile hm-tile' + (toPost ? ' hot' : '') + '" ' + (typeof awaitingPost === 'function' && awaitingPost().some(r => r.item.shipQr) ? 'data-dropoff' : 'data-mh-scroll="todo"') + '><span class="hm-ico" aria-hidden="true">' + uiIcon('package', 18) + '</span><small>To post</small><b>' + toPost + '</b></button>' +

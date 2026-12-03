@@ -790,6 +790,39 @@ for (const viewport of [{width: 390, height: 844}, {width: 1440, height: 900}]) 
     await page.evaluate(async () => { await persist(window.__apBefore); localStorage.removeItem('stockroom-autopilot-log'); navigate('Dashboard'); render(); });
     await page.waitForFunction(() => !cloudSaving);
   });
+  await check('collect: pass with QR and code, collected, which piece arrived', viewport, async page => {
+    await page.evaluate(async () => {
+      window.__colBefore = cloneWorkspace(db);
+      const plus = n => { const d = new Date(todayUK() + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+      personalGmail = {...(personalGmail || {}), connection: {...(personalGmail?.connection || {}), receipts: [
+        {id: 'c1', receivedAt: new Date().toISOString(), event: {type: 'collect', tracking: 'JJD0002212130249255', carrier: 'InPost', code: '626280', until: plus(1), place: 'InPost Locker - Corner Shop SO14 0AA Southampton'}},
+        {id: 'c2', receivedAt: new Date().toISOString(), event: {type: 'collect', tracking: 'RELRVVZ07ZEC', carrier: 'Relay', code: 'PRET3GX5J94K-261226', until: plus(5), place: 'Lodge Road Convenience store 48 Lodge Road Southampton'}}]}};
+      const base = db.items.find(i => i.status === 'In Stock' && !i.deletedAt);
+      const next = cloneWorkspace(db);
+      next.items.push({...base, id: '9950', name: 'Arriving test jacket', receivedAt: '', stage: 'Awaiting delivery', listedAt: '', photos: []});
+      await persist(next); navigate('Dashboard'); render();
+    });
+    await page.waitForFunction(() => !cloudSaving);
+    if (viewport.width < 500) await page.click('.collect-card');   // phone Home card
+    else {                                                        // desktop: from the inbox
+      await page.click('#notificationBell');
+      await page.click('#notificationsDialog [data-ib-act="collect:JJD0002212130249255"]');
+    }
+    await page.waitForSelector('.collect-view.open');
+    assert.match(await page.textContent('.collect-view .qr-item'), /Corner Shop/);
+    assert.match(await page.textContent('.collect-view .qr-item'), /Collect by tomorrow/);
+    assert.match(await page.textContent('.collect-view'), /626280/);
+    await page.click('[data-collect-step="1"]');
+    await page.waitForFunction(() => /Lodge Road Convenience store/.test(document.querySelector('.collect-view .qr-item')?.textContent || ''));
+    await page.click('[data-collect-done]');
+    await page.waitForSelector('.collect-which');
+    await page.click('[data-collect-item="9950"]');
+    await page.waitForFunction(() => db.items.find(i => i.id === '9950')?.receivedAt === todayUK());
+    assert.deepEqual(await page.evaluate(() => parcelsToCollect().map(p => p.carrier)), ['InPost']);
+    await page.waitForFunction(() => !cloudSaving);
+    await page.evaluate(async () => { localStorage.removeItem('stockroom-collected'); await persist(window.__colBefore); navigate('Dashboard'); render(); });
+    await page.waitForFunction(() => !cloudSaving);
+  });
   await check('reports: period chips, tiles, downloads, ledger', viewport, async page => {
     await go(page, 'Reports');
     await page.waitForSelector('.rep .rep-tile.big');

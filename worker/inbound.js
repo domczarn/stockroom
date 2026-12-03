@@ -87,7 +87,7 @@ export async function inboundEmail(message, env, context) {
   if (!receipt) return;
   const files = (email.attachments || []).map(a => ({name: a.filename || 'attachment', type: a.mimeType, size: a.content?.byteLength || 0, bytes: new Uint8Array(a.content || new ArrayBuffer(0))}));
   if (receipt.needsBody || receipt.courier || receipt.platformSale || (receipt.event?.type === 'label' && !receipt.event.tracking))
-    receipt = {...(await enrichFromParts(env, row.owner_id, {...receipt, needsBody: true}, {text, files}, async f => f.bytes)), read: 2};
+    receipt = {...(await enrichFromParts(env, row.owner_id, {...receipt, needsBody: true}, {text, files, html: email.html || ''}, async f => f.bytes)), read: 2};
   return saveReceipts(env, context, row, [receipt]);
 }
 

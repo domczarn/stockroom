@@ -30,11 +30,11 @@ export function eventCopy(events,cur='£'){
   if(events.length===1){
     const e=events[0];
     const one={label:['Shipping label ready',name(e)+': the QR code is in Stockroom, ready to scan at drop-off.'],completed:['Order complete',name(e)+': the money’s on its way to your balance.'],
-      delivered:['Delivered',name(e)+' has reached the buyer.'],refund:['Refund or cancellation',name(e)+'. Check it in Stockroom.'],fee:['Vinted invoice','Added to your business expenses.']}[e.type];
+      delivered:['Delivered',name(e)+' has reached the buyer.'],collect:['Ready to collect',(e.place?'At '+String(e.place).slice(0,80):'Your parcel is waiting')+(e.until?', by '+new Date(e.until+'T12:00:00Z').toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'}):'')+'. Tap for the QR code.'],refund:['Refund or cancellation',name(e)+'. Check it in Stockroom.'],fee:['Vinted invoice','Added to your business expenses.']}[e.type];
     if(one)return {title:one[0],body:one[1]};
   }
   const counts={};for(const e of events)counts[e.type]=(counts[e.type]||0)+1;
-  const words={sold:['sale','sales'],label:['label','labels'],completed:['completed order','completed orders'],delivered:['delivery','deliveries'],refund:['refund','refunds'],fee:['invoice','invoices']};
+  const words={collect:['parcel to collect','parcels to collect'],sold:['sale','sales'],label:['label','labels'],completed:['completed order','completed orders'],delivered:['delivery','deliveries'],refund:['refund','refunds'],fee:['invoice','invoices']};
   return {title:events.length+' Vinted updates',body:Object.entries(counts).map(([t,n])=>n+' '+(words[t]||['update','updates'])[n===1?0:1]).join(', ')+'.'};
 }
 function cleanPrefs(raw){
@@ -95,7 +95,7 @@ async function deliver(env,row,keys,kind,chat,body,extra={}){
     const conversation=(kind==='message'||kind==='testmessage')&&/^[a-f0-9]{64}$/.test(chat||'')?chat:null;
     const titles={purchase:'New stock added',gmail:'Vinted update',receipt:'Sale receipt ready',message:'New message',nudge:'Pip',post:'Time to post'};
     const title=typeof extra.title==='string'&&extra.title?extra.title.slice(0,58):titles[kind]||'Stockroom';
-    const data=JSON.stringify({title,...(Number.isInteger(extra.badge)&&extra.badge>0?{badge:Math.min(extra.badge,99)}:{}),body:typeof body==='string'&&body?body.slice(0,180):options[kind].body,tab:options[kind].tab,kind,tag:'stockroom-'+kind+(conversation?'-'+conversation:''),...(conversation?{chat:conversation}:{})});
+    const data=JSON.stringify({title,...(Number.isInteger(extra.badge)&&extra.badge>0?{badge:Math.min(extra.badge,99)}:{}),body:typeof body==='string'&&body?body.slice(0,180):options[kind].body,tab:extra.tab==='Inbox'?'Inbox':options[kind].tab,kind,tag:'stockroom-'+kind+(conversation?'-'+conversation:''),...(conversation?{chat:conversation}:{})});
     const payload=await buildPushPayload({data,options:{ttl:3600}},subscription,keys);
     const response=await fetch(subscription.endpoint,{...payload,redirect:'manual',signal:AbortSignal.timeout(8000)});
     if([404,410].includes(response.status)){
@@ -112,7 +112,7 @@ async function deliverToAccount(env,ownerId,kind,chat,body,extra){
   if(GROUPS[kind]){
     const prefs=await pushPrefs(env,ownerId);
     if(!prefs[GROUPS[kind]]||quietNow(prefs))return;
-    if(Array.isArray(extra?.events)&&extra.events.length){const copy=eventCopy(extra.events,prefs.cur);body=copy.body;extra={...extra,title:copy.title};}
+    if(Array.isArray(extra?.events)&&extra.events.length){const copy=eventCopy(extra.events,prefs.cur);body=copy.body;extra={...extra,title:copy.title,...(extra.events.some(e=>e.type==='collect')?{tab:'Inbox'}:{})};}
   }
   const rows=await env.DB.prepare('SELECT * FROM push_devices WHERE owner_id=? ORDER BY updated_at DESC LIMIT 8').bind(ownerId).all();
   if(!rows.results.length)return;

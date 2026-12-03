@@ -153,7 +153,7 @@ export function receiptUpdate(message,days,now=Date.now()){
 // Sale emails from other marketplaces, so sales there track themselves too. Only these exact senders are trusted.
 export const PLATFORM_SENDERS={'ebay@ebay.com':'ebay.com','sold@alerts.depop.com':'alerts.depop.com'};
 const PLATFORM_NAMES={'ebay.com':'eBay','alerts.depop.com':'Depop'};
-export const COURIER_DOMAINS=['relay.vinted.com','evri.com','royalmail.com','inpost.co.uk','yodel.co.uk','dpd.co.uk','dpdlocal.co.uk','parcelforce.com','ups.com'];
+export const COURIER_DOMAINS=['relay.vinted.com','relaytech.co','evri.com','royalmail.com','inpost.co.uk','yodel.co.uk','dpd.co.uk','dpdlocal.co.uk','parcelforce.com','ups.com'];
 // Watch for Vinted changing its emails: count genuine Vinted emails seen, and how many Stockroom understood
 // (turned into a sale, label, delivery…). alerts.js emails the owner if they stop being understood.
 // Only sale-type emails count (sold, label, completed…): marketing and chat emails never have anything to understand.
@@ -178,7 +178,7 @@ export function verifiedSender(from,auth){
 // Tracking numbers: InPost JJD…, Evri H…, Royal Mail AB123456789GB, or anything labelled as a tracking/parcel number.
 export function trackingFrom(text){
   const t=String(text||'');
-  const m=t.match(/\b(JJD\d{10,24})\b/)||t.match(/\b(H\d{2}[A-Z0-9]{11,15})\b/)||t.match(/\b([A-Z]{2}\d{9}GB)\b/)||t.match(/(?:tracking (?:code|number)|parcel number|reference)[:\s]+([A-Z0-9]{8,30})\b/i);
+  const m=t.match(/\b(JJD\d{10,24})\b/)||t.match(/\b(H\d{2}[A-Z0-9]{11,15})\b/)||t.match(/\b([A-Z]{2}\d{9}GB)\b/)||t.match(/\b(RELR[A-Z0-9]{6,16})\b/)||t.match(/(?:tracking (?:code|number|no\.?)|parcel number|reference)[:\s*]+([A-Z0-9]{8,30})\b/i);
   return m?m[1].toUpperCase():'';
 }
 // Courier email → a step in the parcel's journey.
@@ -186,11 +186,40 @@ export function courierEvent(subject,text,receivedAt,courier){
   const tracking=trackingFrom(text);
   if(!tracking)return null;
   const s=subject+' '+String(text).slice(0,1200), date=ukDate(receivedAt);
-  const carrier=courier==='relay.vinted.com'?(/inpost/i.test(text)?'InPost':'Vinted'):courier.split('.')[0].replace(/^./,c=>c.toUpperCase());
+  const carrier=courier==='relay.vinted.com'?(/inpost/i.test(text)?'InPost':'Vinted'):courier==='relaytech.co'?'Relay':courier.split('.')[0].replace(/^./,c=>c.toUpperCase());
+  // Something you bought is waiting at a locker or shop: keep the code, where, and the last day to collect.
+  if(/ready to collect|ready for (?:pickup|collection)/i.test(subject)&&!/for them to collect|your buyer/i.test(s)){const c=collectDetails(text,receivedAt);return {type:'collect',tracking,carrier,date,...c};}
   if(/qr code is ready|your qr code/i.test(subject)){const code=(String(text).match(/enter this code instead\s*([\d ]{6,20}\d)/i)||[])[1]?.trim()||'';return {type:'qr',tracking,code,carrier,date};}
   if(/ready for them to collect|been collected|picked up by your buyer|delivered to (?:your )?buyer/i.test(s))return {type:'parcel-delivered',tracking,carrier,date};
   if(/locker-?ed up|thanks for dropping off|drop.?off confirmation|dropped off your parcel|heading their way|on its way to your buyer|picked up from the drop-off/i.test(s))return {type:'posted',tracking,carrier,date};
   return null;
+}
+// InPost: "COLLECTION CODE 626280", "Collect by Saturday 5 Dec", "Delivered to: … InPost Locker - Mayas Supermarket SO14 6RN Southampton Directions".
+// Relay: "ready to collect from Lodge Road Convenience store.", "Collect by 2nd December 2026", "parcel ID PRET3GX5J94K-261226", address after "when collecting your order."
+const MONTHS=['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'];
+export function collectDetails(text,receivedAt){
+  const t=String(text||'').replace(/[*_]/g,' ').replace(/&#x?a0;|&nbsp;/gi,' ').replace(/\s+/g,' ');
+  const code=((t.match(/collection code:?\s*([0-9]{4,10})\b/i)||t.match(/parcel ID:?\s*([A-Z0-9][A-Z0-9-]{6,30})\b/i)||[])[1]||'').slice(0,40);
+  let until='';
+  const by=t.match(/collect (?:it )?by:?\s*(?:[A-Za-z]+,?\s+)?(\d{1,2})(?:st|nd|rd|th)?\s+([A-Za-z]{3,9})\.?(?:\s+(\d{4}))?/i);
+  if(by){const m=MONTHS.indexOf(by[2].slice(0,3).toLowerCase());if(m>=0){const got=new Date(receivedAt);let y=Number(by[3])||got.getUTCFullYear();if(!by[3]&&m<got.getUTCMonth()-6)y++;until=y+'-'+String(m+1).padStart(2,'0')+'-'+String(Number(by[1])).padStart(2,'0');}}
+  let place=((t.match(/delivered to:?\s*(?:inpost locker(?: 24\/7)?\s*)?(.{6,140}?)\s+(?:directions|opening times|get directions)/i)||[])[1]||'').trim();
+  if(!place){const shop=(t.match(/ready to collect from\s+(.{3,80}?)\.\s/i)||[])[1]||'',addr=(t.match(/when collecting your order\.?\s+(.{6,140}?)\s+(?:having issues|track my)/i)||[])[1]||'';place=(addr||shop).trim();}
+  const where=((t.match(/directions:?\s+(.{4,120}?)\s+opening times/i)||[])[1]||'').trim();
+  return {...(code?{code}:{}),...(until?{until}:{}),...(place?{place:place.slice(0,140)}:{}),...(where?{where:where.slice(0,120)}:{})};
+}
+// Relay sends the collection QR as a picture link (not an attachment): copy it, only from Relay's own storage.
+const RELAY_QR=/^https:\/\/relaytech-production-shipment-qr-codes\.storage\.googleapis\.com\/[A-Za-z0-9/_.-]+\.png\?[^"'\s<>]+$/;
+async function saveRemoteQr(env,owner,html){
+  const src=(String(html||'').match(/<img[^>]+src="([^"]+\/collection\.png[^"]*)"/i)||[])[1]?.replace(/&amp;/g,'&');
+  if(!src||!RELAY_QR.test(src))return '';
+  const res=await fetch(src,{signal:AbortSignal.timeout(8000)}).catch(()=>null);
+  if(!res?.ok)return '';
+  const bytes=new Uint8Array(await res.arrayBuffer());
+  if(bytes.length>1_000_000||!(bytes[0]===137&&bytes[1]===80))return '';
+  const id=crypto.randomUUID();
+  await env.BUCKET.put('users/'+owner+'/'+id,bytes,{httpMetadata:{contentType:'image/png'}});
+  return '/api/media/'+encodeURIComponent(owner)+'/'+id;
 }
 // Plain text of a full Gmail message, and its attachments.
 export function messageParts(payload){
@@ -257,11 +286,12 @@ async function enrichReceipt(env,owner,access_token,receipt){
   });
 }
 // Turn a full email (text + attachments) into its update. Shared by Gmail sync and forwarded mail.
-export async function enrichFromParts(env,owner,receipt,{text,files},load){
+export async function enrichFromParts(env,owner,receipt,{text,files,html},load){
   if(receipt.platformSale){const event=platformSaleEvent(receipt.platformSale,text,receipt.receivedAt);return {...receipt,needsBody:undefined,...(event?{event}:{})};}
   if(receipt.courier){
     const event=courierEvent(receipt.subject,text,receipt.receivedAt,receipt.courier);
-    if(event?.type==='qr'){const qr=files.find(f=>/^image\//.test(f.type)&&/qr/i.test(f.name))||files.find(f=>/^image\//.test(f.type));event.qrMedia=await saveAttachment(env,owner,qr,load);}
+    if(event?.type==='qr'||event?.type==='collect'){const qr=files.find(f=>/^image\//.test(f.type)&&/qr/i.test(f.name))||(event.type==='qr'?files.find(f=>/^image\//.test(f.type)):null);event.qrMedia=qr?await saveAttachment(env,owner,qr,load):'';}
+    if(event?.type==='collect'&&!event.qrMedia)event.qrMedia=await saveRemoteQr(env,owner,html).catch(()=>'');
     return {...receipt,needsBody:undefined,...(event?{event}:{})};
   }
   if(receipt.event?.type==='label'){
@@ -355,8 +385,10 @@ export async function check(env,user,context,row){
     const result=await env.DB.prepare('UPDATE gmail_connections SET state=?,checked_at=?,receipts=?,lease=0 WHERE owner_id=? AND connection_id=? AND lease=? AND enabled=1 AND receipts=?')
       .bind(state,new Date().toISOString(),JSON.stringify(recent),user.id,row.connection_id,lease,current.receipts).run();
     const added=recent.filter(receipt=>!before.some(existing=>existing.id===receipt.id)).length;
-    const events=recent.filter(receipt=>receipt.event&&!before.some(existing=>existing.id===receipt.id)).map(receipt=>receipt.event);
-    if(result.meta.changes&&current.alerts&&current.checked_at&&added)notifyAccount(context,env,user.id,'gmail',null,undefined,{events});
+    // New updates, plus a courier email that has just been read and turned out to be a parcel waiting for collection.
+    const earlier=new Map(before.map(receipt=>[receipt.id,receipt]));
+    const events=recent.filter(receipt=>receipt.event&&(!earlier.has(receipt.id)||(receipt.event.type==='collect'&&!earlier.get(receipt.id).event))).map(receipt=>receipt.event);
+    if(result.meta.changes&&current.alerts&&current.checked_at&&(added||events.some(e=>e.type==='collect')))notifyAccount(context,env,user.id,'gmail',null,undefined,{events});
     return result.meta.changes?added:false;
   };
   try{

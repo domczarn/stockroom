@@ -117,7 +117,7 @@ export async function outlookFetch(env, user, row, now = Date.now()) {
       const att = await graph('/messages/' + encodeURIComponent(m.id) + '/attachments', token).catch(() => ({value: []}));
       files = (att.value || []).filter(a => a.contentBytes).map(a => ({name: a.name || 'attachment', type: a.contentType, size: a.size || 0, bytes: Uint8Array.from(atob(a.contentBytes), c => c.charCodeAt(0))}));
     }
-    receipt = {...(await enrichFromParts(env, user.id, {...receipt, needsBody: true}, {text, files}, async f => f.bytes)), read: 2};
+    receipt = {...(await enrichFromParts(env, user.id, {...receipt, needsBody: true}, {text, files, html: full.body?.contentType === 'html' ? full.body.content : ''}, async f => f.bytes)), read: 2};
     results.push(receipt);
   }
   return results;

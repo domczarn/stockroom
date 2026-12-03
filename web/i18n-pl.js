@@ -212,3 +212,19 @@ I18N.pl = {
   '🇨🇿 Czechia': '🇨🇿 Czechy', '🇸🇰 Slovakia': '🇸🇰 Słowacja', '🇱🇹 Lithuania': '🇱🇹 Litwa', '🇱🇻 Latvia': '🇱🇻 Łotwa', '🇪🇪 Estonia': '🇪🇪 Estonia', '🇭🇺 Hungary': '🇭🇺 Węgry',
   '🇷🇴 Romania': '🇷🇴 Rumunia', '🇭🇷 Croatia': '🇭🇷 Chorwacja', '🇸🇮 Slovenia': '🇸🇮 Słowenia', '🇬🇷 Greece': '🇬🇷 Grecja', '🇫🇮 Finland': '🇫🇮 Finlandia', '🇸🇪 Sweden': '🇸🇪 Szwecja', '🇩🇰 Denmark': '🇩🇰 Dania',
 };
+
+Object.assign(I18N.pl, {
+  'Ready to collect': 'Gotowa do odbioru',
+  '{n} parcels to collect': 'Paczki do odbioru: {n}',
+  'Show QR': 'Pokaż QR',
+  'Collected': 'Odebrana',
+  'Which piece was it?': 'Która to rzecz?',
+  'It moves from Arriving to your stock, dated today.': 'Przejdzie z „W drodze” do stanu z dzisiejszą datą.',
+  'Not in Stockroom yet': 'Jeszcze nie ma jej w Stockroom',
+  'Collect today': 'Odbierz dziś',
+  'Collect by tomorrow': 'Odbierz do jutra',
+  'Collect by {wd} {n} {mo}': 'Odbierz do {wd} {n} {mo:gen}',
+  'Directions': 'Dojazd',
+  'Your code': 'Twój kod',
+  'Collected.': 'Odebrana.',
+});

@@ -173,3 +173,19 @@ Object.assign(I18N.fr, {
   'Block account': 'Bloquer le compte', 'Your other income this tax year (€)': 'Tes autres revenus cette année (€)', 'Job pay or pension before tax. Sets your income tax band.': 'Salaire ou pension avant impôts. Fixe ta tranche d’imposition.',
   'Paper size': 'Format du papier',
 });
+
+Object.assign(I18N.fr, {
+  'Ready to collect': 'Prêt à retirer',
+  '{n} parcels to collect': '{n} colis à retirer',
+  'Show QR': 'Afficher le QR',
+  'Collected': 'Retiré',
+  'Which piece was it?': 'C’était quel article ?',
+  'It moves from Arriving to your stock, dated today.': 'Il passe de En livraison à ton stock, daté d’aujourd’hui.',
+  'Not in Stockroom yet': 'Pas encore dans Stockroom',
+  'Collect today': 'À retirer aujourd’hui',
+  'Collect by tomorrow': 'À retirer avant demain',
+  'Collect by {wd} {n} {mo}': 'À retirer avant le {wd} {n} {mo}',
+  'Directions': 'Itinéraire',
+  'Your code': 'Ton code',
+  'Collected.': 'Retiré.',
+});
