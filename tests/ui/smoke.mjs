@@ -823,6 +823,35 @@ for (const viewport of [{width: 390, height: 844}, {width: 1440, height: 900}]) 
     await page.evaluate(async () => { localStorage.removeItem('stockroom-collected'); await persist(window.__colBefore); navigate('Dashboard'); render(); });
     await page.waitForFunction(() => !cloudSaving);
   });
+  await check('community wins: post, pip, comment, delete', viewport, async page => {
+    await page.evaluate(async () => {
+      if (!profile?.username) { const r = await api('/api/profile', {method: 'PUT', body: JSON.stringify({username: 'ui_tester', shareRevenue: false})}); profile = r.profile || {...profile, username: 'ui_tester'}; }
+      navigate('Profile'); render();
+    });
+    await page.waitForSelector('.wins-panel [data-win-new]');
+    await page.waitForFunction(() => winsLoaded);
+    await page.click('.wins-panel [data-win-new]');
+    await page.waitForSelector('.win-sheet.open [data-win-kind="text"]');
+    await page.click('.win-sheet [data-win-kind="text"]');
+    await page.fill('.win-sheet textarea', 'First hundred-pound week');
+    await page.click('.win-sheet [type="submit"]');
+    await page.waitForFunction(() => wins.some(w => w.body === 'First hundred-pound week'));
+    const id = await page.evaluate(() => wins.find(w => w.body === 'First hundred-pound week').id);
+    const card = '[data-win="' + id + '"]';
+    await page.waitForSelector(card);
+    await page.click(card + ' [data-win-pip]');
+    await page.waitForFunction(i => wins.find(w => w.id === i).pipped === true && wins.find(w => w.id === i).pips === 1, id);
+    await page.click(card + ' [data-win-comments]');
+    await page.waitForSelector(card + ' .win-reply input');
+    await page.fill(card + ' .win-reply input', 'Well done');
+    await page.press(card + ' .win-reply input', 'Enter');
+    await page.waitForFunction(i => wins.find(w => w.id === i).comments === 1, id);
+    assert.match(await page.textContent(card + ' .win-thread'), /Well done/);
+    await page.click(card + ' [data-win-menu]');
+    await page.click(card + ' [data-win-menu]');
+    await page.waitForFunction(i => !wins.some(w => w.id === i), id);
+    await page.evaluate(() => { navigate('Dashboard'); render(); });
+  });
   await check('help: ? opens the page topic, search filters, Vestiaire row', viewport, async page => {
     await page.evaluate(() => { navigate('Reports'); render(); });
     await page.click('#helpButton');

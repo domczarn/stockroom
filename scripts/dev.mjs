@@ -10,6 +10,8 @@ env.ANTHROPIC_API_KEY='dev-preview';env.ANTHROPIC_FETCH=async(url,init)=>{const 
   :/QUESTION:/.test(p)?{answer:'October was your best month: **£64.50** in sales from 4 items. Ralph Lauren made the most profit at **£21.40**.',suggestions:['Which brands sell fastest?','What should I reprice?']}
   :/sourcing/.test(p)?{name:'Ralph Lauren quarter zip',brand:'Ralph Lauren',category:'Quarter Zip',condition:'Very good',low:16,high:24,confidence:'medium',reason:'Ralph Lauren knits sell well and yours have averaged £21.'}:{};
  return new Response(JSON.stringify({content:[{type:'text',text:JSON.stringify(reply)}]}),{status:200});};
+// Preview stand-in for the edge rate limiter, roomier than production's 60 a minute so the UI suite's fast clicking doesn't trip it.
+const hits=new Map();env.SAVE_LIMITER={async limit({key}){const w=Math.floor(Date.now()/60000),h=hits.get(key);const n=h&&h.w===w?h.n+1:1;hits.set(key,{w,n});return {success:n<=600};}};
 // Preview stand-in for Cloudflare Images: hands the photo back unchanged.
 env.IMAGES={input:stream=>({transform(){return this;},async output(){return {response:()=>new Response(stream)};}})};
 // Optional demo members for previewing the admin console (SEED_MEMBERS=1).

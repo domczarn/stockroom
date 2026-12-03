@@ -4149,3 +4149,50 @@ html body .help-search input{width:100%;box-sizing:border-box;background:rgba(25
 .help-body{padding:0 0 14px;font-size:14px;line-height:1.6;color:var(--ink-2,#cfcbd9)}
 .help-body p{margin:0 0 8px}.help-body ul{margin:0 0 8px;padding-left:20px}.help-body li{margin:4px 0}
 .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+/* Community wins */
+.wins-panel{grid-column:1/-1;margin-bottom:16px}
+.wins-top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:12px}
+.wins-top h2{margin:0}
+#winsFeed{display:grid;gap:12px}
+.win-card{border:1px solid var(--line);border-radius:18px;padding:14px 16px;background:var(--bg-1);display:grid;gap:8px}
+.win-head{display:flex;align-items:center;gap:10px}
+.win-head .pip-avatar{width:38px;height:38px}
+.win-who{flex:1;display:flex;flex-direction:column;min-width:0}
+.win-who small{color:var(--muted,#9c98aa);font-size:12px}
+html body .win-more{all:unset;cursor:pointer;min-width:44px;min-height:44px;display:grid;place-items:center;border-radius:12px;color:var(--muted,#9c98aa);font-size:18px}
+html body .win-more.armed{font-size:13px;font-weight:700;color:#ffb35c;padding:0 8px}
+html body .win-more:focus-visible,html body .win-pip:focus-visible,html body .win-cbtn:focus-visible{outline:2px solid #b9a6ff;outline-offset:2px}
+.win-headline{margin:0;font-size:19px;line-height:1.3;letter-spacing:-.01em}
+.win-badge{justify-self:start;display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:600;color:#7fd6a1;background:rgba(127,214,161,.1);border-radius:20px;padding:4px 10px}
+.win-body{margin:0;font-size:15px;line-height:1.5}
+.win-hidden{margin:0;font-size:12px;color:#ffb35c}
+.win-actions{display:flex;gap:6px;margin-top:2px}
+html body .win-pip,html body .win-cbtn{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:7px;min-height:44px;padding:0 12px;border-radius:14px;font-size:14px;font-weight:600;color:var(--muted,#9c98aa)}
+html body .win-pip[aria-pressed="true"]{color:#b9a6ff;background:rgba(185,166,255,.12)}
+.win-orb{width:24px;height:24px;filter:grayscale(1) opacity(.6);transition:transform .25s ease,filter .2s}
+.win-orb.on{filter:none}
+.win-pip[aria-pressed="true"] .win-orb{animation:winPop .35s ease}
+@keyframes winPop{0%{transform:scale(.7)}60%{transform:scale(1.25)}100%{transform:scale(1)}}
+@media (prefers-reduced-motion:reduce){.win-pip[aria-pressed="true"] .win-orb{animation:none}}
+.win-thread{border-top:1px solid var(--line);padding-top:10px;display:grid;gap:10px}
+.win-comment{display:flex;gap:9px;align-items:flex-start}
+.win-comment .pip-avatar{width:28px;height:28px;flex:none}
+.win-comment p{margin:2px 0 0;font-size:14px;line-height:1.45}
+.win-comment small{color:var(--muted,#9c98aa);font-size:12px}
+.win-c-acts{display:flex;gap:10px}
+.win-c-acts .link{font-size:12px;min-height:32px}
+.win-reply{display:flex;gap:8px}
+html body .win-reply input{flex:1;min-width:0;background:rgba(255,255,255,.05);color:var(--ink,#f4f2f8);border:1px solid var(--line);border-radius:12px;padding:11px 12px;font-size:16px}
+.win-empty{display:flex;gap:12px;align-items:center;padding:16px;border:1px dashed var(--line);border-radius:16px}
+.win-empty .win-orb{width:36px;height:36px}
+.win-empty p{margin:0}
+.win-load{justify-self:center}
+.win-preview{margin:0;font-size:18px;font-weight:700}
+.win-show-label{font-size:13px;color:var(--muted,#9c98aa);align-self:center;margin-right:4px}
+html body .seller-field textarea{background:rgba(255,255,255,.05);color:var(--ink,#f4f2f8);border:1px solid var(--line);border-radius:12px;padding:11px 12px;font-size:16px;font-family:inherit;resize:vertical}
+html body .s2-chips button[aria-checked=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+#winsFeed{grid-template-columns:minmax(0,1fr)}
+.win-card{min-width:0}
+.win-orb{display:inline-grid;place-items:center;width:26px;height:26px}
+.win-orb svg,.win-orb img{width:26px;height:26px}
+@media (min-width:900px){#winsFeed{max-width:680px}}

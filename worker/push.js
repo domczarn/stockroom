@@ -11,10 +11,12 @@ const options = {
   testmessage:{body:'Stockroom test. Tap to open your selected conversation.',tab:'Profile'},
   test:{body:'Stockroom notifications are working on this device.',tab:'Dashboard'},
   nudge:{body:'Pip has an update on your stock.',tab:'Dashboard'},
-  post:{body:'You have parcels to post.',tab:'Inbox'}
+  post:{body:'You have parcels to post.',tab:'Inbox'},
+  win:{body:'Someone gave your win some love.',tab:'Profile'},
+  report:{body:'A Community post or comment was reported. Open Community to check it.',tab:'Profile'}
 };
 // Which switch in Settings → Notifications each kind of push answers to. Tests and admin alerts always go.
-const GROUPS={message:'messages',friend:'messages',purchase:'sales',receipt:'sales',gmail:'sales',nudge:'pip',post:'post'};
+const GROUPS={message:'messages',friend:'messages',purchase:'sales',receipt:'sales',gmail:'sales',nudge:'pip',post:'post',win:'messages'};
 export const PUSH_DEFAULTS={post:true,sales:true,messages:true,pip:true,quiet:true,tz:'Europe/London',cur:'£'};
 const CURRENCIES=['£','€','zł','Kč','Ft','lei','kr'];
 // What a new Vinted email says, as a push: "Sold: Nike hoodie" / "£25 to jsmith. Tap to see what to post."

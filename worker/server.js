@@ -6,6 +6,7 @@ import {applyOps,touchedRecords} from './ops.js';
 import {iapWebhookRoute} from './iap.js';
 import {notifyOwner,pushRoute} from './push.js';
 import { socialRoute, ownProfile, findConnection } from './social.js';
+import { winsRoute } from './wins.js';
 import { pipSvg } from './pip.js';
 import {visionRoute,writeListingRoute} from './vision.js';
 import {proofRoute} from './proof.js';
@@ -211,6 +212,9 @@ export default {
         const seed=url.searchParams.get('seed') || '';
         if(!/^[a-f0-9-]{36}$/.test(seed))throw new HttpError(400,'Invalid avatar.');
         return new Response(pipSvg(seed),{headers:{'content-type':'image/svg+xml','cache-control':'private, max-age=86400','x-content-type-options':'nosniff','content-security-policy':"default-src 'none'"}});
+      }
+      if(url.pathname === '/api/wins' || url.pathname.startsWith('/api/wins/')){
+        return json(await winsRoute(request,url,env,user,context));
       }
       if(url.pathname === '/api/profile' || url.pathname === '/api/profile/activity' || url.pathname === '/api/leaderboard' || url.pathname === '/api/friends' || url.pathname.startsWith('/api/friends/')){
         const result=await socialRoute(request,url,env,user,context);
