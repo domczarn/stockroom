@@ -4134,3 +4134,18 @@ html body .seller-field input,html body .seller-field select{background:rgba(255
 .gmail-trust p{font-size:14px;line-height:1.5}
 .gmail-senders{display:flex;flex-wrap:wrap;gap:6px;list-style:none;padding:0;margin:4px 0 10px}
 .gmail-senders li{font-size:12px;padding:4px 9px;border-radius:20px;border:1px solid var(--line)}
+.xl-vestiaire{background:#1f1f1f;border:1px solid rgba(255,255,255,.25)}
+.xl-hint{margin:0;font-size:13px;line-height:1.5;color:var(--muted,#9c98aa)}
+/* Help & guide */
+.help-search{display:block;margin:0 0 12px}
+html body .help-search input{width:100%;box-sizing:border-box;background:rgba(255,255,255,.05);color:var(--ink,#f4f2f8);border:1px solid var(--line);border-radius:14px;padding:13px 14px;font-size:16px}
+.help-list{display:grid;gap:8px}
+.help-topic{border:1px solid var(--line);border-radius:16px;background:var(--bg-1);padding:0 16px}
+.help-topic summary{cursor:pointer;list-style:none;font-weight:600;font-size:15px;padding:15px 24px 15px 0;position:relative;color:var(--ink,#f4f2f8)}
+.help-topic summary::-webkit-details-marker{display:none}
+.help-topic summary::after{content:'+';position:absolute;right:0;top:12px;font-size:20px;color:var(--muted,#9c98aa)}
+.help-topic[open] summary::after{content:'−'}
+.help-topic summary:focus-visible{outline:2px solid #b9a6ff;outline-offset:2px;border-radius:8px}
+.help-body{padding:0 0 14px;font-size:14px;line-height:1.6;color:var(--ink-2,#cfcbd9)}
+.help-body p{margin:0 0 8px}.help-body ul{margin:0 0 8px;padding-left:20px}.help-body li{margin:4px 0}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}

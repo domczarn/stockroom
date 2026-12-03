@@ -20,6 +20,16 @@ test('validateWorkspace accepts cross-listing fields and rejects bad links', () 
   assert.throws(() => validateWorkspace(longTitle, 'owner'), /Invalid listing details/);
 });
 
+test('validateWorkspace accepts Vestiaire Collective links and accounts', () => {
+  const ok = base(); Object.assign(ok.items[0], {onVestiaire: true, vestiaireUrl: 'https://uk.vestiairecollective.com/women-bags/handbags/chanel/black-leather-chanel-handbag-12345678.shtml'});
+  ok.sellers = [{id: 'vc', platform: 'Vestiaire', name: 'dom_vc'}];
+  assert.ok(validateWorkspace(ok, 'owner'));
+  const bad = base(); bad.items[0].vestiaireUrl = 'https://vestiairecollective.com.evil.example/x-12345678.shtml';
+  assert.throws(() => validateWorkspace(bad, 'owner'), /Vestiaire Collective item link/);
+  const flag = base(); flag.items[0].onVestiaire = 1;
+  assert.throws(() => validateWorkspace(flag, 'owner'), /Invalid listing details/);
+});
+
 test('validateWorkspace checks selling accounts', () => {
   const ok = base(); ok.sellers = [{id: 'main', platform: 'Vinted', name: 'dom_vintage', email: 'a@b.co'}, {id: 'two', platform: 'Depop', name: 'dom2'}];
   assert.ok(validateWorkspace(ok, 'owner'));

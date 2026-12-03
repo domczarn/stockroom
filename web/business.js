@@ -6,7 +6,7 @@ const PAID_BY = {
   ltd: [['company', 'Company account'], ['director-card', 'Director personal card'], ['director-cash', 'Director cash']],
   sole: [['business', 'Business account'], ['personal', 'Personal']],
 };
-const PURCHASE_SOURCES = ['Vinted', 'Charity shop', 'Car boot', 'Kilo sale', 'eBay', 'Depop', 'Wholesale', 'Market', 'Other'];
+const PURCHASE_SOURCES = ['Vinted', 'Charity shop', 'Car boot', 'Kilo sale', 'eBay', 'Depop', 'Vestiaire', 'Wholesale', 'Market', 'Other'];
 
 function business() {
   const b = (typeof db !== 'undefined' && db?.business) || {};

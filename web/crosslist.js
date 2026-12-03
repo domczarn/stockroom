@@ -4,7 +4,11 @@
 // from the others so nobody buys a piece you no longer have. Stockroom never posts or delists on Vinted or
 // Depop itself: their terms don't allow tools to.
 
-const XL_PLATS = ['Vinted', 'Depop', 'eBay'];
+const XL_PLATS = ['Vinted', 'Depop', 'eBay', 'Vestiaire'];
+const XL_FIELD = {Vinted: 'listingUrl', Depop: 'depopUrl', eBay: 'ebayUrl', Vestiaire: 'vestiaireUrl'};
+const XL_ON = {Depop: 'onDepop', eBay: 'onEbay', Vestiaire: 'onVestiaire'};
+const XL_NAME = {Vestiaire: 'Vestiaire Collective'};
+const xlName = p => XL_NAME[p] || p;
 
 // Where a piece is up for sale right now (or was, before it sold).
 function xlOn(item) {
@@ -13,9 +17,10 @@ function xlOn(item) {
     Vinted: Boolean(item.listingUrl) || live === 'listed' || (item.status !== 'In Stock' && Boolean(item.listedAt)),
     Depop: Boolean(item.onDepop || item.depopUrl),
     eBay: Boolean(item.onEbay || item.ebayUrl),
+    Vestiaire: Boolean(item.onVestiaire || item.vestiaireUrl),
   };
 }
-const xlLink = (item, p) => p === 'Vinted' ? item.listingUrl : p === 'Depop' ? item.depopUrl : item.ebayUrl;
+const xlLink = (item, p) => item[XL_FIELD[p]];
 const xlSoldOn = item => { const t = typeof lastTrade === 'function' ? lastTrade(db, item.id) : null; return t?.platform || (item.status === 'Sold' ? item.platform || 'Vinted' : ''); };
 const xlDelisted = item => new Set(String(item.delisted || '').split(',').filter(Boolean));
 
@@ -41,17 +46,18 @@ function xlCard(item) {
       : live ? '<span class="xl-state on">Listed</span>' : '<span class="xl-state">Not listed</span>';
     const acts = sold ? (remove.includes(p) ? (link ? '<a class="xl-act" href="' + esc(link) + '" target="_blank" rel="noopener">Open</a>' : '') + (ro ? '' : '<button type="button" class="xl-act primary" data-xl-done="' + esc(p + ':' + item.id) + '">Done</button>') : '')
       : (link ? '<a class="xl-act" href="' + esc(link) + '" target="_blank" rel="noopener">Open</a>' : '') + (ro ? '' : '<button type="button" class="xl-act' + (live ? '' : ' primary') + '" data-xl-kit="' + esc(p + ':' + item.id) + '">' + (live ? 'Edit' : 'List it') + '</button>');
-    return '<div class="xl-row"><span class="xl-logo xl-' + p.toLowerCase() + '" aria-hidden="true">' + p[0] + '</span><span class="xl-name"><b>' + p + '</b>' + state + '</span><span class="xl-acts">' + acts + '</span></div>';
+    return '<div class="xl-row"><span class="xl-logo xl-' + p.toLowerCase() + '" aria-hidden="true">' + p[0] + '</span><span class="xl-name"><b>' + xlName(p) + '</b>' + state + '</span><span class="xl-acts">' + acts + '</span></div>';
   }).join('');
   const who = typeof sellerChip === 'function' ? sellerChip(item) : '';
   return '<section class="s2-card xl-card"><div class="s2-card-head"><h3 class="s2-eyebrow">Where it’s listed</h3>' + who + '</div>' + rows +
-    (sold && remove.length ? '<p class="xl-note">Sold on ' + esc(xlSoldOn(item)) + '. Take it down from ' + esc(remove.join(' and ')) + ' so nobody else buys it.</p>' : '') + '</section>';
+    (sold && remove.length ? '<p class="xl-note">Sold on ' + esc(xlSoldOn(item)) + '. Take it down from ' + esc(remove.map(xlName).join(' and ')) + ' so nobody else buys it.</p>' : '') + '</section>';
 }
 
 // ---------- Copy kit: everything to paste into one platform ----------
 function xlKitText(item, p) {
   const vTitle = item.listingTitle || item.name, vDesc = item.listingDescription || [item.name, item.size && 'Size ' + item.size, item.condition, item.flaws].filter(Boolean).join('\n');
   if (p === 'Vinted') return {title: vTitle, description: vDesc, pip: Boolean(item.listingDescription)};
+  if (p === 'Vestiaire') return {title: item.ebayTitle || vTitle, description: item.ebayDescription || vDesc, pip: Boolean(item.ebayDescription)};
   if (p === 'Depop') return {title: '', description: item.depopDescription || vDesc, pip: Boolean(item.depopDescription)};
   return {title: item.ebayTitle || vTitle.slice(0, 80), description: item.ebayDescription || vDesc, pip: Boolean(item.ebayDescription)};
 }
@@ -62,17 +68,18 @@ function xlOpenKit(p, id) {
   const kit = xlKitText(item, p), on = xlOn(item)[p], link = xlLink(item, p) || '';
   const copy = (label, text, key) => text ? '<div class="xl-field"><div class="xl-field-head"><b>' + label + '</b><button type="button" class="xl-copy" data-xl-copy="' + key + '">Copy</button></div><p>' + esc(text).replace(/\n/g, '<br>') + '</p></div>' : '';
   const canPip = p !== 'Vinted' && !kit.pip;
+  const vcNote = p === 'Vestiaire' ? '<p class="xl-hint">Vestiaire checks every listing before it goes live, and when it sells you send it to them to authenticate first. Designer and premium pieces only.</p>' : '';
   const el = document.createElement('div');
-  el.className = 'row-sheet xl-sheet'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'List on ' + p);
+  el.className = 'row-sheet xl-sheet'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'List on ' + xlName(p));
   el.dataset.id = id; el.dataset.p = p;
   el.innerHTML = '<div class="row-sheet-back" data-xl-close></div><div class="row-sheet-card xl-sheet-card">' +
-    '<div class="xl-sheet-head"><h3>List on ' + p + '</h3><button type="button" class="xl-x" data-xl-close aria-label="Close">×</button></div>' +
-    (canPip ? '<div class="xl-pip"><span>' + (p === 'Depop' ? 'Depop buyers like short, tagged listings.' : 'eBay search runs on keywords and item specifics.') + '</span><button type="button" class="xl-act primary" data-xl-pip="' + esc(id) + '">' + (account?.plan === 'pro' ? 'Pip, write it for ' + p : 'Pip writes it (Pro)') + '</button></div>' : '') +
-    copy('Title', kit.title, 'title') + copy('Description', kit.description, 'description') +
+    '<div class="xl-sheet-head"><h3>List on ' + xlName(p) + '</h3><button type="button" class="xl-x" data-xl-close aria-label="Close">×</button></div>' +
+    (canPip ? '<div class="xl-pip"><span>' + (p === 'Depop' ? 'Depop buyers like short, tagged listings.' : p === 'Vestiaire' ? 'Vestiaire buyers want brand, material and condition up front.' : 'eBay search runs on keywords and item specifics.') + '</span><button type="button" class="xl-act primary" data-xl-pip="' + esc(id) + '">' + (account?.plan === 'pro' ? 'Pip, write it for ' + p : 'Pip writes it (Pro)') + '</button></div>' : '') +
+    vcNote + copy('Title', kit.title, 'title') + copy('Description', kit.description, 'description') +
     (Number(item.price) > 0 ? copy('Price', gbp(item.price), 'price') : '') +
-    '<label class="xl-link"><span>' + p + ' link <small>optional</small></span><input type="url" inputmode="url" placeholder="Paste the ' + p + ' listing link" value="' + esc(link) + '" data-xl-url></label>' +
-    '<button type="button" class="action xl-save" data-xl-save>' + (on ? 'Save' : 'Mark as listed on ' + p) + '</button>' +
-    (on && p !== 'Vinted' ? '<button type="button" class="link xl-unlist" data-xl-unlist>Not on ' + p + ' any more</button>' : '') + '</div>';
+    '<label class="xl-link"><span>' + xlName(p) + ' link <small>optional</small></span><input type="url" inputmode="url" placeholder="Paste the ' + xlName(p) + ' listing link" value="' + esc(link) + '" data-xl-url></label>' +
+    '<button type="button" class="action xl-save" data-xl-save>' + (on ? 'Save' : 'Mark as listed on ' + xlName(p)) + '</button>' +
+    (on && p !== 'Vinted' ? '<button type="button" class="link xl-unlist" data-xl-unlist>Not on ' + xlName(p) + ' any more</button>' : '') + '</div>';
   el._kit = kit;
   document.body.append(el);
   requestAnimationFrame(() => el.classList.add('open'));
@@ -101,7 +108,7 @@ document.addEventListener('click', async event => {
   if (done) {
     const [p, id] = done.dataset.xlDone.split(':');
     await xlUpdate(id, i => ({...i, delisted: [...new Set([...xlDelisted(i), p])].join(',')}));
-    toast('Taken down from ' + p + '.');
+    toast('Taken down from ' + xlName(p) + '.');
     if (typeof renderNotifications === 'function') renderNotifications();
     return;
   }
@@ -130,16 +137,16 @@ document.addEventListener('click', async event => {
   }
   if (t.closest('[data-xl-save]')) {
     const url = sheet.querySelector('[data-xl-url]').value.trim();
-    const field = p === 'Vinted' ? 'listingUrl' : p === 'Depop' ? 'depopUrl' : 'ebayUrl';
+    const field = XL_FIELD[p];
     try {
-      await xlUpdate(id, i => ({...i, [field]: url, ...(p === 'Depop' ? {onDepop: true} : p === 'eBay' ? {onEbay: true} : {stage: i.stage === 'Awaiting delivery' ? i.stage : 'Listed', listedAt: i.listedAt || todayUK()})}));
-      xlCloseKit(); toast('Listed on ' + p + '.');
+      await xlUpdate(id, i => ({...i, [field]: url, ...(XL_ON[p] ? {[XL_ON[p]]: true} : {stage: i.stage === 'Awaiting delivery' ? i.stage : 'Listed', listedAt: i.listedAt || todayUK()})}));
+      xlCloseKit(); toast('Listed on ' + xlName(p) + '.');
     } catch (error) { toast(error.message || 'Check the link and try again.'); }
     return;
   }
   if (t.closest('[data-xl-unlist]')) {
-    await xlUpdate(id, i => ({...i, ...(p === 'Depop' ? {onDepop: false, depopUrl: ''} : {onEbay: false, ebayUrl: ''})}));
-    xlCloseKit(); toast('Removed from ' + p + '.');
+    await xlUpdate(id, i => ({...i, [XL_ON[p]]: false, [XL_FIELD[p]]: ''}));
+    xlCloseKit(); toast('Removed from ' + xlName(p) + '.');
   }
 });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && document.querySelector('.xl-sheet')) xlCloseKit(); });
@@ -150,8 +157,8 @@ function xlInboxEntries() {
   return db.items.filter(i => xlToRemove(i).length).map(item => {
     const left = xlToRemove(item), link = xlLink(item, left[0]);
     return {id: 'delist:' + item.id, group: 'now', tone: 'urgent', icon: 'down', rank: 0.5,
-      title: 'Take ' + item.name + ' off ' + left.join(' and '), text: 'Sold on ' + xlSoldOn(item) + '. Remove it so nobody else buys it.',
+      title: 'Take ' + item.name + ' off ' + left.map(xlName).join(' and '), text: 'Sold on ' + xlSoldOn(item) + '. Remove it so nobody else buys it.',
       keys: ['delist:' + item.id + ':' + left.join(',')], open: {item: item.id},
-      actions: [...(link ? [{label: 'Open ' + left[0], href: link}] : []), {label: 'Done', ib: 'delist', id: item.id, primary: true}]};
+      actions: [...(link ? [{label: 'Open ' + xlName(left[0]), href: link}] : []), {label: 'Done', ib: 'delist', id: item.id, primary: true}]};
   });
 }

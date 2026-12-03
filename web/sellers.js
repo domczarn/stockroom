@@ -52,17 +52,17 @@ function sellersPanel() {
     (ro ? '' : '<span class="st-right"><button type="button" class="ap-undo" data-seller-remove="' + esc(s.id) + '">Remove</button></span>') + '</div>').join('');
   const counts = {};
   for (const i of db.items) if (!i.deletedAt && i.seller) counts[i.seller] = (counts[i.seller] || 0) + 1;
-  return '<div class="st-group"><h3 class="st-title">Your accounts</h3><div class="st-card">' + (rows || '<div class="st-row"><span class="st-text"><b>No accounts yet</b><small>Add each Vinted, Depop or eBay account you sell from. One business, one set of books.</small></span></div>') + '</div>' +
+  return '<div class="st-group"><h3 class="st-title">Your accounts</h3><div class="st-card">' + (rows || '<div class="st-row"><span class="st-text"><b>No accounts yet</b><small>Add each Vinted, Depop, eBay or Vestiaire Collective account you sell from. One business, one set of books.</small></span></div>') + '</div>' +
     (list.length ? '<p class="st-foot">' + list.map(s => esc(s.name) + ': ' + (counts[s.id] || 0) + ' pieces').join(' · ') + '</p>' : '') + '</div>' +
     (ro || list.length >= 12 ? '' : '<div class="st-group"><h3 class="st-title">Add an account</h3><div class="st-card seller-form">' +
-      '<label class="seller-field"><span>Platform</span><select data-seller-new="platform"><option>Vinted</option><option>Depop</option><option>eBay</option></select></label>' +
+      '<label class="seller-field"><span>Platform</span><select data-seller-new="platform"><option>Vinted</option><option>Depop</option><option>eBay</option><option value="Vestiaire">Vestiaire Collective</option></select></label>' +
       '<label class="seller-field"><span>Username or nickname</span><input data-seller-new="name" maxlength="40" placeholder="e.g. dom_vintage"></label>' +
       '<label class="seller-field"><span>Email it uses <small>optional</small></span><input type="email" data-seller-new="email" maxlength="254" placeholder="The address Vinted emails for this account"></label>' +
       '<button type="button" class="action" data-seller-add>Add account</button></div>' +
       '<p class="st-foot">Second Vinted account on another email? Forward its Vinted emails to the inbox Stockroom reads (a Gmail filter does it). Stockroom sees which address each email went to and files the sale under the right account.</p></div>');
 }
 if (typeof settingsSections !== 'undefined' && typeof organisedSettings === 'function') {
-  settingsSections.splice(2, 0, ['accounts', 'Selling accounts', 'Vinted, Depop and eBay accounts']);
+  settingsSections.splice(2, 0, ['accounts', 'Selling accounts', 'Vinted, Depop, eBay and Vestiaire']);
   if (typeof ST_PATHS !== 'undefined') ST_PATHS.accounts = 'M4 7h16v12H4zM8 7V5h8v2M4 12h16';
   const sellersBase = organisedSettings;
   organisedSettings = function () {

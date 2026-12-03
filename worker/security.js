@@ -63,7 +63,7 @@ function validateTrades(data, itemIds) {
       (trade.paidAt&&!paid(trade.paidAmount))||(trade.orderId&&(!tx(trade.orderId)||orders.has(trade.orderId)))||
       (trade.batchId&&!uuid(trade.batchId))||(trade.soldTime!=null&&trade.soldTime!==''&&(typeof trade.soldTime!=='string'||!/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(\.\d{1,3})?Z$/.test(trade.soldTime)))||(trade.extraCost!=null&&(!paid(trade.extraCost)||trade.extraCost<0))||!Array.isArray(trade.refunds)||trade.refunds.length>60)
       throw new HttpError(400,'Invalid order details.');
-    if(trade.platform!==undefined&&!['Vinted','eBay','Depop'].includes(trade.platform))throw new HttpError(400,'Invalid order details.');
+    if(trade.platform!==undefined&&!['Vinted','eBay','Depop','Vestiaire'].includes(trade.platform))throw new HttpError(400,'Invalid order details.');
     if(![trade.packaging,trade.platformFee].every(v=>v==null||(paid(v)&&v>=0)))throw new HttpError(400,'Invalid sale costs.');
     ids.add(trade.id);
     if(trade.orderId)orders.add(trade.orderId);
@@ -126,7 +126,8 @@ export function validateWorkspace(data,owner) {
     // Cross-listing: links on Depop and eBay, which platforms it's on, and the account it belongs to.
     if(item.depopUrl&&!/^https:\/\/(www\.)?depop\.com\/products\/[A-Za-z0-9_-]{3,120}\/?(\?[^\s]*)?$/.test(item.depopUrl))throw new HttpError(400,'Use a Depop product link, like depop.com/products/…');
     if(item.ebayUrl&&!/^https:\/\/(www\.)?ebay\.(co\.uk|com|ie|de|fr|it|es|at|be|nl|pl)\/itm\/(?:[^\s/]+\/)?\d{6,20}(?:[/?][^\s]*)?$/.test(item.ebayUrl))throw new HttpError(400,'Use an eBay item link, like ebay.co.uk/itm/123…');
-    if(![item.onDepop,item.onEbay].every(v=>v===undefined||typeof v==='boolean'))throw new HttpError(400,'Invalid listing details.');
+    if(item.vestiaireUrl&&!/^https:\/\/([a-z]{2}\.)?(www\.)?vestiairecollective\.com\/[^\s?#]{3,300}-\d{5,12}\.shtml(\?[^\s]*)?$/.test(item.vestiaireUrl))throw new HttpError(400,'Use a Vestiaire Collective item link, ending in .shtml');
+    if(![item.onDepop,item.onEbay,item.onVestiaire].every(v=>v===undefined||typeof v==='boolean'))throw new HttpError(400,'Invalid listing details.');
     if(!string(item.seller,40)||!string(item.delisted,60)||!string(item.ebayTitle,80)||!string(item.depopDescription,20000)||!string(item.ebayDescription,20000))throw new HttpError(400,'Invalid listing details.');
     if(!string(item.purchaseSource,60))throw new HttpError(400,'Invalid purchase source.');
     if(item.receiptPhoto!==undefined&&item.receiptPhoto!==''&&!receiptOk(item.receiptPhoto,owner))throw new HttpError(400,'Invalid receipt photo.');
@@ -171,7 +172,7 @@ export function validateWorkspace(data,owner) {
     if(!Array.isArray(data.sellers)||data.sellers.length>12)throw new HttpError(400,'Use up to 12 selling accounts.');
     const seen=new Set();
     for(const a of data.sellers){
-      if(!a||typeof a!=='object'||typeof a.id!=='string'||!/^[a-z0-9-]{1,40}$/.test(a.id)||seen.has(a.id)||!['Vinted','Depop','eBay'].includes(a.platform)||typeof a.name!=='string'||!a.name.trim()||a.name.length>40||
+      if(!a||typeof a!=='object'||typeof a.id!=='string'||!/^[a-z0-9-]{1,40}$/.test(a.id)||seen.has(a.id)||!['Vinted','Depop','eBay','Vestiaire'].includes(a.platform)||typeof a.name!=='string'||!a.name.trim()||a.name.length>40||
         (a.email!==undefined&&a.email!==''&&(typeof a.email!=='string'||a.email.length>254||!/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(a.email)))||Object.keys(a).some(k=>!['id','platform','name','email'].includes(k)))throw new HttpError(400,'Invalid selling account.');
       seen.add(a.id);
     }
