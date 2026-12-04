@@ -1,4 +1,5 @@
 // Search engines and AI assistants: guides at clean URLs, robots.txt, sitemap.xml and llms.txt.
+import {liveStatsHtml} from './datapage.js';
 const SITE = 'https://stockroom.bookednpaid.com';
 const pages = () => { try { return JSON.parse(assets['/seo-pages.json'] || '[]'); } catch { return []; } };
 const PUBLIC = {'x-content-type-options': 'nosniff', 'cache-control': 'public, max-age=600'};
@@ -43,7 +44,7 @@ ${pages().filter(p => p.slug !== 'guides').map(p => '- [' + p.title + '](' + SIT
 `;
 }
 
-export function seoRoute(request, url) {
+export async function seoRoute(request, url, env) {
   if (!['GET', 'HEAD'].includes(request.method)) return null;
   const path = url.pathname.replace(/\/+$/, '') || '/';
   if (path === '/robots.txt') return text(request, robotsTxt(), 'text/plain');
@@ -52,6 +53,9 @@ export function seoRoute(request, url) {
   const slug = path.slice(1);
   if (!/^[a-z0-9-]{2,60}$/.test(slug) || !pages().some(p => p.slug === slug)) return null;
   if (url.pathname !== path) return Response.redirect(url.origin + path, 301);   // one URL per page
-  return new Response(request.method === 'HEAD' ? null : assets['/seo/' + slug + '.html'], {headers: {...PUBLIC, 'content-type': 'text/html; charset=utf-8',
+  let html = assets['/seo/' + slug + '.html'];
+  // A live page: today's numbers go in where the page marks them, cached an hour.
+  if (html.includes('<!--live-data-->')) html = html.replace('<!--live-data-->', request.method === 'HEAD' ? '' : await liveStatsHtml(env));
+  return new Response(request.method === 'HEAD' ? null : html, {headers: {...PUBLIC, ...(html !== assets['/seo/' + slug + '.html'] ? {'cache-control': 'public, max-age=3600'} : {}), 'content-type': 'text/html; charset=utf-8',
     'referrer-policy': 'strict-origin-when-cross-origin', 'content-security-policy': PAGE_CSP}});
 }

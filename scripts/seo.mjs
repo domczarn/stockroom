@@ -25,7 +25,7 @@ export async function seoPages() {
 
 const NAV = [['/reselling-app', 'Features'], ['/vinted-profit-calculator', 'Profit calculator'], ['/vinted-tax-uk', 'Tax guide'], ['/guides', 'All guides']];
 export function footerLinks() {
-  return '<nav class="foot-guides" aria-label="Guides"><a href="/vinted-profit-tracker">Vinted profit tracker</a><a href="/vinted-profit-calculator">Profit calculator</a><a href="/vinted-spreadsheet">Free Vinted spreadsheet</a><a href="/vinted-tax-uk">Vinted tax UK</a><a href="/reselling-app">Reselling app</a><a href="/chrome-extension">Chrome extension</a></nav>';
+  return '<nav class="foot-guides" aria-label="Guides"><a href="/vinted-profit-tracker">Vinted profit tracker</a><a href="/vinted-profit-calculator">Profit calculator</a><a href="/vinted-spreadsheet">Free Vinted spreadsheet</a><a href="/vinted-tax-uk">Vinted tax UK</a><a href="/reselling-app">Reselling app</a><a href="/chrome-extension">Chrome extension</a><a href="/vinted-reselling-data">Real reselling data</a></nav>';
 }
 
 export function renderPage(p, all) {

@@ -2,10 +2,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {environment} from './support.mjs';
 import app from '../dist/server/app.js';
+import {resaleStats, renderStats} from '../worker/datapage.js';
 
 const get = (path, env = environment()) => app.fetch(new Request('https://stockroom.bookednpaid.com' + path), env);
 const ld = html => [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map(m => JSON.parse(m[1]));
-const SLUGS = ['vinted-profit-tracker', 'vinted-spreadsheet', 'vinted-profit-calculator', 'vinted-tax-uk', 'reselling-app', 'chrome-extension', 'guides'];
+const SLUGS = ['vinted-profit-tracker', 'vinted-spreadsheet', 'vinted-profit-calculator', 'vinted-tax-uk', 'reselling-app', 'chrome-extension', 'guides', 'vinted-reselling-data'];
 
 test('guides: indexable pages with one canonical URL, unique titles and valid structured data', async () => {
   const titles = new Set();
@@ -52,4 +53,27 @@ test('landing page: canonical, social image and FAQ structured data', async () =
   assert.ok(faq.mainEntity.length >= 6);
   assert.ok(faq.mainEntity.every(q => q.name && q.acceptedAnswer.text && !/<|&amp;/.test(q.acceptedAnswer.text)));
   assert.match(html, /href="\/vinted-tax-uk"/);
+});
+
+test('live reselling data: medians from real sales, refunds left out, nothing shown under 10 sales', async () => {
+  const items = [], trades = [];
+  for (let n = 0; n < 12; n++) {
+    const id = String(n + 1).padStart(4, '0');
+    items.push({id, name: 'Piece ' + n, brand: n < 4 ? 'Nike' : n < 8 ? 'Polo Ralph Lauren' : 'Levi’s', cost: 5, status: 'Sold', purchasedAt: '2026-09-01', listedAt: '2026-09-02'});
+    trades.push({itemId: id, amount: 20 + n, cost: 5, soldAt: '2026-09-' + String(3 + n).padStart(2, '0'), refunds: n === 11 ? [{amount: 31}] : [], ...(n === 0 ? {extraCost: 3} : {})});
+  }
+  items.push({id: '0099', name: 'Unsold', cost: 4, status: 'In Stock', purchasedAt: '2026-10-01'});
+  const s = resaleStats({items, trades}, new Date('2026-12-04T12:00:00Z'));
+  assert.equal(s.enough, true); assert.equal(s.sales, 11);
+  assert.equal(s.medianDays, 6); assert.equal(s.within30, 1);
+  assert.equal(Math.round(s.sellThrough * 100), 92);
+  assert.equal(s.medianMargin, 0.8); assert.equal(s.medianMultiple, 5);
+  assert.deepEqual(s.brands.map(b => b.name), ['Levi’s', 'Polo Ralph Lauren', 'Nike']);
+  const html = renderStats(s);
+  assert.match(html, /From <b>11 sales<\/b>/); assert.doesNotMatch(html, /£/);
+  const few = resaleStats({items, trades: trades.slice(0, 5)});
+  assert.equal(few.enough, false); assert.match(renderStats(few), /Not enough sales yet/);
+  const page = await (await get('/vinted-reselling-data')).text();
+  assert.match(page, /Not enough sales yet|The numbers right now/);
+  assert.doesNotMatch(page, /<!--live-data-->/);
 });

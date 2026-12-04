@@ -142,7 +142,7 @@ export default {
       // Landing page: the founder's live counts (no money, no names).
       if(url.pathname==='/api/proof'&&request.method==='GET')return await proofRoute(env);
       // Guides, free tools, robots.txt, sitemap.xml and llms.txt: public, indexable, same for everyone.
-      {const seo=seoRoute(request,url);if(seo)return seo;}
+      {const seo=await seoRoute(request,url,env);if(seo)return seo;}
       // Mutations must be same-origin; identity comes from the Stockroom session cookie.
       if (!['GET','HEAD'].includes(request.method)) {
         if (request.headers.get('origin') && request.headers.get('origin') !== url.origin) throw new HttpError(403,'Invalid origin');
