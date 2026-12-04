@@ -22,6 +22,9 @@ const HELP_TOPICS = [
   {id: 'add', keys: 'new item upload photo', title: 'Adding stock', tabs: ['Stock'], body: [
     ['Stock → Add stock: brand, size, what you paid, a photo.', 'Snap to stock (Pro): take photos and Pip fills in the brand, type, colour and size.', 'Bought on Vinted? With email connected, purchases are added for you as “Arriving”.'],
     'Not sure what to pay at a charity shop? Use Buy or pass: snap the piece and Pip tells you what it sells for.']},
+  {id: 'haul', keys: 'haul car boot charity bulk many lots batch photos', title: 'Adding a whole haul at once', tabs: ['Stock'], body: [
+    ['Tap + → Lots of pieces? Haul mode.', 'Enter what the lot cost and where it’s from.', 'Take a photo of each piece (or choose them from your camera roll). Add a label photo with “+ label” so sizes come out right.', 'On Pro, Pip fills in each piece while you carry on. Check them, then tap Add.'],
+    'The cost is split evenly across the pieces. Type a price on any piece to set it yourself, and the rest share what’s left.']},
   {id: 'list', title: 'Listing on Vinted', tabs: ['Stock'], body: [
     ['Open the piece → Write with Pip (or write it yourself).', 'Copy the title and description into the Vinted app.', 'Paste the Vinted link back into Stockroom, or tap Mark as listed.'],
     'Stockroom never logs in to Vinted or posts for you. That keeps your account safe: Vinted doesn’t allow tools that do.']},

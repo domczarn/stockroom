@@ -826,6 +826,34 @@ for (const viewport of [{width: 390, height: 844}, {width: 1440, height: 900}]) 
     await page.evaluate(async () => { localStorage.removeItem('stockroom-collected'); await persist(window.__colBefore); navigate('Dashboard'); render(); });
     await page.waitForFunction(() => !cloudSaving);
   });
+  await check('haul mode: snap several pieces, Pip fills them, cost splits, add all', viewport, async page => {
+    await page.waitForFunction(() => !cloudSaving && !pendingLocal);
+    const before = await page.evaluate(() => db.items.length);
+    let n = 0;
+    await page.route('**/api/pip/snap', route => { n++; route.fulfill({status: 200, contentType: 'application/json', body: JSON.stringify({item: {name: 'Haul test piece ' + n, brand: 'Nike', size: 'M', garment: 'Hoodie', color: 'Grey', condition: 'Very good', material: '', flaws: '', listingTitle: 'Nike hoodie', listingDescription: 'Nice'}, resale: {suggest: 22, low: 18, high: 26}, flawsFound: [], labelSeen: true, confidence: 'high'})}); });
+    await page.evaluate(() => { navigate('Stock'); render(); openQuickAdd(); });
+    await page.click('#quickAdd .qa-haul');
+    await page.waitForSelector('.haul-sheet.open [data-haul-files]', {state: 'attached'});
+    await page.fill('.haul-sheet [data-haul-total]', '10');
+    await page.fill('.haul-sheet [data-haul-from]', 'Car boot');
+    const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
+    await page.setInputFiles('.haul-sheet [data-haul-files]', [{name: 'a.png', mimeType: 'image/png', buffer: png}, {name: 'b.png', mimeType: 'image/png', buffer: png}, {name: 'c.png', mimeType: 'image/png', buffer: png}]);
+    await page.waitForFunction(() => haul && haul.pieces.length === 3 && haul.pieces.every(p => p.status === 'done' || p.status === 'manual'));
+    // Set one piece's price by hand; the other two share what's left.
+    await page.fill('.haul-sheet .haul-piece:nth-child(1) [data-haul-f="cost"]', '6');
+    assert.match(await page.textContent('.haul-sheet .haul-sum'), /£10 across 3 pieces/);
+    await page.click('.haul-sheet [data-haul-save]');
+    await page.waitForFunction(n => db.items.length === n + 3 && !document.querySelector('.haul-sheet'), before);
+    await page.waitForFunction(() => !cloudSaving && !pendingLocal);
+    const added = await page.evaluate(n => db.items.slice(n).map(i => [i.cost, i.brand, i.price, i.notes, i.photos.length].join('|')), before);
+    const pip = await page.evaluate(() => haulPro());
+    assert.deepEqual(added.map(a => a.split('|')[0]), ['6', '2', '2']);
+    if (pip) assert.deepEqual(added.map(a => a.split('|').slice(1, 3).join('|')), ['Nike|22', 'Nike|22', 'Nike|22']);
+    assert.ok(added.every(a => a.endsWith('|Bought at Car boot|1')));
+    await page.unroute('**/api/pip/snap');
+    await page.evaluate(async n => { await persist({...db, items: db.items.slice(0, n)}); navigate('Dashboard'); render(); }, before);
+    await page.waitForFunction(() => !cloudSaving && !pendingLocal);
+  });
   await check('simple mode: new accounts see the basics, tools appear as they sell', viewport, async page => {
     const out = await page.evaluate(() => {
       const saved = db, key = 'sr-unlocked:' + account.id, prevSeen = localStorage.getItem(key), prevPro = localStorage.getItem('sr-pro-tools:' + account.id);
