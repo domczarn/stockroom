@@ -603,16 +603,19 @@ for (const viewport of [{width: 390, height: 844}, {width: 1440, height: 900}]) 
       navigate('Dashboard'); render();
       const card = !!document.querySelector('.start-card'), chartHidden = !document.querySelector('.mh-chart-wrap, .revenue-studio') || getComputedStyle(document.querySelector('.mh-chart-wrap, .revenue-studio')).display === 'none';
       const firstStep = document.querySelector('.start-steps li.current b')?.textContent;
+      const hasSkip = !!document.querySelector('.start-steps li.current [data-start-skip-import]');
+      document.querySelector('.start-steps li.current [data-start-skip-import]')?.click();
+      const afterSkip = document.querySelector('.start-steps li.current b')?.textContent;
       navigate('Stock'); render();
       const tabs = [...document.querySelectorAll('.subnav button')].map(b => b.textContent.trim()).join(',');
       const empty = document.querySelector('.stock-empty .action')?.textContent.trim();
       db = {...db, items: [{id: '0001', name: 'Grey Nike Hoodie', brand: 'Nike', cost: 5, price: null, status: 'In Stock', sale: null, refund: null}]};
       navigate('Dashboard'); render();
       const next = document.querySelector('.start-steps li.current b')?.textContent;
-      db = saved; render();
-      return [card, chartHidden, firstStep, tabs, empty, next].join('|');
+      db = saved; try { localStorage.removeItem('stockroom-import-skip'); } catch {} render();
+      return [card, chartHidden, firstStep, hasSkip, afterSkip, tabs, empty, next].join('|');
     });
-    assert.equal(out, 'true|true|Add your first item|Collection,Not selling|＋ Add your first item|Add photos', out);
+    assert.equal(out, 'true|true|Already selling? Bring in your past sales|true|Add your first item|Collection,Not selling|＋ Add your first item|Add photos', out);
   });
   await check('stock number in Vinted titles', viewport, async page => {
     const out = await page.evaluate(() => {
@@ -822,6 +825,27 @@ for (const viewport of [{width: 390, height: 844}, {width: 1440, height: 900}]) 
     await page.waitForFunction(() => !cloudSaving);
     await page.evaluate(async () => { localStorage.removeItem('stockroom-collected'); await persist(window.__colBefore); navigate('Dashboard'); render(); });
     await page.waitForFunction(() => !cloudSaving);
+  });
+  await check('import past sales: CSV, column match, preview, import, undo', viewport, async page => {
+    await page.waitForFunction(() => !cloudSaving && !pendingLocal);
+    const before = await page.evaluate(() => ({items: db.items.length, trades: (db.trades || []).length}));
+    await page.evaluate(() => { settingsSection = 'data'; navigate('Account'); render(); });
+    await page.click('[data-settings-panel="data"] [data-im-open]');
+    await page.waitForSelector('.im-sheet.open [data-im-file]', {state: 'attached'});
+    await page.setInputFiles('.im-sheet [data-im-file]', {name: 'my-sales.csv', mimeType: 'text/csv',
+      buffer: Buffer.from('Item name,Paid,Sold for,Date sold,Platform\nUI import tee,2,15,03/11/2025,Depop\nUI import cap,1.50,"9,50",13/11/2025,\nUI import scarf,3,,,\n')});
+    await page.waitForSelector('.im-sheet .im-summary');
+    assert.match(await page.textContent('.im-sheet .im-summary'), /2\s*sales[\s\S]*1\s*pieces in stock/);
+    assert.equal(await page.$eval('.im-sheet [data-im-map="sale"]', el => el.selectedOptions[0].textContent), 'Sold for');
+    await page.click('.im-sheet [data-im-go="all"]');
+    await page.waitForSelector('.im-sheet [data-im-undo]');
+    await page.waitForFunction(() => !cloudSaving && !pendingLocal);
+    const after = await page.evaluate(() => ({items: db.items.length, trades: db.trades.length, depop: db.trades.find(t => t.name === 'UI import tee')?.platform, cap: db.trades.find(t => t.name === 'UI import cap')?.amount}));
+    assert.deepEqual(after, {items: before.items + 3, trades: before.trades + 2, depop: 'Depop', cap: 9.5});
+    await page.click('.im-sheet [data-im-undo]');
+    await page.waitForFunction(n => db.items.length === n && !cloudSaving && !pendingLocal, before.items);
+    assert.equal(await page.evaluate(() => db.trades.length), before.trades);
+    await page.evaluate(() => { settingsSection = 'account'; navigate('Dashboard'); render(); });
   });
   await check('community wins: post, pip, comment, delete', viewport, async page => {
     await page.evaluate(async () => {

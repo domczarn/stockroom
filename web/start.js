@@ -13,6 +13,7 @@ function startSteps() {
   const gmail = typeof personalGmail !== 'undefined' && personalGmail?.connection;
   const pro = account?.plan === 'pro' || account?.role === 'admin';
   return [
+    {id: 'import', done: (db.trades || []).length > 0 || db.items.some(i => i.importId) || (() => { try { return localStorage.getItem('stockroom-import-skip') === '1'; } catch { return false; } })(), title: 'Already selling? Bring in your past sales', body: 'Got sales in a spreadsheet? Import them and your profit, reports and tax are right from day one. New to selling? Skip this.', cta: 'Import', act: 'data-im-open', skip: true},
     {id: 'item', done: live.length > 0, title: 'Add your first item', body: 'Anything you’re selling, even if it’s already on Vinted. About 10 seconds.', cta: 'Add item', act: 'data-start-add'},
     {id: 'photos', done: live.some(i => (i.photos || []).length), title: 'Add photos', body: 'Pip reads the photos to fill in details and write your listing.', cta: 'Add photos', act: firstNoPhoto ? 'data-start-open="' + esc(firstNoPhoto.id) + '"' : 'data-start-add'},
     {id: 'listing', done: live.some(i => i.listingTitle), title: 'Write your listing with Pip', body: 'A Vinted-ready title, description and hashtags in one tap. Copy it into Vinted.', cta: 'Write it', act: firstNoListing ? 'data-start-listing="' + esc(firstNoListing.id) + '"' : 'data-start-add'},
@@ -38,7 +39,7 @@ function startCardHtml() {
       const current = s === next;
       return '<li class="' + (s.done ? 'done' : current ? 'current' : '') + '"><span class="start-tick" aria-hidden="true">' + (s.done ? '✓' : '') + '</span>' +
         '<div><b>' + s.title + '</b>' + (current ? '<p>' + s.body + '</p>' : '') + '</div>' +
-        (current && s.cta ? '<button type="button" class="start-go" ' + s.act + '>' + s.cta + '</button>' : '') + '</li>';
+        (current && s.cta ? '<button type="button" class="start-go" ' + s.act + '>' + s.cta + '</button>' : '') + (current && s.skip ? '<button type="button" class="link start-skip" data-start-skip-import>Skip</button>' : '') + '</li>';
     }).join('') + '</ol></section>';
 }
 
@@ -53,6 +54,7 @@ document.addEventListener('click', event => {
   const t = event.target;
   if (t.closest('[data-start-hide]')) { try { localStorage.setItem(startKey(), '1'); } catch {} toast('Hidden. You can replay the tour from Profile → App tour.'); render(); return; }
   if (t.closest('[data-start-add]')) { openQuickAdd(); return; }
+  if (t.closest('[data-start-skip-import]')) { try { localStorage.setItem('stockroom-import-skip', '1'); } catch {} render(); return; }
   const open = t.closest('[data-start-open]'); if (open) { openItem(db.items.find(i => i.id === open.dataset.startOpen)); return; }
   const listing = t.closest('[data-start-listing]'); if (listing) { openItem(db.items.find(i => i.id === listing.dataset.startListing), 'listing'); return; }
   if (t.closest('[data-start-gmail]')) {

@@ -115,7 +115,8 @@ export async function checkNewItems(env, user, previousItems, nextItems) {
   const added = (nextItems || []).map(item => item.id).filter(id => !before.has(id));
   if (!added.length || await isPro(env, user)) return added;
   // Past sales added from your own sale emails are history, not new stock: they don't use up the free allowance.
-  const history = new Set((nextItems || []).filter(item => item.source === 'email' && item.status === 'Sold').map(item => item.id));
+  // Same for past sales imported from a spreadsheet: they're history too.
+  const history = new Set((nextItems || []).filter(item => ['email', 'import'].includes(item.source) && item.status === 'Sold').map(item => item.id));
   const counted = added.filter(id => !history.has(id));
   if (!counted.length) return [];
   const used = await itemsThisMonth(env, user.id), cap = await freeLimit(env);

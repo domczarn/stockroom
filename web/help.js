@@ -15,6 +15,9 @@ const HELP_TOPICS = [
     'Every piece sits in one stage, shown as chips at the top of Stock:',
     ['Arriving: bought, not here yet. Tap “It’s arrived” when it lands.', 'To list: here, but not on sale yet. Add photos and list it.', 'Live: on sale.', 'To post: sold, needs sending.', 'Sold: done.', 'Returns: a buyer sent it back or asked for a refund.'],
     'Stage moves on by itself when emails come in. Tap any piece to see everything about it and the next step.']},
+  {id: 'import', keys: 'import csv spreadsheet excel google sheets history past sales backfill', title: 'Bringing in past sales from a spreadsheet', tabs: [], body: [
+    ['Save your spreadsheet as CSV (Excel: File → Save a copy → CSV; Google Sheets: File → Download → CSV).', 'Account → Settings → Data & backups → Import past sales → choose the file.', 'Check the columns Stockroom matched, and the preview.', 'Tap Import. Rows with a sale price become sales, the rest become stock.'],
+    'Past sales don’t use up the Free allowance. Changed your mind? Data & backups → Last import → Undo.']},
   {id: 'add', keys: 'new item upload photo', title: 'Adding stock', tabs: ['Stock'], body: [
     ['Stock → Add stock: brand, size, what you paid, a photo.', 'Snap to stock (Pro): take photos and Pip fills in the brand, type, colour and size.', 'Bought on Vinted? With email connected, purchases are added for you as “Arriving”.'],
     'Not sure what to pay at a charity shop? Use Buy or pass: snap the piece and Pip tells you what it sells for.']},
