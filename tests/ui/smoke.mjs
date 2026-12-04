@@ -879,6 +879,29 @@ for (const viewport of [{width: 390, height: 844}, {width: 1440, height: 900}]) 
     await page.evaluate(async n => { await persist({...db, items: db.items.slice(0, n)}); navigate('Dashboard'); render(); }, before);
     await page.waitForFunction(() => !cloudSaving && !pendingLocal);
   });
+  await check('extension hand-off: a Depop listing saves with its Depop link, an eBay purchase as arriving', viewport, async page => {
+    await page.waitForFunction(() => !cloudSaving && !pendingLocal);
+    const before = await page.evaluate(() => db.items.length);
+    const send = async payload => {
+      await page.evaluate(h => { location.hash = h; }, '#sr-add=' + encodeURIComponent(JSON.stringify(payload)));
+      await page.waitForSelector('#quickAdd[open] #quickAddForm');
+    };
+    await send({v: 1, mode: 'selling', item: {url: 'https://www.depop.com/products/someone-ralph-lauren-black-jumper-c2ca/', platform: 'Depop', name: 'Ralph Lauren Black Sweater', brand: 'Ralph Lauren', size: 'M', condition: 'Excellent', price: 22.5, photos: []}});
+    assert.match(await page.textContent('#qaError'), /From your Depop listing/);
+    await page.fill('#quickAddForm [name=cost]', '5');
+    await page.click('#qaSave');
+    await page.waitForFunction(n => db.items.length === n + 1, before);
+    await page.waitForFunction(() => !cloudSaving && !pendingLocal);
+    await send({v: 1, mode: 'bought', item: {url: 'https://www.ebay.co.uk/itm/237209757940', platform: 'eBay', name: 'Quarter-Zip Jumper', price: 36.05, photos: []}});
+    assert.equal(await page.inputValue('#quickAddForm [name=cost]'), '36.05');
+    await page.click('#qaSave');
+    await page.waitForFunction(n => db.items.length === n + 2, before);
+    await page.waitForFunction(() => !cloudSaving && !pendingLocal);
+    const got = await page.evaluate(n => db.items.slice(n).map(i => [i.platform, i.depopUrl || '', i.onDepop || false, i.listingUrl, i.stage, i.price, i.cost, i.ebayUrl || ''].join('|')), before);
+    assert.deepEqual(got, ['Depop|https://www.depop.com/products/someone-ralph-lauren-black-jumper-c2ca/|true||Listed|22.5|5|', 'Vinted||false||Awaiting delivery||36.05|']);
+    await page.evaluate(async n => { await persist({...db, items: db.items.slice(0, n)}); navigate('Dashboard'); render(); }, before);
+    await page.waitForFunction(() => !cloudSaving && !pendingLocal);
+  });
   await check('extension orders: Vinted purchases preview, add to stock and undo', viewport, async page => {
     await page.waitForFunction(() => !cloudSaving && !pendingLocal);
     const before = await page.evaluate(() => db.items.length);

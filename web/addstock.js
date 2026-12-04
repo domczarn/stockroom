@@ -246,11 +246,11 @@ async function saveQuick() {
     name: f.name.trim(), brand: f.brand.trim(), garment: f.garment.trim(), size: f.size.trim(), color: f.color.trim(),
     condition: quick.condition, notes: f.notes.trim(), cost: Math.round(cost * 100) / 100,
     price: price === null ? null : Math.round(price * 100) / 100,
-    photos: [...quick.photos], status: 'In Stock', platform: 'Vinted',
+    photos: [...quick.photos], status: 'In Stock', platform: quick.extra?.platform || 'Vinted',
     seller: typeof sellerDefault === 'function' ? sellerDefault() : '',
     purchasedAt: f.purchasedAt || today, purchaseDateReviewed: true,
     stage: quick.extra?.listed ? 'Listed' : quick.arrived ? '' : 'Awaiting delivery', receivedAt: quick.arrived ? today : '',
-    listedAt: quick.extra?.listed ? today : '', material: quick.extra?.material || '', measurements: '', flaws: quick.extra?.flaws || '', listingTitle: quick.extra?.listingTitle || '', listingDescription: quick.extra?.listingDescription || '', listingUrl: quick.extra?.listingUrl || '', listingNotes: '', location: '',
+    listedAt: quick.extra?.listed ? today : '', material: quick.extra?.material || '', measurements: '', flaws: quick.extra?.flaws || '', listingTitle: quick.extra?.listingTitle || '', listingDescription: quick.extra?.listingDescription || '', listingUrl: quick.extra?.listingUrl || '', listingNotes: '', location: '', ...(quick.extra?.links || {}),
     refundedAt: '', sale: null, refund: null
   };
   quick.busy = true; syncQuick(); error.textContent = 'Saving…';

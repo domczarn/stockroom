@@ -7,7 +7,7 @@ chrome.runtime.onStartup.addListener(() => chrome.sidePanel.setPanelBehavior({op
 
 async function shrink(url) {
   try {
-    if (!/^https:\/\/[a-z0-9.-]+\.vinted\.net\//i.test(url)) return null;
+    if (!/^https:\/\/([a-z0-9.-]+\.vinted\.net|i\.ebayimg\.com|[a-z0-9-]+\.depop\.com)\//i.test(url)) return null;
     const res = await fetch(url);
     if (!res.ok) return null;
     const bitmap = await createImageBitmap(await res.blob());

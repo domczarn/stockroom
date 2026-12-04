@@ -22,10 +22,14 @@ function viParse(hash) {
 function viCheckPayload(data) {
   const it = data?.item;
   if (!it || typeof it !== 'object') return null;
-  const url = /^https:\/\/(www\.)?vinted\.(co\.uk|ie|fr|de|at|be|nl|lu|es|pt|it|pl|cz|sk|lt|lv|ee|hu|ro|hr|si|gr|fi|se|dk)\/items\/\d+[^\s#?]*$/.test(String(it.url || '')) ? String(it.url) : '';
+  const raw = String(it.url || '');
+  const platform = /^https:\/\/(www\.)?vinted\.(co\.uk|ie|fr|de|at|be|nl|lu|es|pt|it|pl|cz|sk|lt|lv|ee|hu|ro|hr|si|gr|fi|se|dk)\/items\/\d+[^\s#?]*$/.test(raw) ? 'Vinted'
+    : /^https:\/\/(www\.)?ebay\.(co\.uk|com|ie|de|fr|it|es|at|be|nl|pl)\/itm\/\d{6,}$/.test(raw) ? 'eBay'
+    : /^https:\/\/(www\.)?depop\.com\/products\/[A-Za-z0-9_-]{3,120}\/?$/.test(raw) ? 'Depop' : '';
+  const url = platform ? raw : '';
   const price = Number(it.price);
   return {
-    mode: data.mode === 'bought' ? 'bought' : 'selling', url,
+    mode: data.mode === 'bought' ? 'bought' : 'selling', url, platform: platform || 'Vinted',
     name: viText(it.name, 120), brand: viText(it.brand, 60), size: viText(it.size, 30), color: viText(it.color, 30),
     condition: (VI_CONDITIONS.find(([re]) => re.test(String(it.condition || ''))) || [])[1] || '',
     price: Number.isFinite(price) && price > 0 && price < 100000 ? Math.round(price * 100) / 100 : null,
@@ -46,11 +50,13 @@ function viOpen(p) {
   quick.photos = p.photos;
   quick.condition = p.condition;
   quick.read = true;
-  quick.extra = {...(quick.extra || {}), ...(p.mode === 'selling' && p.url ? {listingUrl: p.url, listed: true, listingDescription: p.description} : {})};
+  // Selling: the link goes where that site's links live (Vinted listing, or the Depop / eBay cross-listing).
+  const link = p.mode === 'selling' && p.url ? (p.platform === 'Depop' ? {depopUrl: p.url, onDepop: true} : p.platform === 'eBay' ? {ebayUrl: p.url, onEbay: true} : {listingUrl: p.url}) : {};
+  quick.extra = {...(quick.extra || {}), ...(p.mode === 'selling' && p.url ? {listed: true, listingDescription: p.description, platform: p.platform, links: link} : {})};
   if (typeof qaSyncPicks === 'function') qaSyncPicks(form);
   syncQuick();
   const err = document.getElementById('qaError');
-  if (err) err.textContent = p.mode === 'selling' ? 'From your Vinted listing. Add what you paid, then save.' : 'From Vinted. Check the price you paid, then save.';
+  if (err) err.textContent = p.mode === 'selling' ? 'From your ' + p.platform + ' listing. Add what you paid, then save.' : 'From ' + p.platform + '. Check the price you paid, then save.';
   form.elements.cost?.focus();
 }
 
@@ -70,8 +76,8 @@ if (typeof gmailView === 'function') {
   gmailView = function (settings) {
     const html = viGmailBase.apply(this, arguments);
     if (!settings) return html;
-    return html + '<section class="panel vi-ext"><div class="vi-ext-head"><img src="/pip-icon.png" alt="" width="40" height="40"><div><h2>Chrome extension</h2><p>Your whole Stockroom in Chrome’s side panel, next to Vinted. Plus a button on every Vinted listing to add the piece you’re selling or just bought, photos and all.</p></div></div>' +
-      '<ol class="vi-steps"><li><a href="/stockroom-extension.zip" download>Download the extension</a> and unzip it.</li><li>In Chrome, go to <b>chrome://extensions</b> and switch on <b>Developer mode</b> (top right).</li><li>Click <b>Load unpacked</b> and choose the unzipped folder.</li><li>Pin it: puzzle-piece icon → pin Stockroom. Click it to open Stockroom in the side panel.</li><li>Sign in here in a normal tab once; the panel picks it up.</li><li>On any Vinted item, the Stockroom button is in the bottom corner.</li><li>To fill your stock: Vinted → My orders → Bought (or Sold) → All. Scroll down until your oldest order shows, then tap <b>Send to Stockroom</b>.</li></ol>' +
+    return html + '<section class="panel vi-ext"><div class="vi-ext-head"><img src="/pip-icon.png" alt="" width="40" height="40"><div><h2>Chrome extension</h2><p>Your whole Stockroom in Chrome’s side panel, next to Vinted. Plus a button on every Vinted, eBay and Depop listing to add the piece you’re selling or just bought, photos and all.</p></div></div>' +
+      '<ol class="vi-steps"><li><a href="/stockroom-extension.zip" download>Download the extension</a> and unzip it.</li><li>In Chrome, go to <b>chrome://extensions</b> and switch on <b>Developer mode</b> (top right).</li><li>Click <b>Load unpacked</b> and choose the unzipped folder.</li><li>Pin it: puzzle-piece icon → pin Stockroom. Click it to open Stockroom in the side panel.</li><li>Sign in here in a normal tab once; the panel picks it up.</li><li>On any Vinted, eBay or Depop item, the Stockroom button is in the bottom corner.</li><li>To fill your stock: Vinted → My orders → Bought (or Sold) → All. Scroll down until your oldest order shows, then tap <b>Send to Stockroom</b>.</li></ol>' +
       '<p class="footnote">It only reads the page you’re on when you tap it. It never clicks, posts or messages on Vinted, and nothing is saved until you check it in Stockroom.</p></section>';
   };
 }

@@ -1,8 +1,8 @@
 'use strict';
-// Stockroom for Vinted: a button on Vinted item pages. Tap it and the piece goes to your Stockroom, either as
+// Booked & Paid Stockroom: a button on Vinted, eBay and Depop item pages. Tap it and the piece goes to your Stockroom, either as
 // something you're selling (with its link and price) or something you just bought. On My orders, a bar sends the
 // orders you've scrolled to (bought or sold) to Stockroom in one go. It only reads the page you're on when you tap.
-// It never clicks, scrolls, posts or messages anything on Vinted.
+// It never clicks, scrolls, posts or messages anything on Vinted, eBay or Depop.
 
 (() => {
   if (window.__stockroomButton) return;
@@ -15,6 +15,18 @@
     color: ['colour', 'color', 'couleur', 'farbe', 'kolor', 'colore', 'kleur', 'barva', 'spalva', 'cor']
   };
   const clean = v => String(v || '').replace(/\s+/g, ' ').trim();
+  // Which site this is, and what counts as an item page there.
+  const SITE = /(^|\.)ebay\./.test(location.hostname) ? 'eBay' : /(^|\.)depop\.com$/.test(location.hostname) ? 'Depop' : 'Vinted';
+  const ITEM_PATH = {Vinted: /\/items\/\d+/, eBay: /\/itm\/(?:[^/]+\/)?\d{6,}/, Depop: /\/products\/[^/]+/}[SITE];
+  const decode = t => { const el = document.createElement('textarea'); el.innerHTML = String(t || ''); return el.value; };
+  // eBay's item specifics: <dt>Size</dt><dd>M</dd>.
+  function spec(test) {
+    for (const dt of document.querySelectorAll('dt')) {
+      const label = clean(dt.textContent).toLowerCase().replace(/:$/, '');
+      if (label && label.length < 30 && test(label)) { const v = clean(dt.nextElementSibling?.textContent || dt.parentElement?.querySelector('dd')?.textContent); if (v) return v; }
+    }
+    return '';
+  }
 
   // The structured data most item pages carry (schema.org Product), then Open Graph, then the details list.
   function productJson() {
@@ -46,29 +58,53 @@
   }
   function money(v) { const n = Number(String(v || '').replace(/[^\d.,]/g, '').replace(/\.(?=\d{3}\b)/g, '').replace(',', '.')); return Number.isFinite(n) && n > 0 ? Math.round(n * 100) / 100 : null; }
 
-  function readItem() {
+  function readItem(mode) {
     const p = productJson() || {};
     const offers = Array.isArray(p.offers) ? p.offers[0] : p.offers || {};
     const images = [].concat(p.image || []).map(x => typeof x === 'string' ? x : x?.url).filter(Boolean);
     if (!images.length) { const og = meta('og:image'); if (og) images.push(og); }
-    for (const img of document.querySelectorAll('img[src*="vinted.net"]')) {
+    const imgHost = {Vinted: 'vinted.net', eBay: 'ebayimg.com', Depop: 'depop.com'}[SITE];
+    for (const img of document.querySelectorAll('img[src*="' + imgHost + '"]')) {
       if (images.length >= 4) break;
       const src = img.currentSrc || img.src;
       if (src && !images.includes(src) && img.naturalWidth >= 300) images.push(src);
     }
-    const brand = clean(typeof p.brand === 'string' ? p.brand : p.brand?.name) || detail('brand');
-    return {
-      url: location.origin + location.pathname,
-      name: clean(p.name || meta('og:title')).replace(/\s*\|\s*Vinted.*$/i, '').slice(0, 120),
-      brand: brand.slice(0, 60),
-      size: detail('size').slice(0, 30),
-      condition: detail('condition').slice(0, 40),
-      color: detail('color').slice(0, 30),
+    const ldBrand = clean(decode(typeof p.brand === 'string' ? p.brand : p.brand?.name));
+    const item = {
+      url: location.origin + location.pathname, platform: SITE,
+      name: clean(decode(p.name || meta('og:title'))).replace(/\s*\|\s*(Vinted|eBay|Depop).*$/i, ''),
+      brand: ldBrand, size: '', condition: '', color: '',
       price: money(offers.price || meta('product:price:amount') || meta('og:price:amount')),
       currency: clean(offers.priceCurrency || meta('product:price:currency')).slice(0, 3),
-      description: clean(p.description || meta('og:description')).slice(0, 2000),
+      description: clean(decode(p.description || meta('og:description'))),
       photos: images.slice(0, 4)
     };
+    if (SITE === 'Vinted') Object.assign(item, {brand: item.brand || detail('brand'), size: detail('size'), condition: detail('condition'), color: detail('color')});
+    if (SITE === 'eBay') {
+      const id = (location.pathname.match(/\/itm\/(?:[^/]+\/)?(\d{6,})/) || [])[1];
+      item.url = location.origin + '/itm/' + id;
+      item.name = clean(document.querySelector('.x-item-title__mainTitle, h1')?.textContent) || item.name;
+      item.brand = spec(l => l === 'brand') || item.brand;
+      item.size = spec(l => l === 'size' || /\bsize\b/.test(l) && !/type|chest|waist|inside/.test(l));
+      item.color = spec(l => l === 'colour' || l === 'color' || l === 'main colour');
+      item.condition = (spec(l => l === 'condition') || clean(document.querySelector('.x-item-condition-text, .x-item-condition-value')?.textContent)).split(/[:.]/)[0];
+      item.description = '';
+    }
+    if (SITE === 'Depop') {
+      item.url = location.origin + location.pathname.replace(/^\/[a-z]{2}\/products\//, '/products/');
+      item.name = clean(document.querySelector('h1')?.textContent) || item.name.split(/\n|\.{3}/)[0];
+      const attrs = [...document.querySelectorAll('[data-testid="productPrimaryAttributes"] p')].map(e => clean(e.textContent));
+      item.size = (attrs.find(a => /^size\s/i.test(a)) || '').replace(/^size\s+/i, '');
+      item.condition = (attrs.find(a => /condition$/i.test(a)) || '').replace(/\s*condition$/i, '');
+      item.brand = item.brand || attrs.at(-1) || '';
+      // Your own listing: the item price, not the buyer's total with fees and postage.
+      if (mode === 'selling') {
+        const label = [...document.querySelectorAll('p, span, dt')].find(e => !e.children.length && clean(e.textContent) === 'Item price');
+        const own = money((label?.nextElementSibling || label?.parentElement?.nextElementSibling)?.textContent);
+        if (own) item.price = own;
+      }
+    }
+    return {...item, name: item.name.slice(0, 120), brand: item.brand.slice(0, 60), size: item.size.slice(0, 30), condition: item.condition.slice(0, 40), color: item.color.slice(0, 30), description: item.description.slice(0, 2000)};
   }
 
   // ---------- The button ----------
@@ -90,7 +126,7 @@
   bar.innerHTML = '<img alt="" src="' + chrome.runtime.getURL('icon-48.png') + '"><div class="sr-orders-text"><b></b><small>Scroll down to load older orders first.</small></div>' +
     '<button type="button" class="sr-orders-go">Send to Stockroom</button>';
   document.documentElement.append(bar);
-  const onOrders = () => /^\/my_orders\/?$/.test(location.pathname);
+  const onOrders = () => SITE === 'Vinted' && /^\/my_orders\/?$/.test(location.pathname);
   const orderSide = () => /order_type=sold/.test(location.search) ? 'sold' : 'bought';
   function readOrders() {
     const out = [];
@@ -124,7 +160,7 @@
     });
   });
 
-  const sync = () => { host.hidden = !/\/items\/\d+/.test(location.pathname); bar.hidden = !onOrders(); paintBar(); };
+  const sync = () => { host.hidden = !ITEM_PATH.test(location.pathname); bar.hidden = !onOrders(); paintBar(); };
   setInterval(paintBar, 1000);
   sync();
   // Vinted changes pages without reloading: keep the button only on item pages.
@@ -137,7 +173,7 @@
   menu.addEventListener('click', e => {
     const b = e.target.closest('[data-sr]');
     if (!b) return;
-    const item = readItem();
+    const item = readItem(b.dataset.sr);
     if (!item.name) { b.querySelector('small').textContent = 'Couldn’t read this page. Wait for it to load and try again.'; return; }
     b.disabled = true; b.querySelector('small').textContent = 'Opening Stockroom…';
     chrome.runtime.sendMessage({type: 'stockroom-add', mode: b.dataset.sr, item}, () => {

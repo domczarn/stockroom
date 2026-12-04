@@ -1,9 +1,9 @@
 {
   "manifest_version": 3,
-  "name": "Stockroom for Vinted",
+  "name": "Booked & Paid Stockroom",
   "short_name": "Stockroom",
   "version": "1.2.0",
-  "description": "Your whole Stockroom in Chrome's side panel, next to Vinted. Add any listing in one tap, or fill your stock from your Vinted orders.",
+  "description": "Your whole Stockroom in Chrome's side panel. Add any Vinted, eBay or Depop listing in one tap, or fill your stock from your Vinted orders.",
   "icons": {
     "16": "icon-16.png",
     "32": "icon-32.png",
@@ -72,7 +72,19 @@
         "https://vinted.gr/*",
         "https://vinted.fi/*",
         "https://vinted.se/*",
-        "https://vinted.dk/*"
+        "https://vinted.dk/*",
+        "https://www.ebay.co.uk/*",
+        "https://www.ebay.com/*",
+        "https://www.ebay.ie/*",
+        "https://www.ebay.de/*",
+        "https://www.ebay.fr/*",
+        "https://www.ebay.it/*",
+        "https://www.ebay.es/*",
+        "https://www.ebay.at/*",
+        "https://www.ebay.be/*",
+        "https://www.ebay.nl/*",
+        "https://www.ebay.pl/*",
+        "https://www.depop.com/*"
       ],
       "js": [
         "content.js"
@@ -85,7 +97,9 @@
   ],
   "host_permissions": [
     "https://*.vinted.net/*",
-    "https://stockroom.bookednpaid.com/*"
+    "https://stockroom.bookednpaid.com/*",
+    "https://i.ebayimg.com/*",
+    "https://*.depop.com/*"
   ],
   "web_accessible_resources": [
     {
@@ -142,7 +156,19 @@
         "https://vinted.gr/*",
         "https://vinted.fi/*",
         "https://vinted.se/*",
-        "https://vinted.dk/*"
+        "https://vinted.dk/*",
+        "https://www.ebay.co.uk/*",
+        "https://www.ebay.com/*",
+        "https://www.ebay.ie/*",
+        "https://www.ebay.de/*",
+        "https://www.ebay.fr/*",
+        "https://www.ebay.it/*",
+        "https://www.ebay.es/*",
+        "https://www.ebay.at/*",
+        "https://www.ebay.be/*",
+        "https://www.ebay.nl/*",
+        "https://www.ebay.pl/*",
+        "https://www.depop.com/*"
       ]
     }
   ],
