@@ -16,7 +16,7 @@ function gmailSetup(step){
 function gmailView(settings=false){
   if(isReadOnly())return '<section class="panel"><h2>Personal Vinted inbox</h2><p>Return to your workspace to manage your Gmail connection.</p></section>';
   const connection='<section class="panel vinted-email-panel"><span class="eyebrow">YOUR VINTED INBOX</span><h2>Sales track themselves</h2><p>Send Stockroom your Vinted, courier, eBay and Depop emails and every sale, label, QR code and delivery appears here by itself.</p><div id="personalGmailPanel">Checking connection…</div><p id="gmailCheckMessage" class="footnote" role="status"></p><p class="footnote">Stockroom searches for recent Vinted emails and saves a private summary for you to review. <a href="/privacy.html" target="_blank" rel="noopener">Gmail data & privacy</a></p></section>';
-  return (settings?connection:'<section class="panel"><h2>Vinted updates</h2><p>Review recent emails from your connected inbox.</p><button class="secondary" data-settings-section="connections">Manage Gmail connection</button></section><div hidden>'+connection+'</div>')+'<section class="panel" id="personalGmailUpdates" hidden aria-label="Vinted email updates"></section>';
+  return (settings?connection:'<section class="panel"><h2>Vinted updates</h2><p>Every Vinted, eBay, Depop and courier email Stockroom has picked up shows here.</p><button class="secondary" data-settings-section="connections">Email settings</button></section><div hidden>'+connection+'</div>')+'<section class="panel" id="personalGmailUpdates" hidden aria-label="Vinted email updates"></section>';
 }
 
 function renderGmail(){

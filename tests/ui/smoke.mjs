@@ -615,7 +615,7 @@ for (const viewport of [{width: 390, height: 844}, {width: 1440, height: 900}]) 
       db = saved; try { localStorage.removeItem('stockroom-import-skip'); } catch {} render();
       return [card, chartHidden, firstStep, hasSkip, afterSkip, tabs, empty, next].join('|');
     });
-    assert.equal(out, 'true|true|Already selling? Bring in your past sales|true|Add your first item|Collection,Not selling|＋ Add your first item|Add photos', out);
+    assert.equal(out, 'true|true|Already selling? Bring in your past sales|true|Add your first item||＋ Add your first item|Add photos', out);
   });
   await check('stock number in Vinted titles', viewport, async page => {
     const out = await page.evaluate(() => {
@@ -826,6 +826,29 @@ for (const viewport of [{width: 390, height: 844}, {width: 1440, height: 900}]) 
     await page.evaluate(async () => { localStorage.removeItem('stockroom-collected'); await persist(window.__colBefore); navigate('Dashboard'); render(); });
     await page.waitForFunction(() => !cloudSaving);
   });
+  await check('simple mode: new accounts see the basics, tools appear as they sell', viewport, async page => {
+    const out = await page.evaluate(() => {
+      const saved = db, key = 'sr-unlocked:' + account.id, prevSeen = localStorage.getItem(key), prevPro = localStorage.getItem('sr-pro-tools:' + account.id);
+      localStorage.removeItem('sr-pro-tools:' + account.id);
+      const vis = sel => [...document.querySelectorAll(sel)].some(el => !el.hidden && !el.closest('[hidden]'));
+      db = emptyData(); localStorage.removeItem(key); navigate('Dashboard'); render();
+      const fresh = [vis('.sidebar [data-tab="Customer care"]'), vis('.aura-btn[data-tab="Studio"]')];
+      navigate('Finance'); render();
+      const finTabs = [...document.querySelectorAll('.subnav button')].map(b => b.textContent.trim()).join(',');
+      db = {...db, items: [{id: '0001', name: 'Tee', cost: 2, price: null, status: 'Sold', sale: 9, refund: null, photos: []}], trades: [{id: '33333333-3333-4333-8333-333333333333', itemId: '0001', name: 'Tee', cost: 2, amount: 9, soldAt: todayUK(), refunds: []}]};
+      let toastText = ''; const realToast = toast; toast = m => { toastText = String(m); };
+      try { render(); } finally { toast = realToast; }
+      const sold = [vis('.sidebar [data-tab="Customer care"]'), vis('.aura-btn[data-tab="Studio"]'), [...document.querySelectorAll('.subnav button')].map(b => b.textContent.trim()).join(',')];
+      db = saved; if (prevSeen === null) localStorage.removeItem(key); else localStorage.setItem(key, prevSeen); if (prevPro !== null) localStorage.setItem('sr-pro-tools:' + account.id, prevPro);
+      navigate('Dashboard'); render();
+      return {fresh, finTabs, sold, toastText};
+    });
+    assert.deepEqual(out.fresh, [false, false]);
+    assert.equal(out.finTabs, 'Overview,Expenses');
+    assert.deepEqual(out.sold.slice(0, 2), [true, true]);
+    assert.equal(out.sold[2], 'Overview,Transactions,Expenses,Reports');
+    assert.match(out.toastText, /New in your menu/);
+  });
   await check('import past sales: CSV, column match, preview, import, undo', viewport, async page => {
     await page.waitForFunction(() => !cloudSaving && !pendingLocal);
     const before = await page.evaluate(() => ({items: db.items.length, trades: (db.trades || []).length}));
@@ -904,7 +927,7 @@ for (const viewport of [{width: 390, height: 844}, {width: 1440, height: 900}]) 
       await add('Depop', 'second_shop');
       assert.match(await page.textContent('[data-settings-panel="accounts"]'), /main_shop[\s\S]*second_shop/);
       const id = '9970';
-      await page.evaluate(async () => { await persist({...db, items: [...db.items, {id: '9970', name: 'Cross-list test jacket', brand: 'Test', cost: 5, price: 20, status: 'In Stock', photos: [], stage: '', purchasedAt: todayUK(), receivedAt: todayUK(), platform: 'Vinted'}]}); });
+      await page.evaluate(async () => { await persist({...db, items: [...db.items, {id: '9970', name: 'Cross-list test jacket', brand: 'Test', cost: 5, price: 20, status: 'In Stock', photos: [], stage: 'Listed', listedAt: todayUK(), purchasedAt: todayUK(), receivedAt: todayUK(), platform: 'Vinted'}]}); });
       await page.waitForFunction(() => !cloudSaving && !pendingLocal);
       await page.evaluate(i => { navigate('Stock'); render(); s2ItemOpen(i); }, id);
       await page.waitForSelector('.s2-item.open .xl-card');

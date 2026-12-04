@@ -6,7 +6,8 @@ const HELP_TOPICS = [
   {id: 'start', title: 'Getting started', tabs: ['Dashboard'], body: [
     'Stockroom tracks every piece from the moment you buy it to the money landing. Three things get you going:',
     ['Add your first piece: Stock → Add stock. A photo, what you paid, done.', 'Forward your emails: Account → Settings → Connections. Sales, labels and deliveries then update themselves.', 'Turn on Pip autopilot: Account → Settings → Pip autopilot. Pip prices and drafts listings for you.'],
-    'After that, open the bell each day. It tells you exactly what needs doing, most urgent first.']},
+    'After that, open the bell each day. It tells you exactly what needs doing, most urgent first.',
+    'New accounts start with the basics. Customer care, Photo studio, Reports and the rest appear in your menu as soon as they’re useful, and Stockroom tells you when. Want everything now? Account → Settings → Advanced → Show every tool.']},
   {id: 'inbox', title: 'The bell: what to do next', tabs: [], body: [
     'The bell is your to-do list. Stockroom fills it from your stock and your emails.',
     ['Now: do these today (post a sale, take a sold piece off another site, collect a parcel).', 'Soon: coming up (a collection deadline, a listing going stale).', 'Worth a look: suggestions, like dropping a price.', 'Tap the moon to snooze something until tomorrow.'],

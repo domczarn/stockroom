@@ -160,7 +160,7 @@ function meHubHtml() {
       row('data-settings-section="plan"', 'star', 'Plan & billing', plan) +
       (typeof apSettings === 'function' ? row('data-settings-section="autopilot"', 'spark', 'Pip autopilot', (() => { const on = Object.values(apSettings()).filter(Boolean).length; return on ? on + ' of 3 jobs on' : 'Off'; })()) : '') +
       row('data-settings-section="notifications"', 'bell', 'Notifications') +
-      row('data-settings-section="connections"', 'link', 'Connections', 'Gmail and Vinted emails') +
+      row('data-settings-section="connections"', 'link', 'Connections', 'Email forwarding') +
       row('data-settings-section="data"', 'box', 'Data & backups')) +
     group('Community',
       row('data-me-friends', 'people', 'Friends & messages', '', unread ? '<span class="me-badge">' + unread + '</span>' : '') +
@@ -369,7 +369,7 @@ document.addEventListener('click', event => {
   if (!event.target.closest('[data-pro-tools]')) return;
   const on = proToolsSetting() === 'on';
   try { localStorage.setItem('sr-pro-tools:' + (account?.id || ''), on ? 'off' : 'on'); } catch {}
-  toast(on ? 'Extra stock tools hidden.' : 'Extra stock tools are on: find them under Stock.');
+  toast(on ? 'Back to the basics. Tools appear again as you sell.' : 'Every tool is on.');
   render();
 });
 

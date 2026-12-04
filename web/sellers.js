@@ -47,13 +47,13 @@ function sellerPick(id) {
 // ---------- Settings → Selling accounts ----------
 function sellersPanel() {
   const list = sellers(), ro = isReadOnly();
-  const rows = list.map(s => '<div class="st-row"><i class="st-ico xl-logo xl-' + s.platform.toLowerCase() + '" aria-hidden="true">' + s.platform[0] + '</i><span class="st-text"><b>' + esc(s.name) + '</b><small>' +
+  const rows = list.map(s => '<div class="st-row"><i class="st-ico pf-wrap">' + (typeof platformBadge === 'function' ? platformBadge(s.platform, 32) : '') + '</i><span class="st-text"><b>' + esc(s.name) + '</b><small>' +
     esc([s.platform, s.email || 'No email set: add the address this account uses so its emails sort themselves'].join(' · ')) + '</small></span>' +
     (ro ? '' : '<span class="st-right"><button type="button" class="ap-undo" data-seller-remove="' + esc(s.id) + '">Remove</button></span>') + '</div>').join('');
   const counts = {};
   for (const i of db.items) if (!i.deletedAt && i.seller) counts[i.seller] = (counts[i.seller] || 0) + 1;
   return '<div class="st-group"><h3 class="st-title">Your accounts</h3><div class="st-card">' + (rows || '<div class="st-row"><span class="st-text"><b>No accounts yet</b><small>Add each Vinted, Depop, eBay or Vestiaire Collective account you sell from. One business, one set of books.</small></span></div>') + '</div>' +
-    (list.length ? '<p class="st-foot">' + list.map(s => esc(s.name) + ': ' + (counts[s.id] || 0) + ' pieces').join(' · ') + '</p>' : '') + '</div>' +
+    (list.length ? '<p class="st-foot">' + list.map(s => esc(s.name) + ': ' + (counts[s.id] || 0) + ' piece' + ((counts[s.id] || 0) === 1 ? '' : 's')).join(' · ') + '</p>' : '') + '</div>' +
     (ro || list.length >= 12 ? '' : '<div class="st-group"><h3 class="st-title">Add an account</h3><div class="st-card seller-form">' +
       '<label class="seller-field"><span>Platform</span><select data-seller-new="platform"><option>Vinted</option><option>Depop</option><option>eBay</option><option value="Vestiaire">Vestiaire Collective</option></select></label>' +
       '<label class="seller-field"><span>Username or nickname</span><input data-seller-new="name" maxlength="40" placeholder="e.g. dom_vintage"></label>' +
@@ -162,6 +162,6 @@ function sellersReport(month = '') {
   }
   const list = [...by.values()].filter(b => b.sales || b.platform);
   return '<section class="fin-card sellers-report"><h2 class="fin-eyebrow">By account</h2>' + list.map(b =>
-    '<div class="sr-row"><span><b>' + esc(b.name) + '</b><small>' + esc(b.platform || 'Untagged') + ' · ' + b.sales + ' sale' + (b.sales === 1 ? '' : 's') + '</small></span><span class="sr-num"><b>' + gbp(b.revenue) + '</b><small>' + gbp(b.profit) + ' profit</small></span></div>').join('') +
+    '<div class="sr-row">' + (b.platform && typeof platformBadge === 'function' ? platformBadge(b.platform, 30) : '') + '<span class="sr-name"><b>' + esc(b.name) + '</b><small>' + esc(b.platform || 'Untagged') + ' · ' + b.sales + ' sale' + (b.sales === 1 ? '' : 's') + '</small></span><span class="sr-num"><b>' + gbp(b.revenue) + '</b><small>' + gbp(b.profit) + ' profit</small></span></div>').join('') +
     '<p class="fin-sub">One business: tax uses the combined totals above.</p></section>';
 }

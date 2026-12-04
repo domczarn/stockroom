@@ -40,7 +40,7 @@ function stDataBody(){
 function stAdvancedBody(){
   const admin=account.role==='admin';
   return stGroup('Stock tools',
-      stRow('advanced','Extra stock tools','Where I buy, Bulk buys, What sells best and Market trends. They switch on by themselves at 10 items or 3 sales.','<button type="button" class="st-btn" data-pro-tools>'+(typeof showProTools==='function'&&proToolsSetting()==='on'?'Hide':'Show')+'</button>'))+
+      stRow('advanced','Show every tool','New accounts start with the basics. Customer care, Photo studio, Reports and the extra stock tools appear by themselves as you sell. Turn this on to see everything now.','<button type="button" class="st-btn" data-pro-tools>'+(typeof showProTools==='function'&&proToolsSetting()==='on'?'Hide':'Show')+'</button>'))+
     (admin?stGroup('Owner',
       stRow('people','Member administration','Review member workspaces and suspend or reactivate access.','<button type="button" class="st-btn" data-tab="Admin">Manage</button>')+
       stRow('move','Move legacy device data','Import from a browser used before cloud sync. You’re asked before anything is replaced.','<button type="button" class="st-btn" id="migrateDevice">Import</button>')):'');

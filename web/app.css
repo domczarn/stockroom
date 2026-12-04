@@ -4233,3 +4233,35 @@ html body .seller-field input[type=date]{background:rgba(255,255,255,.05);color:
 .im-cols{border-top:1px solid var(--line);padding-top:6px}
 .im-cols summary{cursor:pointer;font-size:14px;font-weight:600;min-height:40px;display:flex;align-items:center;color:var(--ink-2,#cfcbd9)}
 .im-cols[open] summary{margin-bottom:10px}
+
+/* ===== Congruence pass (Dec 2026) =====
+   One label style everywhere: small, sans, sentence case, muted. Monospace stays for numbers on chart axes only. */
+html body :is(#view .rc-eyebrow, .eyebrow, .fin-eyebrow, .fin-tile small, .item-copy small, .kpi-label, .menu-group h3, .metric > span,
+  .mh-range-note.mh-range-top, .mini-stat > span, .pf-card > span, .pf-kpi span, .pip-brain-eyebrow, .pip-signal-tag, .pip-toast-eyebrow, .profit-period,
+  .pu-stats span, .rc-detail-sub, .rc-eyebrow, .rc-insights > div > span, .resource-category, .rv-hero small, .s2-eyebrow, .s2-history .trade-history h3,
+  .s2-money span, .s2-stat span, .start-eyebrow, .tour-eyebrow, .tut-copy small, #notificationsDialog .ib-sec, #quickAdd .qa-title, #view .daily-heading h2,
+  #view .fin .fin-eyebrow, #view .hm-tile small, #view .me-hub .me-group-title, #view .rep-tile small, #view .st-panel h3.st-title, #view .tx-month small,
+  .st-panel .st-title, dialog#modal.ed2 .ed-card-title, dialog#modal.ed2 .sheet-heading .eyebrow, dialog#modal.ed2 h3.ed-card-title, .nav-group-label,
+  #view table th, .im-preview th) {
+  font-family: inherit !important; text-transform: none !important; letter-spacing: 0 !important; font-weight: 600 !important; font-size: 12.5px !important;
+}
+html body :is(#view .st-panel h3.st-title, .st-panel .st-title, #view .me-hub .me-group-title, #view .daily-heading h2, .nav-group-label) { font-size: 13px !important; color: var(--ink-3) !important; }
+
+/* Expanders: one chevron everywhere instead of the browser's triangle. */
+html body details:not(.help-topic):not(.workspace):not(.workspace-tools):not(.account-menu):not(.stock-more):not(.pu-more):not(.ship-way-mini):not(.fold):not(.report-ledger) > summary { list-style: none; }
+html body details:not(.help-topic):not(.workspace):not(.workspace-tools):not(.account-menu):not(.stock-more):not(.pu-more):not(.ship-way-mini):not(.fold):not(.report-ledger) > summary::-webkit-details-marker { display: none; }
+html body details:not(.help-topic):not(.workspace):not(.workspace-tools):not(.account-menu):not(.stock-more):not(.pu-more):not(.ship-way-mini):not(.fold):not(.report-ledger) > summary { position: relative; padding-left: 20px !important; cursor: pointer; }
+html body details:not(.help-topic):not(.workspace):not(.workspace-tools):not(.account-menu):not(.stock-more):not(.pu-more):not(.ship-way-mini):not(.fold):not(.report-ledger) > summary::before { content: ''; position: absolute; left: 3px; top: 50%; width: 6px; height: 6px; margin-top: -4px;
+  border-right: 1.6px solid currentColor; border-bottom: 1.6px solid currentColor; transform: rotate(-45deg); transition: transform .15s ease; opacity: .7; }
+html body details[open]:not(.help-topic):not(.workspace):not(.workspace-tools):not(.account-menu):not(.stock-more):not(.pu-more):not(.ship-way-mini):not(.fold):not(.report-ledger) > summary::before { transform: rotate(45deg); margin-top: -5px; }
+@media (prefers-reduced-motion: reduce) { html body details > summary::before { transition: none; } }
+/* Platform badges (colour + monogram, not company logos) */
+.pf-badge{--pf-size:34px;flex:none;display:inline-grid;place-items:center;width:var(--pf-size);height:var(--pf-size);border-radius:calc(var(--pf-size)*.3);
+  font-weight:800;font-size:calc(var(--pf-size)*.42);letter-spacing:-.04em;line-height:1;color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.22),inset 0 -1px 0 rgba(0,0,0,.18)}
+.pf-vinted{background:linear-gradient(160deg,#14a0a8,#0a6e75)}
+.pf-depop{background:linear-gradient(160deg,#f0444b,#b8121b)}
+.pf-ebay{background:linear-gradient(160deg,#4f7fe8,#2a4fb0)}
+.pf-vestiaire{background:linear-gradient(160deg,#2b2b2e,#0f0f10);color:#f4efe6;font-weight:600;letter-spacing:.02em;box-shadow:inset 0 0 0 1px rgba(244,239,230,.35)}
+.sellers-report .sr-row{justify-content:flex-start}
+.sellers-report .sr-name{flex:1;min-width:0}
+html body .st-row .st-ico.pf-wrap{background:none!important;box-shadow:none!important;width:32px;height:32px}

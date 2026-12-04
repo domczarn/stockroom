@@ -2,12 +2,12 @@
 // App shell: section navigation (Stripe-style sub-tabs) and Pip's brain (insights from the workspace).
 
 const SECTIONS = [
-  {key:'home', label:'Home', tabs:[['Dashboard','Overview'],['Vinted updates','Vinted updates'],['Sale receipts','Sale receipts','admin']]},
-  {key:'stock', label:'Stock', tabs:[['Stock','Collection'],['Repricing','Not selling'],['Sourcing','Where I buy','pro-tools'],['Orders','Bulk buys','pro-tools'],['Buying insights','What sells best','pro-tools'],['Buying research','Market trends','pro-tools']]},
-  {key:'money', label:'Finance', tabs:[['Finance','Overview'],['Activity','Transactions'],['Expenses','Expenses'],['Reports','Reports']]},
+  {key:'home', label:'Home', tabs:[['Dashboard','Overview'],['Vinted updates','Vinted updates','u:updates'],['Sale receipts','Sale receipts','admin']]},
+  {key:'stock', label:'Stock', tabs:[['Stock','Collection'],['Repricing','Not selling','u:repricing'],['Sourcing','Where I buy','pro-tools'],['Orders','Bulk buys','pro-tools'],['Buying insights','What sells best','pro-tools'],['Buying research','Market trends','pro-tools']]},
+  {key:'money', label:'Finance', tabs:[['Finance','Overview'],['Activity','Transactions','u:sold'],['Expenses','Expenses'],['Reports','Reports','u:sold']]},
   {key:'care', label:'Customer care', tabs:[['Customer care','Customer care']]},
   {key:'studio', label:'Photo studio', tabs:[['Studio','Photo studio']]},
-  {key:'account', label:'Account', tabs:[['Account','Settings'],['Profile','Community'],['Leaderboard','Leaderboard'],['Admin','Admin','admin']]}
+  {key:'account', label:'Account', tabs:[['Account','Settings'],['Profile','Community'],['Leaderboard','Leaderboard','u:leaderboard'],['Admin','Admin','admin']]}
 ];
 // Beginner mode: the advanced stock tools stay out of the way until you've got going (10+ items or 3+ sales),
 // or you switch them on in Settings → Advanced. They're always reachable if you're already on one.
@@ -23,7 +23,7 @@ const sectionOf = name => SECTIONS.find(section => section.tabs.some(([id]) => i
 
 function subnavView(current) {
   const section = sectionOf(current);
-  const tabs = section.tabs.filter(([, , role]) => role === 'pro-tools' ? showProTools() : role !== 'admin' || (account?.role === 'admin' && !isReadOnly()));
+  const tabs = section.tabs.filter(([id, , role]) => role === 'pro-tools' ? showProTools() : role?.startsWith('u:') ? (typeof featureOn !== 'function' || featureOn(role.slice(2)) || id === current) : role !== 'admin' || (account?.role === 'admin' && !isReadOnly()));
   if (tabs.length < 2) return '';
   return '<nav class="subnav" aria-label="' + section.label + '">' + tabs.map(([id, label]) =>
     '<button type="button" data-tab="' + esc(id) + '"' + (id === current ? ' class="active" aria-current="page"' : '') + '>' + esc(label) + '</button>'

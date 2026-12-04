@@ -71,9 +71,18 @@ function winsSection() {
   return '<section class="panel wins-panel"><div class="wins-top"><div><h2>Wins</h2><p class="footnote">Sales and milestones from Stockroom sellers. Give them a Pip.</p></div>' +
     (can ? '<button type="button" class="action" data-win-new>Post a win</button>' : '') + '</div><div id="winsFeed" aria-live="polite">' + winsFeedHtml() + '</div></section>';
 }
+// On a phone the profile header is drawn after the page, so keep Wins underneath it.
+if (typeof onHook === 'function') onHook('afterRender', () => {
+  const wins = document.querySelector('#view .wins-panel'), after = document.querySelector('#view .ig-buttons');
+  if (wins && after && after.compareDocumentPosition(wins) & Node.DOCUMENT_POSITION_PRECEDING) after.after(wins);
+});
 if (typeof profileView === 'function') {
   const winsProfileBase = profileView;
-  profileView = function () { return winsSection() + winsProfileBase(); };
+  // Under your profile header (and above the settings rows on a phone), so the page still starts with who you are.
+  profileView = function () {
+    const html = winsProfileBase(), at = html.indexOf('<h2 class="me-group-title">');
+    return at > 0 ? html.slice(0, at) + winsSection() + html.slice(at) : winsSection() + html;
+  };
 }
 
 // ---------- Post a win ----------

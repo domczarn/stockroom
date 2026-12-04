@@ -9,6 +9,12 @@ const XL_FIELD = {Vinted: 'listingUrl', Depop: 'depopUrl', eBay: 'ebayUrl', Vest
 const XL_ON = {Depop: 'onDepop', eBay: 'onEbay', Vestiaire: 'onVestiaire'};
 const XL_NAME = {Vestiaire: 'Vestiaire Collective'};
 const xlName = p => XL_NAME[p] || p;
+// A platform badge: its colour and a short monogram (not the company's logo).
+const XL_MONO = {Vinted: 'V', Depop: 'D', eBay: 'eB', Vestiaire: 'VC'};
+function platformBadge(p, size = 34) {
+  const k = String(p || 'Vinted');
+  return '<span class="pf-badge pf-' + k.toLowerCase() + '" style="--pf-size:' + size + 'px" aria-hidden="true">' + (XL_MONO[k] || k[0]) + '</span>';
+}
 
 // Where a piece is up for sale right now (or was, before it sold).
 function xlOn(item) {
@@ -37,6 +43,8 @@ function xlToRemove(item) {
 function xlCard(item) {
   if (item.deletedAt) return '';
   const on = xlOn(item), sold = item.status !== 'In Stock', ro = isReadOnly();
+  // Only once it's live somewhere: before that, it's just noise on a piece that isn't for sale yet.
+  if (!sold && !XL_PLATS.some(p => on[p])) return '';
   const remove = xlToRemove(item);
   const rows = XL_PLATS.map(p => {
     const link = xlLink(item, p), live = on[p], gone = sold && remove.length && !remove.includes(p) && p !== xlSoldOn(item) && live;
@@ -46,7 +54,7 @@ function xlCard(item) {
       : live ? '<span class="xl-state on">Listed</span>' : '<span class="xl-state">Not listed</span>';
     const acts = sold ? (remove.includes(p) ? (link ? '<a class="xl-act" href="' + esc(link) + '" target="_blank" rel="noopener">Open</a>' : '') + (ro ? '' : '<button type="button" class="xl-act primary" data-xl-done="' + esc(p + ':' + item.id) + '">Done</button>') : '')
       : (link ? '<a class="xl-act" href="' + esc(link) + '" target="_blank" rel="noopener">Open</a>' : '') + (ro ? '' : '<button type="button" class="xl-act' + (live ? '' : ' primary') + '" data-xl-kit="' + esc(p + ':' + item.id) + '">' + (live ? 'Edit' : 'List it') + '</button>');
-    return '<div class="xl-row"><span class="xl-logo xl-' + p.toLowerCase() + '" aria-hidden="true">' + p[0] + '</span><span class="xl-name"><b>' + xlName(p) + '</b>' + state + '</span><span class="xl-acts">' + acts + '</span></div>';
+    return '<div class="xl-row">' + platformBadge(p) + '<span class="xl-name"><b>' + xlName(p) + '</b>' + state + '</span><span class="xl-acts">' + acts + '</span></div>';
   }).join('');
   const who = typeof sellerChip === 'function' ? sellerChip(item) : '';
   return '<section class="s2-card xl-card"><div class="s2-card-head"><h3 class="s2-eyebrow">Where it’s listed</h3>' + who + '</div>' + rows +
