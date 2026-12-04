@@ -1,6 +1,9 @@
 'use strict';
-// Shrinks the listing photos (Stockroom keeps small JPEGs) and opens Stockroom with the piece ready to check.
+// Click the Stockroom icon: the app opens in Chrome's side panel. The Vinted button sends pieces there too
+// (or to a new tab if the panel can't open).
 const STOCKROOM = 'https://stockroom.bookednpaid.com/';
+chrome.runtime.onInstalled.addListener(() => chrome.sidePanel.setPanelBehavior({openPanelOnActionClick: true}).catch(() => {}));
+chrome.runtime.onStartup.addListener(() => chrome.sidePanel.setPanelBehavior({openPanelOnActionClick: true}).catch(() => {}));
 
 async function shrink(url) {
   try {
@@ -21,10 +24,13 @@ async function shrink(url) {
 
 chrome.runtime.onMessage.addListener((msg, sender, reply) => {
   if (msg?.type !== 'stockroom-add') return;
+  // Open the panel straight away, while Chrome still counts this as your tap.
+  const opening = sender.tab?.id != null ? chrome.sidePanel.open({tabId: sender.tab.id}).then(() => true, () => false) : Promise.resolve(false);
   (async () => {
     const photos = (await Promise.all((msg.item.photos || []).slice(0, 4).map(shrink))).filter(Boolean);
     const payload = {v: 1, mode: msg.mode === 'bought' ? 'bought' : 'selling', item: {...msg.item, photos}};
-    await chrome.tabs.create({url: STOCKROOM + '#sr-add=' + encodeURIComponent(JSON.stringify(payload)), index: (sender.tab?.index ?? 0) + 1});
+    if (await opening) await chrome.storage.session.set({pending: payload});
+    else await chrome.tabs.create({url: STOCKROOM + '#sr-add=' + encodeURIComponent(JSON.stringify(payload)), index: (sender.tab?.index ?? 0) + 1});
     reply({ok: true});
   })();
   return true;

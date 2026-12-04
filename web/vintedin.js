@@ -17,6 +17,9 @@ function viParse(hash) {
   if (!m) return null;
   let data;
   try { data = JSON.parse(decodeURIComponent(m[1])); } catch { return null; }
+  return viCheckPayload(data);
+}
+function viCheckPayload(data) {
   const it = data?.item;
   if (!it || typeof it !== 'object') return null;
   const url = /^https:\/\/(www\.)?vinted\.(co\.uk|ie|fr|de|at|be|nl|lu|es|pt|it|pl|cz|sk|lt|lv|ee|hu|ro|hr|si|gr|fi|se|dk)\/items\/\d+[^\s#?]*$/.test(String(it.url || '')) ? String(it.url) : '';
@@ -67,8 +70,31 @@ if (typeof gmailView === 'function') {
   gmailView = function (settings) {
     const html = viGmailBase.apply(this, arguments);
     if (!settings) return html;
-    return html + '<section class="panel vi-ext"><div class="vi-ext-head"><img src="/pip-icon.png" alt="" width="40" height="40"><div><h2>Chrome extension</h2><p>A Stockroom button on every Vinted listing. Tap it to add the piece you’re selling or just bought, photos and all.</p></div></div>' +
-      '<ol class="vi-steps"><li><a href="/stockroom-extension.zip" download>Download the extension</a> and unzip it.</li><li>In Chrome, go to <b>chrome://extensions</b> and switch on <b>Developer mode</b> (top right).</li><li>Click <b>Load unpacked</b> and choose the unzipped folder.</li><li>Open any item on Vinted: the Stockroom button is in the bottom corner.</li></ol>' +
+    return html + '<section class="panel vi-ext"><div class="vi-ext-head"><img src="/pip-icon.png" alt="" width="40" height="40"><div><h2>Chrome extension</h2><p>Your whole Stockroom in Chrome’s side panel, next to Vinted. Plus a button on every Vinted listing to add the piece you’re selling or just bought, photos and all.</p></div></div>' +
+      '<ol class="vi-steps"><li><a href="/stockroom-extension.zip" download>Download the extension</a> and unzip it.</li><li>In Chrome, go to <b>chrome://extensions</b> and switch on <b>Developer mode</b> (top right).</li><li>Click <b>Load unpacked</b> and choose the unzipped folder.</li><li>Pin it: puzzle-piece icon → pin Stockroom. Click it to open Stockroom in the side panel.</li><li>Sign in here in a normal tab once; the panel picks it up.</li><li>On any Vinted item, the Stockroom button is in the bottom corner.</li></ol>' +
       '<p class="footnote">It only reads the listing you’re on when you tap it. It never clicks, posts or messages on Vinted, and nothing is saved until you check it in Stockroom.</p></section>';
   };
+}
+
+// ---------- Inside the Chrome extension's side panel ----------
+// The panel frames the app, so a few things work differently: pieces arrive by message instead of a link,
+// and anything Chrome won't allow inside a panel (installing, notifications, signing in) opens in a normal tab.
+const inPanel = (() => { try { return window.top !== window.self && /^chrome-extension:\/\//.test(location.ancestorOrigins?.[0] || document.referrer || ''); } catch { return false; } })();
+if (inPanel) {
+  document.documentElement.classList.add('in-panel');
+  const ready = () => { try { window.parent.postMessage({type: 'sr-ready'}, '*'); } catch {} };
+  window.addEventListener('message', e => {
+    if (e.source !== window.parent || !/^chrome-extension:\/\/[a-p]{32}$/.test(e.origin)) return;
+    if (e.data?.type === 'sr-ping') { if (typeof db !== 'undefined' && db) ready(); return; }
+    if (e.data?.type !== 'sr-add') return;
+    const p = viCheckPayload(e.data.payload);
+    if (p) { viPending = p; viCheck(); }
+  });
+  // Tell the panel once your stock has loaded, so it can pass in anything waiting.
+  const waitReady = setInterval(() => { if (typeof db !== 'undefined' && db) { clearInterval(waitReady); ready(); } }, 300);
+  // "Open in a tab" for the things a panel can't do.
+  document.addEventListener('click', e => {
+    const b = e.target.closest('[data-open-tab]');
+    if (b) { e.preventDefault(); window.open(b.dataset.openTab || '/', '_blank', 'noopener'); }
+  }, true);
 }

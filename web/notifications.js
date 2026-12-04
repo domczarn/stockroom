@@ -190,6 +190,7 @@ function initialiseNotifications(){
     status.textContent='';
     try{
       if(deviceSubscription){await disablePush();status.textContent='Push is off on this device.';return;}
+      if(typeof inPanel!=='undefined'&&inPanel){status.innerHTML='Chrome doesn’t allow notifications inside the side panel. <a href="/" target="_blank" rel="noopener">Open Stockroom in a tab</a> and turn them on there: they’ll still reach you here.';return;}
       if(!supportsPush()){
         status.textContent='This browser does not support push here. On iPhone or iPad, add Stockroom to your Home Screen and open it from there.';
         return;

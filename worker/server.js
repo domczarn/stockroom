@@ -25,6 +25,22 @@ import {ADMIN_EMAIL,identity,authorize,adminOnly,readBody,validateWorkspace,stor
 const json = (value, status = 200) => new Response(JSON.stringify(value), {
   status, headers: {'content-type':'application/json','cache-control':'private, no-store'}
 });
+// The Chrome extension shows Stockroom in Chrome's side panel, so its pages may be framed by that extension
+// (and only that one). EXTENSION_IDS adds the Chrome Web Store ID once it's published.
+const EXTENSION_DEV_ID='abbcahogppeaacnehmahamboeingceke';
+function frameAncestors(env={}){
+  const ids=[EXTENSION_DEV_ID,...String(env.EXTENSION_IDS||'').split(',').map(s=>s.trim()).filter(s=>/^[a-p]{32}$/.test(s))];
+  return "'self' "+[...new Set(ids)].map(id=>'chrome-extension://'+id).join(' ');
+}
+// Signed out inside the side panel: Chrome won't keep a sign-in made inside a panel, so sign in in a normal tab.
+// This page checks again every few seconds and turns into the app once you're signed in.
+function panelSignIn(request,env){
+  const html='<!doctype html><html lang="en-GB"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="refresh" content="4"><title>Sign in to Stockroom</title><link rel="stylesheet" href="/panel.css">'+
+    '<main class="panel-signin"><img src="/pip-icon.png" alt="" width="72" height="72"><h1>Sign in to Stockroom</h1><p>Sign in once in a normal tab. This panel picks it up by itself.</p>'+
+    '<a class="go" href="/login" target="_blank" rel="noopener">Open Stockroom to sign in</a><p class="small">New here? You get 21 days of Pro free.</p></main></html>';
+  return new Response(request.method==='HEAD'?null:html,{headers:{'content-type':'text/html; charset=utf-8','cache-control':'private, no-store','x-content-type-options':'nosniff',
+    'content-security-policy':"default-src 'self'; img-src 'self'; style-src 'self'; frame-ancestors "+frameAncestors(env)+"; base-uri 'none'; form-action 'none'; object-src 'none'"}});
+}
 function loginPage(request,env={}){
   const key=/^[0-9A-Za-z_-]{10,80}$/.test(env.TURNSTILE_SITE_KEY||'')?env.TURNSTILE_SITE_KEY:'';
   const html=key?assets['/login.html'].replace('data-sitekey=""','data-sitekey="'+key+'"').replace('</body>','<script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=onTurnstileLoad" async defer></script></body>'):assets['/login.html'];
@@ -136,7 +152,7 @@ export default {
       const rawUser=identity(request);
       const importRoute = ['/api/purchases','/api/sync-status','/api/sale-imports','/api/market-research'].includes(url.pathname) || /^\/api\/photos\//.test(url.pathname);
       if((url.pathname==='/'||url.pathname==='/index.html')&&['GET','HEAD'].includes(request.method)){
-        if(!rawUser)return landingPage(request);
+        if(!rawUser)return url.searchParams.get('panel')==='1'?panelSignIn(request,env):landingPage(request);
         try{await authorize(request,env);}
         catch(error){if(error instanceof HttpError&&error.status===403)return welcomePage(request,true);throw error;}
       }
@@ -401,7 +417,7 @@ export default {
       if(request.headers.get('if-none-match')===assetTag&&url.pathname!=='/version.json')return new Response(null,{status:304,headers:{etag:assetTag,'cache-control':'private, no-cache'}});
       if(typeof assets[url.pathname] === 'object') { const a=assets[url.pathname];return new Response(request.method==='HEAD'?null:Uint8Array.from(atob(a.base64),c=>c.charCodeAt(0)),{headers:{'content-type':a.type,'cache-control':'private, max-age=3600','x-content-type-options':'nosniff'}});}
       const type = url.pathname.endsWith('.svg')?'image/svg+xml':url.pathname.endsWith('.webmanifest')?'application/manifest+json':url.pathname.endsWith('.js')?'text/javascript':url.pathname.endsWith('.css')?'text/css':url.pathname.endsWith('.json')?'application/json':'text/html';
-      return new Response(request.method === 'HEAD'?null:assets[url.pathname],{headers:{'content-type':type+';charset=utf-8','cache-control':'private, no-cache',etag:assetTag,'x-content-type-options':'nosniff','referrer-policy':'same-origin','x-robots-tag':'noindex, nofollow','content-security-policy':url.pathname==='/receipt-ocr-worker.js' ? "default-src 'none'; script-src 'self' https://cdn.jsdelivr.net 'wasm-unsafe-eval'; connect-src 'self' https://cdn.jsdelivr.net" : "default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'; base-uri 'self'; frame-ancestors 'self'; form-action 'self'; object-src 'none'"}});
+      return new Response(request.method === 'HEAD'?null:assets[url.pathname],{headers:{'content-type':type+';charset=utf-8','cache-control':'private, no-cache',etag:assetTag,'x-content-type-options':'nosniff','referrer-policy':'same-origin','x-robots-tag':'noindex, nofollow','content-security-policy':url.pathname==='/receipt-ocr-worker.js' ? "default-src 'none'; script-src 'self' https://cdn.jsdelivr.net 'wasm-unsafe-eval'; connect-src 'self' https://cdn.jsdelivr.net" : "default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'; base-uri 'self'; frame-ancestors "+frameAncestors(env)+"; form-action 'self'; object-src 'none'"}});
     } catch (error) {
       const status=error instanceof HttpError?error.status:500;
       if(status>=500&&context?.waitUntil)context.waitUntil(logError(env,url,status,error));else if(status>=500)await logError(env,url,status,error);

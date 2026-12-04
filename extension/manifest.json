@@ -2,8 +2,8 @@
   "manifest_version": 3,
   "name": "Stockroom for Vinted",
   "short_name": "Stockroom",
-  "version": "1.0.0",
-  "description": "Send a Vinted listing to your Stockroom in one tap: what you're selling, or what you just bought.",
+  "version": "1.1.0",
+  "description": "Your whole Stockroom in Chrome's side panel, next to Vinted, plus a one-tap button to add any listing.",
   "icons": {
     "16": "icon-16.png",
     "32": "icon-32.png",
@@ -11,8 +11,7 @@
     "128": "icon-128.png"
   },
   "action": {
-    "default_title": "Stockroom",
-    "default_popup": "popup.html",
+    "default_title": "Open Stockroom",
     "default_icon": {
       "16": "icon-16.png",
       "32": "icon-32.png"
@@ -85,7 +84,8 @@
     }
   ],
   "host_permissions": [
-    "https://*.vinted.net/*"
+    "https://*.vinted.net/*",
+    "https://stockroom.bookednpaid.com/*"
   ],
   "web_accessible_resources": [
     {
@@ -145,5 +145,13 @@
         "https://vinted.dk/*"
       ]
     }
-  ]
+  ],
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAwwBxiUTA4sNxrnsVG64a5ZYZztyxWxG9YsLXAsFBa2GW0B7AUZEkMHb/0KbNZPcK0oFJKeQof3eO9acAY9kq0Q/+GlU6/POWkOEP/Vl/muoX7eJpkCK1Q5t4n1fq348lGTp8Vd3mXLIzWihGcRZ1Ye7wBgovS3v3Z6Li28HRt9+S7YkFkk/eUHMfS3rHCWCSwn4VVTEnOJxRLzxUNeT6OVf3Z8/ZvRYVq2vKpLlDkV69Bd1k3oN+uIn6Hn8sLsEN81QSb8ei9DjJDBksAL3nFj+MJGcbiFfM8IdnEixbE0fyk4cAuH3XJX6NRR8Dz3rnMqKsXPA2visi8gdQ+s/JywIDAQAB",
+  "permissions": [
+    "sidePanel",
+    "storage"
+  ],
+  "side_panel": {
+    "default_path": "panel.html"
+  }
 }

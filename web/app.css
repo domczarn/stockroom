@@ -4317,3 +4317,20 @@ html body .xl-x.armed{font-size:13px;font-weight:700;color:#ffb35c;width:auto;pa
 .pause-picks .secondary{min-height:40px;padding:0 14px}
 .upgrade-toggle [data-interval="year"]{position:relative}
 .upgrade-best{position:absolute;top:-9px;right:10px;font-style:normal;font-size:11px;font-weight:700;padding:2px 8px;border-radius:20px;background:#b9a6ff;color:#17151d}
+/* Inside the Chrome side panel: no install prompt (it's already in Chrome), no extension download card. */
+html.in-panel [data-install-app], html.in-panel .vi-ext { display: none !important; }
+html.in-panel .st-row:has([data-install-app]) { display: none !important; }
+/* Narrow screens (the Chrome side panel goes down to 320px): range and report fit on one line, no scrollbar. */
+@media (max-width: 350px) {
+  html body .mh-pills { gap: 6px !important; overflow: visible !important; }
+  html body .mh-range button { padding: 0 9px !important; font-size: 12px !important; }
+  html body .mh-pills .mh-pill { padding: 0 10px !important; font-size: 12px !important; }
+  html body .mh-pills .mh-pill svg { display: none; }
+}
+/* Thin scrollbars in the side panel: Chrome's desktop ones take a lot of a 320px panel. */
+html.in-panel { scrollbar-width: thin; scrollbar-color: rgba(255,255,255,.18) transparent; }
+html.in-panel ::-webkit-scrollbar { width: 6px; height: 6px; }
+html.in-panel ::-webkit-scrollbar-thumb { background: rgba(255,255,255,.18); border-radius: 6px; }
+@media (max-width: 350px) {
+  html body .s2-money b, html body .s2-money strong { white-space: nowrap; font-size: clamp(16px, 6vw, 22px) !important; letter-spacing: -.02em; }
+}

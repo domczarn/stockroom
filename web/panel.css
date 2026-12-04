@@ -1,0 +1,8 @@
+body{margin:0;background:#121117;color:#f4f2f8;font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,sans-serif}
+.panel-signin{min-height:100vh;display:grid;place-content:center;justify-items:center;gap:6px;padding:24px;text-align:center}
+.panel-signin img{border-radius:22px;margin-bottom:10px}
+.panel-signin h1{margin:0;font-size:22px;letter-spacing:-.02em}
+.panel-signin p{margin:0;color:#b3afc0;max-width:30ch}
+.panel-signin .go{margin:16px 0 8px;display:inline-block;padding:13px 20px;border-radius:14px;background:#f4f2f8;color:#17151d;font-weight:650;text-decoration:none}
+.panel-signin .go:focus-visible{outline:2px solid #b9a6ff;outline-offset:3px}
+.panel-signin .small{font-size:13px;color:#8d8a99}

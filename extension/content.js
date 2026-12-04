@@ -77,7 +77,7 @@
       '<p class="sr-menu-head">Send to Stockroom</p>' +
       '<button type="button" role="menuitem" data-sr="selling"><b>I’m selling this</b><small>Adds it as live stock with this link and price</small></button>' +
       '<button type="button" role="menuitem" data-sr="bought"><b>I just bought this</b><small>Adds it as arriving, with what you paid</small></button>' +
-      '<p class="sr-menu-note">Stockroom opens so you can check it before saving.</p>' +
+      '<p class="sr-menu-note">It opens in Stockroom so you can check it before saving.</p>' +
     '</div>' +
     '<button type="button" class="sr-fab" aria-haspopup="menu" aria-expanded="false"><img alt="" src="' + chrome.runtime.getURL('icon-48.png') + '"><span>Stockroom</span></button>';
   document.documentElement.append(host);

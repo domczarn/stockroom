@@ -80,7 +80,7 @@ document.addEventListener('click',async event=>{
   if(event.target.closest('[data-sign-out]')){
     await fetch('/auth/logout',{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json'},body:'{}'}).catch(()=>{});
     await clearDeviceData();
-    location.href='/login';return;
+    location.href=typeof inPanel!=='undefined'&&inPanel?'/?panel=1':'/login';return;
   }
   const remove=event.target.closest('[data-passkey-remove]');
   if(remove){if(confirm('Remove this passkey? You can still sign in with an email code.'))await loadPasskeys(remove.dataset.passkeyRemove);return;}
