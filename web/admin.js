@@ -20,6 +20,7 @@ const dateGB = iso => iso ? new Date(iso).toLocaleDateString('en-GB', {day: 'num
 const initial = m => esc(((m.username || m.name || m.email || '?')[0] || '?').toUpperCase());
 function planBadge(m) {
   if (m.status === 'suspended') return '<span class="adm-badge bad">Suspended</span>';
+  if (m.trialUntil) return '<span class="adm-badge pro">Trial · ' + Math.max(0, Math.ceil((Date.parse(m.trialUntil) - Date.now()) / 864e5)) + 'd</span>';
   if (m.plan === 'pro') return '<span class="adm-badge pro">' + (m.comped ? 'Pro · comped' : 'Pro') + '</span>';
   return '<span class="adm-badge">Free</span>';
 }
@@ -146,7 +147,7 @@ function admSettings() {
     '<section class="panel"><h2>One-tap Gmail</h2><label class="adm-switch"><input type="checkbox" id="admGmailPublic"' + (s.gmail_public === '1' ? ' checked' : '') + '><span></span><div><b>Let members connect Gmail in one tap</b><small>Leave off until Google has verified Stockroom (paid yearly security check). Members forward their emails instead, which needs no Google approval. You can always connect.</small></div></label>' +
       '<label>Spaces when it’s on<input type="number" id="admGmailCap" min="0" max="100000" step="1" inputmode="numeric" value="' + esc(s.gmail_cap) + '"></label><p class="footnote">Unverified, Google allows 100 people in the app’s lifetime. People already connected keep working.</p></section>' +
     '<section class="panel"><h2>Company details</h2><p>Shown on the Privacy policy and Terms.</p><label>Company number<input id="admCompanyNumber" maxlength="12" value="' + esc(s.company_number) + '" placeholder="e.g. 12345678"></label><label>Registered office address<input id="admCompanyAddress" maxlength="200" value="' + esc(s.company_address) + '" placeholder="Street, town, postcode"></label></section>' +
-    '<section class="panel"><h2>Free plan</h2><label>New items per month on Free<input type="number" id="admFreeLimit" min="0" max="10000" step="1" inputmode="numeric" value="' + esc(s.free_limit) + '"></label><p class="footnote">Pro is always unlimited. Changes apply immediately.</p></section>' +
+    '<section class="panel"><h2>Free plan</h2><label>New items per month on Free<input type="number" id="admFreeLimit" min="0" max="10000" step="1" inputmode="numeric" value="' + esc(s.free_limit) + '"></label><label>Free Pro trial for new accounts (days, 0 = off)<input type="number" id="admTrialDays" min="0" max="90" step="1" inputmode="numeric" value="' + esc(s.trial_days ?? '21') + '"></label><p class="footnote">Pro is always unlimited. Changes apply immediately.</p></section>' +
     '<section class="panel"><h2>Announcement banner</h2><p>Shows at the top of the app for every member. Good for updates, new features or downtime.</p>' +
     '<label>Message<textarea id="admAnnouncement" rows="3" maxlength="280" placeholder="e.g. New: Pip can now write your Vinted listings.">' + esc(s.announcement) + '</textarea></label>' +
     '<label>Style<select id="admTone">' + [['info', 'Info (violet)'], ['success', 'Good news (green)'], ['warning', 'Warning (amber)']].map(([k, l]) => '<option value="' + k + '"' + (k === s.announcement_tone ? ' selected' : '') + '>' + l + '</option>').join('') + '</select></label>' +
@@ -257,7 +258,7 @@ document.addEventListener('click', async event => {
     const button = t.closest('[data-adm-save-settings]'); button.disabled = true;
     try {
       const {settings} = await api('/api/admin/settings', {method: 'PUT', body: JSON.stringify({
-        signups_open: document.getElementById('admSignups').checked, free_limit: Number(document.getElementById('admFreeLimit').value),
+        signups_open: document.getElementById('admSignups').checked, free_limit: Number(document.getElementById('admFreeLimit').value), trial_days: Number(document.getElementById('admTrialDays').value),
         announcement: document.getElementById('admAnnouncement').value, announcement_tone: document.getElementById('admTone').value, announcement_on: document.getElementById('admAnnounceOn').checked,
         gmail_cap: Number(document.getElementById('admGmailCap').value), gmail_public: document.getElementById('admGmailPublic').checked, company_number: document.getElementById('admCompanyNumber').value, company_address: document.getElementById('admCompanyAddress').value})});
       adminData.settings = settings; account.announcement = settings.announcement_on === '1' && settings.announcement ? {text: settings.announcement, tone: settings.announcement_tone} : null;

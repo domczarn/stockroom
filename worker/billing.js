@@ -79,12 +79,31 @@ async function applySubscription(env, accountId, sub) {
     .bind(live ? 'pro' : 'free', until, sub?.id || null, typeof sub?.customer === 'string' ? sub.customer : sub?.customer?.id || null, accountId).run();
 }
 
+// New accounts get Pro free for a while (21 days by default, no card). Counted from when the account was made,
+// so it can't be restarted. Admin → Settings can change the length, or set 0 to turn trials off.
+export const TRIAL_DAYS = 21;
+async function trialDays(env) {
+  try {
+    const r = await env.DB.prepare("SELECT value FROM app_settings WHERE key = 'trial_days'").first();
+    const n = r ? Number(r.value) : TRIAL_DAYS;
+    return Number.isInteger(n) && n >= 0 && n <= 90 ? n : TRIAL_DAYS;
+  } catch { return TRIAL_DAYS; }
+}
+export function trialEndsAt(createdAt, days) {
+  const t = Date.parse(createdAt || '');
+  return Number.isFinite(t) && days > 0 ? t + days * 864e5 : 0;
+}
+
 // The single source of truth for what someone can use.
 export async function planFor(env, user) {
   if (!user) return {plan: 'free'};
   if (user.admin) return {plan: 'pro', owner: true};
   const row = await env.DB.prepare('SELECT * FROM accounts WHERE id = ?').bind(user.id).first().catch(() => null);
-  if (!row || row.plan !== 'pro') return {plan: 'free', customer: Boolean(row?.stripe_customer)};
+  if (!row || row.plan !== 'pro') {
+    const days = await trialDays(env), end = trialEndsAt(row?.created_at, days);
+    if (end > Date.now()) return {plan: 'pro', trial: true, until: new Date(end).toISOString(), trialDays: days, customer: Boolean(row?.stripe_customer)};
+    return {plan: 'free', customer: Boolean(row?.stripe_customer), ...(end ? {trialEnded: new Date(end).toISOString()} : {})};
+  }
   if (row.plan_until && Date.parse(row.plan_until) > Date.now()) return {plan: 'pro', until: row.plan_until, customer: Boolean(row.stripe_customer)};
   // Paid period ran out: ask Stripe whether it renewed.
   if (row.stripe_subscription && env.STRIPE_SECRET_KEY) {
@@ -152,7 +171,7 @@ export async function billingRoute(request, url, env, user) {
   if (url.pathname === '/api/billing/checkout') {
     if (user.admin) throw new HttpError(400, 'The owner account already has everything.');
     const interval = body.interval === 'year' ? 'year' : 'month';
-    if (await isPro(env, user)) throw new HttpError(409, 'You’re already on Pro. Use Manage billing to switch.');
+    { const p = await planFor(env, user); if (p.plan === 'pro' && !p.trial) throw new HttpError(409, 'You’re already on Pro. Use Manage billing to switch.'); }
     const row = await account(env, user);
     const params = {
       mode: 'subscription', client_reference_id: user.id, allow_promotion_codes: true,

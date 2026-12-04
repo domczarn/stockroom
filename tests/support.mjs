@@ -9,6 +9,8 @@ export function serviceHeaders(expires=Math.floor(Date.now()/1000)+120){
 export function environment(){
  const sql=new DatabaseSync(':memory:');
  for(const file of readdirSync('drizzle').filter(f=>f.endsWith('.sql')).sort())sql.exec(readFileSync('drizzle/'+file,'utf8'));
+ // Most tests describe a plain Free account; the trial has its own tests (billing-trial.test.mjs) that switch it on.
+ sql.prepare("INSERT OR REPLACE INTO app_settings (key,value,updated_at) VALUES ('trial_days','0','2026-01-01')").run();
  const DB={prepare(query){let args=[];return {bind(...values){args=values;return this;},async first(){return sql.prepare(query).get(...args)||null;},async all(){return {results:sql.prepare(query).all(...args)};},async run(){const r=sql.prepare(query).run(...args);return {meta:{changes:Number(r.changes)}};}};},async batch(statements){const out=[];for(const st of statements)out.push(await st.run());return out;}};
  const objects=new Map();const BUCKET={async put(key,bytes,options){objects.set(key,{body:bytes,httpMetadata:options.httpMetadata});},async get(key){return objects.get(key)||null;}};
  // Stand-in for Cloudflare static assets: serves dist/client like the edge does.

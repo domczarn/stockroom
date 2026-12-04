@@ -17,6 +17,14 @@ function billingPanel() {
   const b = billingInfo;
   if (!b) return '<div class="billing-box" id="billingBox">' + srWait('Checking your plan…', {small: true, ghost: false}) + '</div>';
   if (b.owner) return '<div class="billing-box" id="billingBox"><div class="plan-head"><span class="plan-badge pro">Owner</span><strong>Everything included</strong></div><p class="footnote">The owner account always has every Pro feature.</p></div>';
+  if (b.plan === 'pro' && b.trial) {
+    const left = Math.max(0, Math.ceil((Date.parse(b.until) - Date.now()) / 864e5));
+    const date = new Date(b.until).toLocaleDateString('en-GB', {day: 'numeric', month: 'long'});
+    return '<div class="billing-box" id="billingBox"><div class="plan-head"><span class="plan-badge pro">Pro trial</span><strong>' + left + ' day' + (left === 1 ? '' : 's') + ' of Pro left, free</strong></div>' +
+      '<div class="plan-meter" role="progressbar" aria-label="Trial days used" aria-valuemin="0" aria-valuemax="' + (b.trialDays || 21) + '" aria-valuenow="' + ((b.trialDays || 21) - left) + '"><span data-w="' + Math.round(((b.trialDays || 21) - left) / (b.trialDays || 21) * 100) + '"></span></div>' +
+      '<p class="footnote">Everything in Pro until ' + esc(date) + '. No card needed. After that you keep all your stock and sales and go back to Free (20 new items a month) unless you subscribe.</p>' +
+      '<button type="button" class="action" data-go-pro>Keep Pro · from £5 a month</button></div>';
+  }
   if (b.plan === 'pro') {
     const date = b.until ? new Date(b.until).toLocaleDateString('en-GB', {day: 'numeric', month: 'long', year: 'numeric'}) : '';
     return '<div class="billing-box" id="billingBox"><div class="plan-head"><span class="plan-badge pro">Pro</span><strong>Unlimited stock, Gmail auto-updates and Pip AI</strong></div>' +

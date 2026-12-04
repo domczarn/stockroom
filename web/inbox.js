@@ -70,6 +70,7 @@ function ibSmartEntries() {
       keys: ['collect:' + p.tracking], open: {collect: p.tracking}, actions: [{label: 'Show QR', data: {collectShow: p.tracking}, primary: true}]});
   }
   if (typeof xlInboxEntries === 'function') out.push(...xlInboxEntries());
+  if (typeof trialInboxEntries === 'function') out.push(...trialInboxEntries());
   // Bought but not arrived after a week.
   for (const item of items) {
     if (typeof stockWorkflow !== 'function' || stockWorkflow(item) !== 'arriving') continue;
@@ -218,6 +219,7 @@ async function ibAct(entry, action) {
     toast('Asking price now ' + gbp(price) + '. Change it on Vinted too.');
     return;
   }
+  if (action.ib === 'go-pro') { if (typeof openUpgrade === 'function') openUpgrade('Keep Pip, haul mode and unlimited stock.'); return; }
   if (action.href) { window.open(action.href, '_blank', 'noopener'); return; }
   if (action.ib === 'delist') {
     const item = db.items.find(i => i.id === action.id);

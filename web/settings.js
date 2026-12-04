@@ -51,7 +51,7 @@ function organisedSettings(){
  return conflict+'<div class="settings-layout st-layout"><div class="settings-navigation" role="navigation" aria-label="Settings sections">'+settingsSections.map(([id,title,description])=>'<button type="button" data-settings-section="'+id+'" aria-controls="settingsHeading-'+id+'" '+(id===settingsSection?'aria-current="page"':'')+'>'+stIcon(id)+'<span><strong>'+title+'</strong><small>'+description+'</small></span></button>').join('')+'</div><div class="settings-content">'+
  settingsPanel('account','Account & sign-in','Your sign-in, passkeys and this device.',stAccountBody())+
  settingsPanel('business','Business','How you trade, so your books and tax estimates fit.',typeof businessPanel==='function'?businessPanel():'')+
- settingsPanel('plan','Plan & billing','Free covers 20 new items a month. Pro is unlimited, with Gmail auto-updates and Pip AI.',billingPanel())+
+ settingsPanel('plan','Plan & billing','New accounts get 21 days of Pro free. Free covers 20 new items a month; Pro is unlimited, with every sale tracked and Pip AI.',billingPanel())+
  settingsPanel('privacy','Profile & privacy','How you appear and what you share with the community.',profileSettingsForm())+
  settingsPanel('connections','Connections','The inbox that receives your Vinted emails.',(typeof region==='function'&&!region().email?'<p class="st-note-box">Stockroom reads UK and Irish Vinted emails so far. '+esc(region().site)+' emails are in a different language and format, so sales there need adding by hand or telling Pip for now.</p>':'')+gmailView(true)+(account.role==='admin'?vintedEmailPanel():''))+
  settingsPanel('notifications','Notifications','Emails from Pip, sounds and push alerts.',stNotificationsBody())+

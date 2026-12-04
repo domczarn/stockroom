@@ -68,7 +68,7 @@ const HELP_TOPICS = [
   {id: 'care', title: 'Customer care', tabs: ['Customer care'], body: [
     'Ready-made messages for each step of an order, from thank you to on its way. They fill in the buyer and the piece for you. Copy, tweak, paste into Vinted.']},
   {id: 'plans', keys: 'pro price cost subscription upgrade cancel', title: 'Free vs Pro', tabs: [], body: [
-    ['Free: 20 new items a month, email tracking for 20 sales a month, 5 Pip price checks and 3 Buy or pass scans a day.', 'Pro: unlimited items, every sale tracked, and all of Pip (Snap to stock, Write with Pip, Tell Pip, Buy or pass, Flaw finder, cross-listing copy).'],
+    ['New accounts: 21 days of Pro free, no card. When it ends you keep everything and drop to Free unless you subscribe.', 'Free: 20 new items a month, email tracking for 20 sales a month, 5 Pip price checks and 3 Buy or pass scans a day.', 'Pro: unlimited items, every sale tracked, and all of Pip (Snap to stock, Write with Pip, Tell Pip, Buy or pass, Flaw finder, cross-listing copy).'],
     'Upgrade or cancel in Account → Settings → Plan & billing.']},
   {id: 'data', title: 'Your data, backups and privacy', tabs: ['Account'], body: [
     ['Your stock lives in your own private workspace. Nobody else can see it.', 'Account → Settings → Data & backups: download a full backup any time, or restore one.', 'Your public profile only shows what you choose in Profile & privacy.']]},

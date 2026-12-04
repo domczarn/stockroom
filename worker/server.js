@@ -220,7 +220,7 @@ export default {
         const result=await socialRoute(request,url,env,user,context);
         if(result)return json(result);
       }
-      if (url.pathname === '/api/me' && request.method === 'GET') return json({user:{id:user.id,email:user.email,role:user.admin?'admin':'member'},profile:await ownProfile(env,user),plan:(await planFor(env,user)).plan,announcement:await (async()=>{const a=await appSettings(env);return a.announcement_on==='1'&&a.announcement?{text:a.announcement,tone:a.announcement_tone}:null;})(),sessionManagedBy:'Stockroom'});
+      if (url.pathname === '/api/me' && request.method === 'GET') return json({user:{id:user.id,email:user.email,role:user.admin?'admin':'member'},profile:await ownProfile(env,user),...(p=>({plan:p.plan,...(p.trial?{trialUntil:p.until}:{}),...(p.trialEnded?{trialEnded:p.trialEnded}:{})}))(await planFor(env,user)),announcement:await (async()=>{const a=await appSettings(env);return a.announcement_on==='1'&&a.announcement?{text:a.announcement,tone:a.announcement_tone}:null;})(),sessionManagedBy:'Stockroom'});
       if (url.pathname === '/api/feeds') return await feedsApi(request,url,env,user.id);
       if (url.pathname === '/api/workspace') {
         const owner=url.searchParams.get('owner')||user.id;

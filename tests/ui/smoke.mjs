@@ -826,6 +826,26 @@ for (const viewport of [{width: 390, height: 844}, {width: 1440, height: 900}]) 
     await page.evaluate(async () => { localStorage.removeItem('stockroom-collected'); await persist(window.__colBefore); navigate('Dashboard'); render(); });
     await page.waitForFunction(() => !cloudSaving);
   });
+  await check('pro trial: plan panel and bell show days left, then the end', viewport, async page => {
+    const out = await page.evaluate(() => {
+      const saved = {trialUntil: account.trialUntil, trialEnded: account.trialEnded, plan: account.plan, billing: billingInfo};
+      try {
+        account.trialUntil = new Date(Date.now() + 2 * 864e5 - 60000).toISOString();
+        billingInfo = {plan: 'pro', trial: true, until: account.trialUntil, trialDays: 21, used: 3, limit: 20};
+        settingsSection = 'plan'; navigate('Account'); render();
+        const panel = document.querySelector('[data-settings-panel="plan"]').textContent;
+        const soon = ibEntries().find(e => e.id === 'trial-ending');
+        account.trialUntil = new Date(Date.now() + 10 * 864e5).toISOString();
+        const calm = ibEntries().find(e => e.id === 'trial-on');
+        account.trialUntil = null; account.plan = 'free'; account.trialEnded = new Date(Date.now() - 864e5).toISOString();
+        const ended = ibEntries().find(e => e.id === 'trial-ended');
+        return [/Pro trial/.test(panel), /2 days of Pro left/.test(panel), soon?.group, soon?.title, calm?.group, ended?.group].join('|');
+      } finally {
+        Object.assign(account, {trialUntil: saved.trialUntil, trialEnded: saved.trialEnded, plan: saved.plan}); billingInfo = saved.billing; settingsSection = 'account'; navigate('Dashboard'); render();
+      }
+    });
+    assert.equal(out, 'true|true|soon|Your Pro trial ends in 2 days|good|look');
+  });
   await check('extension hand-off: a Vinted listing opens Add stock filled in and saves as live', viewport, async page => {
     await page.waitForFunction(() => !cloudSaving && !pendingLocal);
     const before = await page.evaluate(() => db.items.length);

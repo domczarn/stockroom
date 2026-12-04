@@ -821,7 +821,7 @@ $('upload').onchange=async e=>{try{const file=e.target.files[0];if(!file)return;
   // Ask for your account and your workspace at the same time instead of one after the other.
   const workspaceEarly=api('/api/workspace').then(value=>({value}),error=>({error}));
   try{
-    const result=await api('/api/me');account=result.user;account.plan=result.plan||'free';account.announcement=result.announcement||null;workspaceOwner=account.id;if(typeof billingReturn==='function')setTimeout(()=>void billingReturn(),0);
+    const result=await api('/api/me');account=result.user;account.plan=result.plan||'free';account.trialUntil=result.trialUntil||null;account.trialEnded=result.trialEnded||null;account.announcement=result.announcement||null;workspaceOwner=account.id;if(typeof billingReturn==='function')setTimeout(()=>void billingReturn(),0);
     $('adminMenu').hidden=$('adminNav').hidden=account.role!=='admin';$('refreshImports').hidden=account.role!=='admin';
     applyProfile(result.profile);$('menuRole').textContent=account.role==='admin'?'Administrator':'Member';
     try{storage=await openStorage();}catch{storage=null;}
