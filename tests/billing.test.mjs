@@ -28,6 +28,13 @@ function fakeStripe(env) {
     if (u.pathname === '/v1/checkout/sessions' && init.method === 'POST') return ok({url: 'https://checkout.stripe.com/c/pay/cs_test_abcdefghijk'});
     if (u.pathname.startsWith('/v1/checkout/sessions/')) return ok({client_reference_id: 'member-a', status: 'complete', customer: 'cus_123', subscription});
     if (u.pathname === '/v1/billing_portal/sessions') return ok({url: 'https://billing.stripe.com/p/session/x'});
+    if (u.pathname.startsWith('/v1/subscriptions/') && init.method === 'POST') {
+      const f = new URLSearchParams(String(init.body));
+      if (f.has('pause_collection') && f.get('pause_collection') === '') delete subscription.pause_collection;
+      if (f.get('pause_collection[behavior]')) subscription.pause_collection = {behavior: f.get('pause_collection[behavior]'), resumes_at: Number(f.get('pause_collection[resumes_at]'))};
+      if (f.has('metadata[paid_until]')) subscription.metadata = {...subscription.metadata, paid_until: f.get('metadata[paid_until]')};
+      return ok(subscription);
+    }
     if (u.pathname.startsWith('/v1/subscriptions/')) return ok(subscription);
     return new Response('{}', {status: 404});
   };
@@ -131,4 +138,36 @@ test('if Managed Payments is not switched on yet, checkout still works', async (
   const posts = calls.filter(c => c.path === '/v1/checkout/sessions' && c.method === 'POST');
   assert.equal(posts.length, 2);
   assert.doesNotMatch(decodeURIComponent(posts[1].body), /managed_payments/);
+});
+
+test('pause instead of cancel: Pro to the end of the paid month, then Free, then back when billing restarts', async () => {
+  const env = environment();
+  fakeStripe(env);
+  await call(env, '/api/billing/checkout', 'a', 'POST', {interval: 'month'});
+  await call(env, '/api/billing/confirm', 'a', 'POST', {sessionId: 'cs_test_abcdefghijk'});
+  assert.equal((await call(env, '/api/billing', 'a')).data.plan, 'pro');
+  const paused = await call(env, '/api/billing/pause', 'a', 'POST', {months: 2});
+  assert.equal(paused.status, 200, JSON.stringify(paused.data));
+  assert.equal(paused.data.paused, true); assert.equal(paused.data.plan, 'pro');
+  const days = (Date.parse(paused.data.resumesAt) - Date.now()) / 864e5;
+  assert.ok(days > 89 && days < 91, 'resumes after the paid month plus 2 months, got ' + days);
+  assert.equal((await call(env, '/api/billing/pause', 'a', 'POST', {months: 1})).status, 409);
+  assert.equal((await call(env, '/api/billing/checkout', 'a', 'POST', {interval: 'year'})).status, 409);
+  // The paid month runs out while paused: Free, with the resume date remembered.
+  env.sql.prepare("UPDATE accounts SET plan_until = ? WHERE id = 'member-a'").run(new Date(Date.now() - 1000).toISOString());
+  const sub = await (await env.STRIPE_FETCH('https://api.stripe.com/v1/subscriptions/sub_123', {method: 'GET', headers: {}})).json();
+  sub.metadata.paid_until = new Date(Date.now() - 864e5).toISOString();
+  await env.STRIPE_FETCH('https://api.stripe.com/v1/subscriptions/sub_123', {method: 'POST', headers: {}, body: 'metadata[paid_until]=' + encodeURIComponent(sub.metadata.paid_until)});
+  const during = await call(env, '/api/billing', 'a');
+  assert.equal(during.data.plan, 'free'); assert.equal(during.data.paused, true);
+  assert.equal(env.sql.prepare("SELECT plan FROM accounts WHERE id = 'member-a'").get().plan, 'paused');
+  assert.equal((await call(env, '/api/workspace', 'a', 'PUT', {data: workspace(25), revision: null})).status, 402);
+  // Resume: billing restarts and Pro is back.
+  const back = await call(env, '/api/billing/resume', 'a', 'POST', {});
+  assert.equal(back.status, 200); assert.equal(back.data.plan, 'pro'); assert.equal(back.data.paused, false);
+  // Stripe restarting billing by itself (resume date passed) is picked up on the next check.
+  await call(env, '/api/billing/pause', 'a', 'POST', {months: 1});
+  env.sql.prepare("UPDATE accounts SET plan = 'paused', plan_until = ? WHERE id = 'member-a'").run(new Date(Date.now() - 1000).toISOString());
+  await env.STRIPE_FETCH('https://api.stripe.com/v1/subscriptions/sub_123', {method: 'POST', headers: {}, body: 'pause_collection='});
+  assert.equal((await call(env, '/api/billing', 'a')).data.plan, 'pro');
 });

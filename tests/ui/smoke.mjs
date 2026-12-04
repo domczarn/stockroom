@@ -826,6 +826,21 @@ for (const viewport of [{width: 390, height: 844}, {width: 1440, height: 900}]) 
     await page.evaluate(async () => { localStorage.removeItem('stockroom-collected'); await persist(window.__colBefore); navigate('Dashboard'); render(); });
     await page.waitForFunction(() => !cloudSaving);
   });
+  await check('plan panel: pause choices for paying members, paused state with resume', viewport, async page => {
+    const out = await page.evaluate(() => {
+      const saved = billingInfo;
+      try {
+        billingInfo = {plan: 'pro', until: new Date(Date.now() + 20 * 864e5).toISOString(), customer: true, paused: false};
+        settingsSection = 'plan'; navigate('Account'); render();
+        const picks = [...document.querySelectorAll('[data-settings-panel="plan"] [data-billing-pause]')].map(b => b.textContent).join(',');
+        billingInfo = {plan: 'free', paused: true, resumesAt: '2027-03-01T00:00:00Z', customer: true};
+        render();
+        const p = document.querySelector('[data-settings-panel="plan"]');
+        return [picks, /Paused/.test(p.textContent), /1 March/.test(p.textContent), !!p.querySelector('[data-billing-resume]')].join('|');
+      } finally { billingInfo = saved; settingsSection = 'account'; navigate('Dashboard'); render(); }
+    });
+    assert.equal(out, '1 month,2 months,3 months|true|true|true');
+  });
   await check('pro trial: plan panel and bell show days left, then the end', viewport, async page => {
     const out = await page.evaluate(() => {
       const saved = {trialUntil: account.trialUntil, trialEnded: account.trialEnded, plan: account.plan, billing: billingInfo};

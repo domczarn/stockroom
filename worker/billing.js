@@ -72,9 +72,25 @@ async function account(env, user) {
 }
 
 const periodEnd = sub => (sub.items?.data?.[0]?.current_period_end || sub.current_period_end || 0) * 1000;
+// A paused subscription isn't charged, so Pro runs to the end of what was already paid for (kept in the
+// subscription's metadata when pausing) and switches back on when billing resumes.
+function proUntil(sub) {
+  if (!sub || !LIVE.has(sub.status)) return null;
+  if (sub.pause_collection) {
+    const paid = Date.parse(sub.metadata?.paid_until || '');
+    return Number.isFinite(paid) && paid > Date.now() ? new Date(paid + GRACE_MS).toISOString() : null;
+  }
+  return new Date(periodEnd(sub) + GRACE_MS).toISOString();
+}
+const pauseInfo = sub => sub?.pause_collection ? {paused: true, resumesAt: new Date(sub.pause_collection.resumes_at * 1000).toISOString(), paidUntil: sub.metadata?.paid_until || null} : {paused: false};
 async function applySubscription(env, accountId, sub) {
-  const live = sub && LIVE.has(sub.status);
-  const until = live ? new Date(periodEnd(sub) + GRACE_MS).toISOString() : null;
+  const until = proUntil(sub), live = Boolean(until);
+  // Paused and the paid time has run out: remember when billing restarts, so the plan check asks Stripe again then.
+  if (!live && sub && LIVE.has(sub.status) && sub.pause_collection) {
+    await env.DB.prepare("UPDATE accounts SET plan = 'paused', plan_until = ?, stripe_subscription = ?, stripe_customer = COALESCE(?, stripe_customer) WHERE id = ?")
+      .bind(new Date(sub.pause_collection.resumes_at * 1000).toISOString(), sub.id, typeof sub.customer === 'string' ? sub.customer : sub.customer?.id || null, accountId).run();
+    return;
+  }
   await env.DB.prepare('UPDATE accounts SET plan = ?, plan_until = ?, stripe_subscription = ?, stripe_customer = COALESCE(?, stripe_customer) WHERE id = ?')
     .bind(live ? 'pro' : 'free', until, sub?.id || null, typeof sub?.customer === 'string' ? sub.customer : sub?.customer?.id || null, accountId).run();
 }
@@ -99,6 +115,15 @@ export async function planFor(env, user) {
   if (!user) return {plan: 'free'};
   if (user.admin) return {plan: 'pro', owner: true};
   const row = await env.DB.prepare('SELECT * FROM accounts WHERE id = ?').bind(user.id).first().catch(() => null);
+  if (row?.plan === 'paused' && row.stripe_subscription && env.STRIPE_SECRET_KEY && Date.parse(row.plan_until || '') <= Date.now()) {
+    try {
+      const sub = await stripe(env, 'GET', '/subscriptions/' + encodeURIComponent(row.stripe_subscription));
+      await applySubscription(env, row.id, sub);
+      const until = proUntil(sub);
+      if (until) return {plan: 'pro', until, customer: true};
+    } catch {}
+  }
+  if (row?.plan === 'paused') return {plan: 'free', paused: true, customer: Boolean(row.stripe_customer)};
   if (!row || row.plan !== 'pro') {
     const days = await trialDays(env), end = trialEndsAt(row?.created_at, days);
     if (end > Date.now()) return {plan: 'pro', trial: true, until: new Date(end).toISOString(), trialDays: days, customer: Boolean(row?.stripe_customer)};
@@ -110,7 +135,9 @@ export async function planFor(env, user) {
     try {
       const sub = await stripe(env, 'GET', '/subscriptions/' + encodeURIComponent(row.stripe_subscription));
       await applySubscription(env, row.id, sub);
-      if (LIVE.has(sub.status)) return {plan: 'pro', until: new Date(periodEnd(sub) + GRACE_MS).toISOString(), customer: true};
+      const until = proUntil(sub);
+      if (until) return {plan: 'pro', until, customer: true};
+      if (LIVE.has(sub.status) && sub.pause_collection) return {plan: 'free', paused: true, customer: true};
     } catch (error) {
       // Stripe unreachable or erroring: don't lock a paying customer out. But "no such subscription" means it's gone.
       if (error?.stripeStatus !== 404) return {plan: 'pro', until: row.plan_until, customer: true};
@@ -153,7 +180,13 @@ export async function billingRoute(request, url, env, user) {
   if (url.pathname === '/api/billing/iap/sync' && request.method === 'POST') return iapSyncRoute(request, env, user);
   if (url.pathname === '/api/billing' && request.method === 'GET') {
     const plan = await planFor(env, user);
-    return {...plan, used: await itemsThisMonth(env, user.id), limit: await freeLimit(env), prices: {month: PRICES.month.label, year: PRICES.year.label}, ready: Boolean(env.STRIPE_SECRET_KEY), iap: iapConfig(env)};
+    // Paying members see whether they're paused (one Stripe lookup, only for them).
+    let pause = {};
+    if (plan.customer && !plan.trial && env.STRIPE_SECRET_KEY) {
+      const row = await env.DB.prepare('SELECT stripe_subscription FROM accounts WHERE id = ?').bind(user.id).first().catch(() => null);
+      if (row?.stripe_subscription) pause = await stripe(env, 'GET', '/subscriptions/' + encodeURIComponent(row.stripe_subscription)).then(pauseInfo).catch(() => ({}));
+    }
+    return {...plan, ...pause, used: await itemsThisMonth(env, user.id), limit: await freeLimit(env), prices: {month: PRICES.month.label, year: PRICES.year.label}, ready: Boolean(env.STRIPE_SECRET_KEY), iap: iapConfig(env)};
   }
   if (request.method !== 'POST') throw new HttpError(405, 'Method not allowed.');
   const body = await readBody(request, 4000) || {};
@@ -171,7 +204,7 @@ export async function billingRoute(request, url, env, user) {
   if (url.pathname === '/api/billing/checkout') {
     if (user.admin) throw new HttpError(400, 'The owner account already has everything.');
     const interval = body.interval === 'year' ? 'year' : 'month';
-    { const p = await planFor(env, user); if (p.plan === 'pro' && !p.trial) throw new HttpError(409, 'You’re already on Pro. Use Manage billing to switch.'); }
+    { const p = await planFor(env, user); if (p.plan === 'pro' && !p.trial) throw new HttpError(409, 'You’re already on Pro. Use Manage billing to switch.'); if (p.paused) throw new HttpError(409, 'Your Pro is paused. Resume it in Settings → Plan & billing.'); }
     const row = await account(env, user);
     const params = {
       mode: 'subscription', client_reference_id: user.id, allow_promotion_codes: true,
@@ -212,6 +245,32 @@ export async function billingRoute(request, url, env, user) {
     if (!row?.stripe_customer) throw new HttpError(400, 'No billing account yet.');
     const portal = await stripe(env, 'POST', '/billing_portal/sessions', {customer: row.stripe_customer, return_url: origin + '/?billing=refresh'});
     return {url: portal.url};
+  }
+  // Take a break instead of cancelling: no charges for 1 to 3 months, then billing restarts on its own.
+  if (url.pathname === '/api/billing/pause' || url.pathname === '/api/billing/resume') {
+    const row = await account(env, user);
+    if (!row?.stripe_subscription) throw new HttpError(400, 'There’s no Pro subscription to pause.');
+    const sub = await stripe(env, 'GET', '/subscriptions/' + encodeURIComponent(row.stripe_subscription));
+    if (!LIVE.has(sub.status)) throw new HttpError(400, 'Your subscription isn’t active.');
+    let next;
+    if (url.pathname === '/api/billing/resume') {
+      if (!sub.pause_collection) throw new HttpError(400, 'Your subscription isn’t paused.');
+      next = await stripe(env, 'POST', '/subscriptions/' + sub.id, {pause_collection: '', metadata: {paid_until: ''}});
+    } else {
+      const months = [1, 2, 3].includes(Number(body.months)) ? Number(body.months) : 1;
+      if (sub.pause_collection) throw new HttpError(409, 'It’s already paused.');
+      if (sub.cancel_at_period_end) throw new HttpError(409, 'It’s already set to cancel. Undo that in Manage billing first.');
+      const paidUntil = new Date(periodEnd(sub)).toISOString();
+      const resumes = Math.floor((periodEnd(sub) + months * 30 * 864e5) / 1000);
+      try {
+        next = await stripe(env, 'POST', '/subscriptions/' + sub.id, {pause_collection: {behavior: 'void', resumes_at: resumes}, metadata: {paid_until: paidUntil}});
+      } catch (error) {
+        if (error.stripeStatus === 400) throw new HttpError(400, 'Pausing isn’t available for this subscription. You can cancel in Manage billing and come back any time.');
+        throw error;
+      }
+    }
+    await applySubscription(env, user.id, next);
+    return {...await planFor(env, user), ...pauseInfo(next)};
   }
   if (url.pathname === '/api/billing/refresh') {
     const row = await account(env, user);

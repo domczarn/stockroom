@@ -25,11 +25,19 @@ function billingPanel() {
       '<p class="footnote">Everything in Pro until ' + esc(date) + '. No card needed. After that you keep all your stock and sales and go back to Free (20 new items a month) unless you subscribe.</p>' +
       '<button type="button" class="action" data-go-pro>Keep Pro · from £5 a month</button></div>';
   }
+  const gb = iso => new Date(iso).toLocaleDateString('en-GB', {day: 'numeric', month: 'long'});
+  if (b.paused) {
+    return '<div class="billing-box" id="billingBox"><div class="plan-head"><span class="plan-badge">Paused</span><strong>No charges until ' + esc(gb(b.resumesAt)) + '</strong></div>' +
+      '<p class="footnote">' + (b.plan === 'pro' && b.paidUntil ? 'Pro stays on until ' + esc(gb(b.paidUntil)) + ', the end of what you’ve paid for. ' : 'You’re on Free for now, with all your stock and sales kept. ') + 'Billing and Pro restart on ' + esc(gb(b.resumesAt)) + ' by themselves.</p>' +
+      '<button type="button" class="action" data-billing-resume>Resume Pro now</button>' +
+      (b.customer ? '<button type="button" class="link" data-billing-portal>Manage billing</button>' : '') + '</div>';
+  }
   if (b.plan === 'pro') {
     const date = b.until ? new Date(b.until).toLocaleDateString('en-GB', {day: 'numeric', month: 'long', year: 'numeric'}) : '';
     return '<div class="billing-box" id="billingBox"><div class="plan-head"><span class="plan-badge pro">Pro</span><strong>Unlimited stock, Gmail auto-updates and Pip AI</strong></div>' +
       (date ? '<p class="footnote">Paid up to ' + esc(date) + '. Renews automatically unless you cancel.</p>' : '') +
-      (b.customer ? '<div class="settings-action-row"><div><h3>Manage billing</h3><p>Change card, switch monthly or yearly, get invoices or cancel.</p></div><button type="button" class="secondary" data-billing-portal>Manage billing</button></div>' : '') + '</div>';
+      (b.customer ? '<div class="settings-action-row"><div><h3>Manage billing</h3><p>Change card, switch monthly or yearly, get invoices or cancel.</p></div><button type="button" class="secondary" data-billing-portal>Manage billing</button></div>' +
+        '<div class="settings-action-row pause-row"><div><h3>Taking a break?</h3><p>Pause instead of cancelling: no charges for a while, everything kept, and Pro comes back by itself.</p></div><div class="pause-picks" role="group" aria-label="Pause for">' + [1, 2, 3].map(m => '<button type="button" class="secondary" data-billing-pause="' + m + '">' + m + (m === 1 ? ' month' : ' months') + '</button>').join('') + '</div></div>' : '') + '</div>';
   }
   const pct = Math.min(100, Math.round(b.used / b.limit * 100));
   return '<div class="billing-box" id="billingBox"><div class="plan-head"><span class="plan-badge">Free</span><strong>' + b.used + ' of ' + b.limit + ' new items this month</strong></div>' +
@@ -52,7 +60,7 @@ function upgradeSheet() {
     '<img src="/pip-orb.svg" width="120" height="120" alt="" class="orb-hero"><span class="eyebrow">STOCKROOM PRO</span><h2>Let Pip do the boring bits</h2><p id="upgradeReason" class="upgrade-reason"></p>' +
     '<ul class="upgrade-features">' + PRO_FEATURES.map(([t, d]) => '<li><strong>' + t + '</strong><span>' + d + '</span></li>').join('') + '</ul>' +
     '<div class="upgrade-toggle" role="radiogroup" aria-label="Billing">' +
-    '<button type="button" role="radio" data-interval="year"><strong>£60 a year</strong><span>£5 a month · save £24</span></button>' +
+    '<button type="button" role="radio" data-interval="year"><em class="upgrade-best">Best value</em><strong>£60 a year</strong><span>£5 a month · save £24</span></button>' +
     '<button type="button" role="radio" data-interval="month"><strong>£7 a month</strong><span>Cancel any time</span></button></div>' +
     '<button type="button" class="action" id="upgradeGo">Continue to secure payment</button><p id="upgradeError" role="alert" class="footnote"></p>' +
     '<p class="footnote">Payments by Stripe. Cancel any time in Settings → Plan & billing. By subscribing you agree to the <a href="/terms.html" target="_blank">Terms</a>.</p>';
@@ -82,6 +90,19 @@ function openUpgrade(reason) {
 document.addEventListener('click', async event => {
   const interval = event.target.closest('#upgradeDialog [data-interval]');
   if (interval) { billingInterval = interval.dataset.interval; syncUpgradeToggle(); return; }
+  const pause = event.target.closest('[data-billing-pause]'), resume = event.target.closest('[data-billing-resume]');
+  if (pause || resume) {
+    const btn = pause || resume;
+    if (pause && btn.dataset.confirm !== '1') { document.querySelectorAll('[data-billing-pause]').forEach(b => { b.dataset.confirm = ''; b.textContent = b.dataset.billingPause + (b.dataset.billingPause === '1' ? ' month' : ' months'); }); btn.dataset.confirm = '1'; btn.textContent = 'Tap to pause'; return; }
+    btn.disabled = true;
+    try {
+      billingInfo = {...billingInfo, ...await api(pause ? '/api/billing/pause' : '/api/billing/resume', {method: 'POST', body: JSON.stringify(pause ? {months: Number(btn.dataset.billingPause)} : {})})};
+      account.plan = billingInfo.plan;
+      toast(pause ? 'Paused. No charges until ' + new Date(billingInfo.resumesAt).toLocaleDateString('en-GB', {day: 'numeric', month: 'long'}) + '.' : 'Welcome back. Pro is on and billing has restarted.');
+      render();
+    } catch (error) { btn.disabled = false; toast(error.message); }
+    return;
+  }
   if (event.target.closest('[data-go-pro]')) { openUpgrade(); return; }
   const go = event.target.closest('#upgradeGo'), portal = event.target.closest('[data-billing-portal]');
   if (!go && !portal) return;
