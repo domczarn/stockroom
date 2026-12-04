@@ -826,6 +826,24 @@ for (const viewport of [{width: 390, height: 844}, {width: 1440, height: 900}]) 
     await page.evaluate(async () => { localStorage.removeItem('stockroom-collected'); await persist(window.__colBefore); navigate('Dashboard'); render(); });
     await page.waitForFunction(() => !cloudSaving);
   });
+  await check('extension hand-off: a Vinted listing opens Add stock filled in and saves as live', viewport, async page => {
+    await page.waitForFunction(() => !cloudSaving && !pendingLocal);
+    const before = await page.evaluate(() => db.items.length);
+    const jpeg = 'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wgALCAABAAEBAREA/8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPxA=';
+    const payload = {v: 1, mode: 'selling', item: {url: 'https://www.vinted.co.uk/items/1234567-grey-nike-club-hoodie', name: 'Grey Nike Club Hoodie', brand: 'Nike', size: 'M', condition: 'Very good', color: 'Grey', price: 24, description: 'Worn twice', photos: [jpeg, 'javascript:alert(1)']}};
+    await page.evaluate(h => { location.hash = h; }, '#sr-add=' + encodeURIComponent(JSON.stringify(payload)));
+    await page.waitForSelector('#quickAdd[open] #quickAddForm');
+    const filled = await page.evaluate(() => { const f = document.getElementById('quickAddForm').elements; return [f.name.value, f.brand.value, f.size.value, f.price.value, quick.photos.length, quick.condition, location.hash].join('|'); });
+    assert.equal(filled, 'Grey Nike Club Hoodie|Nike|M|24.00|1|Very good|');
+    await page.fill('#quickAddForm [name=cost]', '6');
+    await page.click('#qaSave');
+    await page.waitForFunction(n => db.items.length === n + 1, before);
+    await page.waitForFunction(() => !cloudSaving && !pendingLocal);
+    const it = await page.evaluate(() => { const i = db.items.at(-1); return [i.listingUrl, i.stage, i.listedAt === todayUK(), i.cost, i.price].join('|'); });
+    assert.equal(it, 'https://www.vinted.co.uk/items/1234567-grey-nike-club-hoodie|Listed|true|6|24');
+    await page.evaluate(async n => { await persist({...db, items: db.items.slice(0, n)}); navigate('Dashboard'); render(); }, before);
+    await page.waitForFunction(() => !cloudSaving && !pendingLocal);
+  });
   await check('haul mode: snap several pieces, Pip fills them, cost splits, add all', viewport, async page => {
     await page.waitForFunction(() => !cloudSaving && !pendingLocal);
     const before = await page.evaluate(() => db.items.length);

@@ -249,8 +249,8 @@ async function saveQuick() {
     photos: [...quick.photos], status: 'In Stock', platform: 'Vinted',
     seller: typeof sellerDefault === 'function' ? sellerDefault() : '',
     purchasedAt: f.purchasedAt || today, purchaseDateReviewed: true,
-    stage: quick.arrived ? '' : 'Awaiting delivery', receivedAt: quick.arrived ? today : '',
-    listedAt: '', material: quick.extra?.material || '', measurements: '', flaws: quick.extra?.flaws || '', listingTitle: quick.extra?.listingTitle || '', listingDescription: quick.extra?.listingDescription || '', listingUrl: '', listingNotes: '', location: '',
+    stage: quick.extra?.listed ? 'Listed' : quick.arrived ? '' : 'Awaiting delivery', receivedAt: quick.arrived ? today : '',
+    listedAt: quick.extra?.listed ? today : '', material: quick.extra?.material || '', measurements: '', flaws: quick.extra?.flaws || '', listingTitle: quick.extra?.listingTitle || '', listingDescription: quick.extra?.listingDescription || '', listingUrl: quick.extra?.listingUrl || '', listingNotes: '', location: '',
     refundedAt: '', sale: null, refund: null
   };
   quick.busy = true; syncQuick(); error.textContent = 'Saving…';

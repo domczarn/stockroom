@@ -1,0 +1,74 @@
+'use strict';
+// Pieces sent from the Stockroom Chrome extension arrive as #sr-add=… and open in Add stock, filled in, for you to
+// check and save. Nothing is saved without you tapping Add.
+
+const VI_CONDITIONS = [
+  [/new with tags|neuf avec étiquette|neu mit etikett|nowy z metką/i, 'New with tags'],
+  [/new without tags|neuf sans étiquette|neu ohne etikett|nowy bez metki/i, 'New without tags'],
+  [/very good|très bon|sehr gut|bardzo dobry/i, 'Very good'],
+  [/good|bon|gut|dobry/i, 'Good'],
+  [/satisfactory|satisfaisant|zufriedenstellend|zadowalający/i, 'Satisfactory']
+];
+const viText = (v, max) => String(v ?? '').replace(/[\u0000-\u001f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max);
+
+// Read and check what the extension sent. Anything odd is dropped rather than trusted.
+function viParse(hash) {
+  const m = String(hash || '').match(/^#sr-add=(.+)$/);
+  if (!m) return null;
+  let data;
+  try { data = JSON.parse(decodeURIComponent(m[1])); } catch { return null; }
+  const it = data?.item;
+  if (!it || typeof it !== 'object') return null;
+  const url = /^https:\/\/(www\.)?vinted\.(co\.uk|ie|fr|de|at|be|nl|lu|es|pt|it|pl|cz|sk|lt|lv|ee|hu|ro|hr|si|gr|fi|se|dk)\/items\/\d+[^\s#?]*$/.test(String(it.url || '')) ? String(it.url) : '';
+  const price = Number(it.price);
+  return {
+    mode: data.mode === 'bought' ? 'bought' : 'selling', url,
+    name: viText(it.name, 120), brand: viText(it.brand, 60), size: viText(it.size, 30), color: viText(it.color, 30),
+    condition: (VI_CONDITIONS.find(([re]) => re.test(String(it.condition || ''))) || [])[1] || '',
+    price: Number.isFinite(price) && price > 0 && price < 100000 ? Math.round(price * 100) / 100 : null,
+    description: viText(it.description, 2000),
+    photos: (Array.isArray(it.photos) ? it.photos : []).filter(p => typeof p === 'string' && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(p) && p.length < 1500000).slice(0, 4)
+  };
+}
+
+function viOpen(p) {
+  if (!p.name) return;
+  openQuickAdd();
+  const form = document.getElementById('quickAddForm');
+  if (!form) return;
+  const set = (name, value) => { const el = form.elements[name]; if (el && value != null && value !== '') el.value = value; };
+  set('name', p.name); set('brand', p.brand); set('size', p.size); set('color', p.color);
+  if (p.mode === 'selling') { set('price', p.price?.toFixed(2)); quick.arrived = true; }
+  else { set('cost', p.price?.toFixed(2)); quick.arrived = false; }
+  quick.photos = p.photos;
+  quick.condition = p.condition;
+  quick.read = true;
+  quick.extra = {...(quick.extra || {}), ...(p.mode === 'selling' && p.url ? {listingUrl: p.url, listed: true, listingDescription: p.description} : {})};
+  if (typeof qaSyncPicks === 'function') qaSyncPicks(form);
+  syncQuick();
+  const err = document.getElementById('qaError');
+  if (err) err.textContent = p.mode === 'selling' ? 'From your Vinted listing. Add what you paid, then save.' : 'From Vinted. Check the price you paid, then save.';
+  form.elements.cost?.focus();
+}
+
+let viPending = viParse(location.hash);
+if (viPending) try { history.replaceState(null, '', location.pathname + location.search); } catch {}
+function viCheck() {
+  if (!viPending || typeof db === 'undefined' || !db || isReadOnly()) return;
+  const p = viPending; viPending = null;
+  setTimeout(() => viOpen(p), 50);
+}
+if (typeof onHook === 'function') onHook('afterRender', viCheck);
+window.addEventListener('hashchange', () => { const p = viParse(location.hash); if (p) { try { history.replaceState(null, '', location.pathname + location.search); } catch {} viPending = p; viCheck(); } });
+
+// Settings → Connections: the extension.
+if (typeof gmailView === 'function') {
+  const viGmailBase = gmailView;
+  gmailView = function (settings) {
+    const html = viGmailBase.apply(this, arguments);
+    if (!settings) return html;
+    return html + '<section class="panel vi-ext"><div class="vi-ext-head"><img src="/pip-icon.png" alt="" width="40" height="40"><div><h2>Chrome extension</h2><p>A Stockroom button on every Vinted listing. Tap it to add the piece you’re selling or just bought, photos and all.</p></div></div>' +
+      '<ol class="vi-steps"><li><a href="/stockroom-extension.zip" download>Download the extension</a> and unzip it.</li><li>In Chrome, go to <b>chrome://extensions</b> and switch on <b>Developer mode</b> (top right).</li><li>Click <b>Load unpacked</b> and choose the unzipped folder.</li><li>Open any item on Vinted: the Stockroom button is in the bottom corner.</li></ol>' +
+      '<p class="footnote">It only reads the listing you’re on when you tap it. It never clicks, posts or messages on Vinted, and nothing is saved until you check it in Stockroom.</p></section>';
+  };
+}

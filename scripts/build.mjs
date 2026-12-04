@@ -2,7 +2,7 @@ import {build,transform} from 'esbuild';
 import {resolve} from 'node:path';
 import {readFile,writeFile,mkdir,rm} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
-const files = ['index.html','login.html','welcome.html','welcome.css','welcome.js','login.css','privacy.html','terms.html','gmail.js','compat.js','taxrates.js','business.js','sync.js','app.js','region.js','i18n.js','i18n-pl.js','i18n-fr.js','i18n-de.js','finance-insights.js','shell.js','screenshots.js','revenue.js','pricing.js','tax.js','finance.js','performance.js','addstock.js','refresh.js','autoupdate.js','reveal.js','iap.js','customer.js','expenses.js','settings.js','billing.js','admin.js','announce.js','studio.js','pipai.js','grow.js','island.js','pipplus.js','mobilehome.js','onboarding.js','shipqr.js','nav.js','editor.js','tutorial.js','collect.js','inbox.js','autopilot.js','crosslist.js','sellers.js','help.js','wins.js','import.js','simple.js','haul.js','start.js','orders.js','labels.css','app.css','resources.js','resources-data.json','seed.json','receipt.js','listing.js','experience.js','manifest.webmanifest','favicon.svg','icon.svg','pip.svg','pip-orb.svg','constellation.svg','social.js','exports.js','trading.js','bulk.js','stock.js','stocknew.js','market.js','notifications.js','stockroom-sw.js'];
+const files = ['index.html','login.html','welcome.html','welcome.css','welcome.js','login.css','privacy.html','terms.html','gmail.js','compat.js','taxrates.js','business.js','sync.js','app.js','region.js','i18n.js','i18n-pl.js','i18n-fr.js','i18n-de.js','finance-insights.js','shell.js','screenshots.js','revenue.js','pricing.js','tax.js','finance.js','performance.js','addstock.js','refresh.js','autoupdate.js','reveal.js','iap.js','customer.js','expenses.js','settings.js','billing.js','admin.js','announce.js','studio.js','pipai.js','grow.js','island.js','pipplus.js','mobilehome.js','onboarding.js','shipqr.js','nav.js','editor.js','tutorial.js','collect.js','inbox.js','autopilot.js','crosslist.js','sellers.js','help.js','wins.js','import.js','simple.js','haul.js','vintedin.js','start.js','orders.js','labels.css','app.css','resources.js','resources-data.json','seed.json','receipt.js','listing.js','experience.js','manifest.webmanifest','favicon.svg','icon.svg','pip.svg','pip-orb.svg','constellation.svg','social.js','exports.js','trading.js','bulk.js','stock.js','stocknew.js','market.js','notifications.js','stockroom-sw.js'];
 const assets = {};
 for (const file of files) {
   const source=await readFile('web/'+file,'utf8');
@@ -25,6 +25,12 @@ assets['/receipt-ocr-worker.js']=await readFile('node_modules/tesseract.js/dist/
 assets['/barcode.js']=await readFile('node_modules/jsbarcode/dist/barcodes/JsBarcode.code128.min.js','utf8');
 for(const f of ['apple-touch-icon.png','icon-192.png','icon-maskable.png'])assets['/'+f]={base64:(await readFile('web/'+f)).toString('base64'),type:'image/png'};
 assets['/pip-wave.gif']={base64:(await readFile('web/pip-wave.gif')).toString('base64'),type:'image/gif'};   // login email
+{ // The Chrome extension, zipped for download from Settings → Connections.
+  const {zip} = await import('./zip.mjs');
+  const {readdir} = await import('node:fs/promises');
+  const names = (await readdir('extension')).sort();
+  assets['/stockroom-extension.zip'] = {base64: zip(await Promise.all(names.map(async name => ({name: 'stockroom-extension/' + name, data: await readFile('extension/' + name)})))).toString('base64'), type: 'application/zip'};
+}
 assets['/pip-icon.png']={base64:(await readFile('web/pip-icon.png')).toString('base64'),type:'image/png'};
 assets['/geist.woff2']={base64:(await readFile('node_modules/geist/dist/fonts/geist-sans/Geist-Variable.woff2')).toString('base64'),type:'font/woff2'};
 assets['/geist-mono.woff2']={base64:(await readFile('node_modules/geist/dist/fonts/geist-mono/GeistMono-Variable.woff2')).toString('base64'),type:'font/woff2'};
