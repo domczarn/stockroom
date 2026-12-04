@@ -283,3 +283,4 @@ h2{font-size:clamp(32px,4.6vw,56px);line-height:1.04;letter-spacing:-.04em;margi
 .proof-stat b{font-size:clamp(30px,5vw,44px);font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
 .proof-stat span{color:var(--ink2);font-size:14px;line-height:1.4}
 @media(max-width:760px){.proof-grid{grid-template-columns:1fr 1fr}}
+.foot .foot-guides{flex-basis:100%;order:-1;padding-bottom:18px;border-bottom:1px solid var(--line);gap:10px 22px}.foot .foot-guides a{color:var(--ink2)}

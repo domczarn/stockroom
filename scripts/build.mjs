@@ -2,13 +2,22 @@ import {build,transform} from 'esbuild';
 import {resolve} from 'node:path';
 import {readFile,writeFile,mkdir,rm} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
-const files = ['index.html','login.html','welcome.html','welcome.css','panel.css','welcome.js','login.css','privacy.html','terms.html','gmail.js','compat.js','taxrates.js','business.js','sync.js','app.js','region.js','i18n.js','i18n-pl.js','i18n-fr.js','i18n-de.js','finance-insights.js','shell.js','screenshots.js','revenue.js','pricing.js','tax.js','finance.js','performance.js','addstock.js','refresh.js','autoupdate.js','reveal.js','iap.js','customer.js','expenses.js','settings.js','billing.js','admin.js','announce.js','studio.js','pipai.js','grow.js','island.js','pipplus.js','mobilehome.js','onboarding.js','shipqr.js','nav.js','editor.js','tutorial.js','collect.js','inbox.js','autopilot.js','crosslist.js','sellers.js','help.js','wins.js','import.js','simple.js','haul.js','vintedin.js','vintedorders.js','trial.js','start.js','orders.js','labels.css','app.css','resources.js','resources-data.json','seed.json','receipt.js','listing.js','experience.js','manifest.webmanifest','favicon.svg','icon.svg','pip.svg','pip-orb.svg','constellation.svg','social.js','exports.js','trading.js','bulk.js','stock.js','stocknew.js','market.js','notifications.js','stockroom-sw.js'];
+const files = ['index.html','login.html','welcome.html','welcome.css','panel.css','welcome.js','login.css','privacy.html','terms.html','gmail.js','compat.js','taxrates.js','business.js','sync.js','app.js','region.js','i18n.js','i18n-pl.js','i18n-fr.js','i18n-de.js','finance-insights.js','shell.js','screenshots.js','revenue.js','pricing.js','tax.js','finance.js','performance.js','addstock.js','refresh.js','autoupdate.js','reveal.js','iap.js','customer.js','expenses.js','settings.js','billing.js','admin.js','announce.js','studio.js','pipai.js','grow.js','island.js','pipplus.js','mobilehome.js','onboarding.js','shipqr.js','nav.js','editor.js','tutorial.js','collect.js','inbox.js','autopilot.js','crosslist.js','sellers.js','help.js','wins.js','import.js','simple.js','haul.js','vintedin.js','vintedorders.js','seo.css','seo-calc.js','trial.js','start.js','orders.js','labels.css','app.css','resources.js','resources-data.json','seed.json','receipt.js','listing.js','experience.js','manifest.webmanifest','favicon.svg','icon.svg','pip.svg','pip-orb.svg','constellation.svg','social.js','exports.js','trading.js','bulk.js','stock.js','stocknew.js','market.js','notifications.js','stockroom-sw.js'];
 const assets = {};
 for (const file of files) {
   const source=await readFile('web/'+file,'utf8');
   assets['/'+file]=file.endsWith('.js')?(await transform(source,{target:'es2019',minifyWhitespace:true,minifySyntax:true})).code
     :file.endsWith('.css')?(await transform(source,{loader:'css',minify:true,target:['safari14','chrome100']})).code:source;
 }
+{ // Search: guides and tools at clean URLs, the landing page's structured data, and the list the Worker serves sitemap/llms from.
+  const {seoPages,renderPage,enrichLanding} = await import('./seo.mjs');
+  const pages = await seoPages();
+  for (const p of pages) assets['/seo/' + p.slug + '.html'] = renderPage(p, pages);
+  assets['/seo-pages.json'] = JSON.stringify(pages.map(({slug, title, description, updated}) => ({slug, title, description, updated})));
+  assets['/welcome.html'] = enrichLanding(assets['/welcome.html']);
+}
+assets['/og-image.png']={base64:(await readFile('web/og-image.png')).toString('base64'),type:'image/png'};
+assets['/vinted-spreadsheet-template.csv']={base64:(await readFile('web/vinted-spreadsheet-template.csv')).toString('base64'),type:'text/csv'};
 assets['/dialog-polyfill.js']=await readFile('node_modules/dialog-polyfill/dist/dialog-polyfill.js','utf8');
 assets['/dialog-polyfill.css']=(await readFile('node_modules/dialog-polyfill/dist/dialog-polyfill.css','utf8')).replace(/(^|\n)(dialog|\._dialog_overlay)/g,'$1.dialog-fallback $2');
 const qr = await build({
