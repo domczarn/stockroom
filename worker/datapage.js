@@ -1,5 +1,6 @@
 // /vinted-reselling-data: real reselling numbers from the founder's own Stockroom, recalculated live.
 // Ratios and days only (no totals, no names, no buyers, no items). Too few sales → it says so, nothing made up.
+// Sales with no cost recorded (£0) are left out: they'd read as 100% margin and flatter the numbers.
 import {ADMIN_EMAIL} from './security.js';
 import {loadWorkspace} from './workspace-store.js';
 
@@ -14,7 +15,7 @@ export function resaleStats(data, now = new Date()) {
   const sales = [];
   for (const t of data?.trades || []) {
     const item = items.get(t.itemId), amount = Number(t.amount), cost = Number(t.cost ?? item?.cost);
-    if (!item || !(amount > 0) || !Number.isFinite(cost) || (t.refunds || []).length || !/^\d{4}-\d{2}-\d{2}/.test(t.soldAt || '')) continue;
+    if (!item || !(amount > 0) || !(cost > 0) || (t.refunds || []).length || !/^\d{4}-\d{2}-\d{2}/.test(t.soldAt || '')) continue;
     const extra = (Number(t.extraCost) || 0) + (Number(t.packaging) || 0) + (Number(t.platformFee) || 0);
     const profit = amount - cost - extra;
     const from = /^\d{4}-\d{2}-\d{2}/.test(item.listedAt || '') ? item.listedAt : item.purchasedAt;
