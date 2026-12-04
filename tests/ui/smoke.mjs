@@ -879,6 +879,26 @@ for (const viewport of [{width: 390, height: 844}, {width: 1440, height: 900}]) 
     await page.evaluate(async n => { await persist({...db, items: db.items.slice(0, n)}); navigate('Dashboard'); render(); }, before);
     await page.waitForFunction(() => !cloudSaving && !pendingLocal);
   });
+  await check('extension orders: Vinted purchases preview, add to stock and undo', viewport, async page => {
+    await page.waitForFunction(() => !cloudSaving && !pendingLocal);
+    const before = await page.evaluate(() => db.items.length);
+    const jpeg = 'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wgALCAABAAEBAREA/8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPxA=';
+    await page.evaluate(j => voOpen(voCheckPayload({side: 'bought', orders: [
+      {id: 'ui-order-0001', title: 'UI test gilet', price: 15.59, status: 'Order sent and on its way!', photo: j},
+      {id: 'ui-order-0002', title: 'UI test top', price: 6.84, status: 'Order completed!'},
+      {id: 'ui-order-0003', title: 'UI test coat', price: 9, status: 'Cancelled. Refund processed.'}]})), jpeg);
+    await page.waitForSelector('.vo-sheet.open [data-vo-go]');
+    assert.match(await page.textContent('.vo-sheet .im-summary'), /2\s*new pieces\s*1\s*still arriving/);
+    assert.equal(await page.locator('.vo-sheet .vo-list li').count(), 2);
+    await page.click('.vo-sheet [data-vo-go]');
+    await page.waitForSelector('.vo-sheet [data-vo-undo]');
+    await page.waitForFunction(() => !cloudSaving && !pendingLocal);
+    const added = await page.evaluate(n => db.items.slice(n).map(i => [i.name, i.cost, i.stage, i.photos.length > 0].join('|')), before);
+    assert.deepEqual(added, ['UI test gilet|15.59|Awaiting delivery|true', 'UI test top|6.84||false']);
+    await page.click('.vo-sheet [data-vo-undo]');
+    await page.waitForFunction(n => db.items.length === n && !document.querySelector('.vo-sheet'), before);
+    await page.waitForFunction(() => !cloudSaving && !pendingLocal);
+  });
   await check('haul mode: snap several pieces, Pip fills them, cost splits, add all', viewport, async page => {
     await page.waitForFunction(() => !cloudSaving && !pendingLocal);
     const before = await page.evaluate(() => db.items.length);

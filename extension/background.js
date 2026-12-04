@@ -35,3 +35,19 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
   })();
   return true;
 });
+
+// Orders from Vinted → My orders: thumbnails come along, everything else is text. Up to 300 at a time.
+chrome.runtime.onMessage.addListener((msg, sender, reply) => {
+  if (msg?.type !== 'stockroom-orders' || !Array.isArray(msg.orders)) return;
+  const opening = sender.tab?.id != null ? chrome.sidePanel.open({tabId: sender.tab.id}).then(() => true, () => false) : Promise.resolve(false);
+  (async () => {
+    const orders = msg.orders.slice(0, 300).map(o => ({id: String(o.id || ''), title: String(o.title || '').slice(0, 120), price: Number(o.price), status: String(o.status || '').slice(0, 120), photo: String(o.photo || '')}));
+    for (let i = 0; i < orders.length; i += 6)
+      await Promise.all(orders.slice(i, i + 6).map(async o => { o.photo = (await shrink(o.photo)) || ''; }));
+    await chrome.storage.session.set({pending: {v: 1, kind: 'orders', side: msg.side === 'sold' ? 'sold' : 'bought', orders}});
+    // No side panel (it was closed by Chrome or isn't allowed here): the same panel page in a tab does the job.
+    if (!(await opening)) await chrome.tabs.create({url: chrome.runtime.getURL('panel.html'), index: (sender.tab?.index ?? 0) + 1});
+    reply({ok: true});
+  })().catch(() => reply({ok: false}));
+  return true;
+});

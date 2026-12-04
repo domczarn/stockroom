@@ -71,8 +71,8 @@ if (typeof gmailView === 'function') {
     const html = viGmailBase.apply(this, arguments);
     if (!settings) return html;
     return html + '<section class="panel vi-ext"><div class="vi-ext-head"><img src="/pip-icon.png" alt="" width="40" height="40"><div><h2>Chrome extension</h2><p>Your whole Stockroom in Chrome’s side panel, next to Vinted. Plus a button on every Vinted listing to add the piece you’re selling or just bought, photos and all.</p></div></div>' +
-      '<ol class="vi-steps"><li><a href="/stockroom-extension.zip" download>Download the extension</a> and unzip it.</li><li>In Chrome, go to <b>chrome://extensions</b> and switch on <b>Developer mode</b> (top right).</li><li>Click <b>Load unpacked</b> and choose the unzipped folder.</li><li>Pin it: puzzle-piece icon → pin Stockroom. Click it to open Stockroom in the side panel.</li><li>Sign in here in a normal tab once; the panel picks it up.</li><li>On any Vinted item, the Stockroom button is in the bottom corner.</li></ol>' +
-      '<p class="footnote">It only reads the listing you’re on when you tap it. It never clicks, posts or messages on Vinted, and nothing is saved until you check it in Stockroom.</p></section>';
+      '<ol class="vi-steps"><li><a href="/stockroom-extension.zip" download>Download the extension</a> and unzip it.</li><li>In Chrome, go to <b>chrome://extensions</b> and switch on <b>Developer mode</b> (top right).</li><li>Click <b>Load unpacked</b> and choose the unzipped folder.</li><li>Pin it: puzzle-piece icon → pin Stockroom. Click it to open Stockroom in the side panel.</li><li>Sign in here in a normal tab once; the panel picks it up.</li><li>On any Vinted item, the Stockroom button is in the bottom corner.</li><li>To fill your stock: Vinted → My orders → Bought (or Sold) → All. Scroll down until your oldest order shows, then tap <b>Send to Stockroom</b>.</li></ol>' +
+      '<p class="footnote">It only reads the page you’re on when you tap it. It never clicks, posts or messages on Vinted, and nothing is saved until you check it in Stockroom.</p></section>';
   };
 }
 

@@ -1,7 +1,8 @@
 'use strict';
 // Stockroom for Vinted: a button on Vinted item pages. Tap it and the piece goes to your Stockroom, either as
-// something you're selling (with its link and price) or something you just bought. It only reads the page you're
-// on when you tap. It never clicks, scrolls, posts or messages anything on Vinted.
+// something you're selling (with its link and price) or something you just bought. On My orders, a bar sends the
+// orders you've scrolled to (bought or sold) to Stockroom in one go. It only reads the page you're on when you tap.
+// It never clicks, scrolls, posts or messages anything on Vinted.
 
 (() => {
   if (window.__stockroomButton) return;
@@ -82,7 +83,49 @@
     '<button type="button" class="sr-fab" aria-haspopup="menu" aria-expanded="false"><img alt="" src="' + chrome.runtime.getURL('icon-48.png') + '"><span>Stockroom</span></button>';
   document.documentElement.append(host);
   const fab = host.querySelector('.sr-fab'), menu = host.querySelector('.sr-menu');
-  const sync = () => { host.hidden = !/\/items\/\d+/.test(location.pathname); };
+
+  // ---------- My orders: send the orders you've scrolled to ----------
+  const bar = document.createElement('div');
+  bar.className = 'stockroom-ext sr-orders';
+  bar.innerHTML = '<img alt="" src="' + chrome.runtime.getURL('icon-48.png') + '"><div class="sr-orders-text"><b></b><small>Scroll down to load older orders first.</small></div>' +
+    '<button type="button" class="sr-orders-go">Send to Stockroom</button>';
+  document.documentElement.append(bar);
+  const onOrders = () => /^\/my_orders\/?$/.test(location.pathname);
+  const orderSide = () => /order_type=sold/.test(location.search) ? 'sold' : 'bought';
+  function readOrders() {
+    const out = [];
+    for (const a of document.querySelectorAll('a[data-testid="my-orders-item"]')) {
+      const id = (String(a.getAttribute('href') || '').match(/\/inbox\/([A-Za-z0-9-]{6,64})/) || [])[1];
+      const title = clean(a.querySelector('[data-testid="my-orders-item--title"]')?.textContent);
+      const lines = [...a.querySelectorAll('[data-testid="my-orders-item--content"] span')].map(s => clean(s.textContent)).filter(Boolean);
+      const price = money(lines.find(l => /\d/.test(l) && /[£€$]|zł|kr|Kč|Ft|lei/.test(l)) || lines[0]);
+      const img = a.querySelector('[data-testid="my-orders-item-image--img"]');
+      if (id && title && price !== null) out.push({id, title, price, status: lines.at(-1) || '', photo: img?.currentSrc || img?.src || ''});
+    }
+    return out;
+  }
+  const barText = bar.querySelector('b'), barGo = bar.querySelector('.sr-orders-go');
+  let sending = false;
+  function paintBar() {
+    if (!onOrders()) return;
+    const n = document.querySelectorAll('a[data-testid="my-orders-item"]').length;
+    if (!sending) barText.textContent = n ? n + ' ' + (orderSide() === 'sold' ? 'sold' : 'bought') + ' order' + (n === 1 ? '' : 's') + ' loaded' : 'No orders on screen yet';
+    barGo.disabled = sending || !n;
+  }
+  barGo.addEventListener('click', () => {
+    const orders = readOrders();
+    if (!orders.length) return;
+    sending = true; barText.textContent = 'Sending ' + orders.length + ' orders…'; paintBar();
+    chrome.runtime.sendMessage({type: 'stockroom-orders', side: orderSide(), orders}, res => {
+      sending = false;
+      barText.textContent = res?.ok ? 'Sent. Check them in Stockroom.' : 'Couldn’t send. Reload the page and try again.';
+      setTimeout(paintBar, 4000);
+      barGo.disabled = false;
+    });
+  });
+
+  const sync = () => { host.hidden = !/\/items\/\d+/.test(location.pathname); bar.hidden = !onOrders(); paintBar(); };
+  setInterval(paintBar, 1000);
   sync();
   // Vinted changes pages without reloading: keep the button only on item pages.
   let last = location.href;

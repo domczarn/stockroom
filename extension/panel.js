@@ -9,7 +9,7 @@ async function deliver() {
   const {pending} = await chrome.storage.session.get('pending');
   if (!pending) return;
   await chrome.storage.session.remove('pending');
-  frame.contentWindow.postMessage({type: 'sr-add', payload: pending}, APP);
+  frame.contentWindow.postMessage({type: pending.kind === 'orders' ? 'sr-orders' : 'sr-add', payload: pending}, APP);
 }
 window.addEventListener('message', e => {
   if (e.origin !== APP || e.source !== frame.contentWindow) return;
