@@ -673,6 +673,8 @@ for (const viewport of [{width: 390, height: 844}, {width: 1440, height: 900}]) 
     await tapRing(); await page.waitForFunction(() => !document.querySelector('.s2-item'));
     await tapRing(); await page.waitForFunction(() => tab === 'Finance');
     await page.click('[data-tut-next]');
+    await page.waitForFunction(() => /Anonymous stats/.test(document.querySelector('.tut-bubble')?.textContent || ''));
+    await page.click('[data-tut-next]');
     await page.waitForFunction(() => !tutOn);
     assert.equal(await page.evaluate(() => JSON.stringify(db)), before, 'real workspace comes back unchanged');
     await page.click('.tut-bubble [data-tut-exit]:not([data-tut-add])');
@@ -972,6 +974,17 @@ for (const viewport of [{width: 390, height: 844}, {width: 1440, height: 900}]) 
     assert.deepEqual(out.sold.slice(0, 2), [true, true]);
     assert.equal(out.sold[2], 'Overview,Transactions,Expenses,Reports');
     assert.match(out.toastText, /New in your menu/);
+  });
+  await check('anonymous stats: on by default, switch off and back on in Data & backups', viewport, async page => {
+    await page.evaluate(() => { settingsSection = 'data'; navigate('Account'); render(); });
+    await page.waitForFunction(() => statsShare === true && document.getElementById('statsShareToggle')?.checked);
+    await page.click('#statsShareBox .st-switch');
+    await page.waitForFunction(() => statsShare === false);
+    assert.equal(await page.evaluate(async () => (await api('/api/stats-share')).share), false);
+    await page.click('#statsShareBox .st-switch');
+    await page.waitForFunction(() => statsShare === true);
+    assert.match(await page.textContent('#statsShareBox'), /Never your items, prices, buyers or name/);
+    await go(page, 'Dashboard');
   });
   await check('import past sales: CSV, column match, preview, import, undo', viewport, async page => {
     await page.waitForFunction(() => !cloudSaving && !pendingLocal);

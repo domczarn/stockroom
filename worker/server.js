@@ -11,6 +11,7 @@ import { pipSvg } from './pip.js';
 import {visionRoute,writeListingRoute} from './vision.js';
 import {proofRoute} from './proof.js';
 import {seoRoute} from './seo.js';
+import {refreshSummary,statsShareRoute} from './anonstats.js';
 import {priceIndexRoute,measureRoute,crosslistRoute,priceRoute} from './grow.js';
 import {snapRoute,flawsRoute,commandRoute} from './pipplus.js';
 import {studioRoute} from './studio.js';
@@ -182,6 +183,7 @@ export default {
       }
       if(url.pathname==='/api/account/delete'){const r=await deleteOwnAccount(request,env,user);return new Response(JSON.stringify(r),{headers:{'content-type':'application/json','cache-control':'no-store','set-cookie':'sr_session=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0'}});}
       if(url.pathname==='/api/billing'||url.pathname.startsWith('/api/billing/'))return json(await billingRoute(request,url,env,user));
+      if(url.pathname==='/api/stats-share')return json(await statsShareRoute(request,env,user));
       // Gmail is open to everyone; free accounts get FREE_GMAIL_SALES auto-tracked sales a month (see capFreeSales).
       // App health: errors from people's phones, and which screens get used (counted per day, never per person).
       if(url.pathname==='/api/client-error'&&request.method==='POST'){
@@ -265,6 +267,7 @@ export default {
           const {revision,updatedAt}=saved;
           await recordNewItems(env,owner,added);
           await audit(env,user,owner,'workspace_save');
+          await refreshSummary(env,owner,data);
           return json({data,revision,updatedAt,owner,used:saved.used});
         }
         if(request.method==='PATCH') {
@@ -289,6 +292,7 @@ export default {
             if(saved.conflict)continue;   // another save landed between our read and write: re-apply on top of it
             await recordNewItems(env,owner,added);
             await audit(env,user,owner,'workspace_save');
+            await refreshSummary(env,owner,data);
             const merged=(stored?.revision||null)!==body.revision;
             return json({revision:saved.revision,updatedAt:saved.updatedAt,owner,used:saved.used,changes:touchedRecords(data,result.touched),...(merged?{data}:{})});
           }

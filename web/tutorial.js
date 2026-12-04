@@ -66,6 +66,7 @@ const TUT_STEPS = [
   {title: 'Show this at the drop-off', text: 'Brightness up, scan, done. This one’s a practice code. Tap <b>×</b> to close it.', target: () => document.querySelector('.qr-view [data-qr-close]'), done: () => !document.querySelector('.qr-view')},
   {title: 'See your money', text: 'Close the piece, then tap <b>Finance</b>.', target: () => document.querySelector('.s2-item.open') ? document.querySelector('[data-s2-item-close]') : tutVisible('nav [data-tab="Finance"]'), done: () => tab === 'Finance' && document.querySelector('.fin-hero')},
   {title: 'Profit, worked out for you', get text() { return gbp(25).replace(/\.00$/, '') + ' sale, minus the ' + gbp(6).replace(/\.00$/, '') + ' the jumper cost and the mailing bags: that’s your real profit, ready for tax time.'; }, target: () => document.querySelector('.fin-hero'), next: 'Got it'},
+  {title: 'Your numbers stay yours', text: 'Stockroom adds rounded, anonymous figures (margins and days to sell, never your items, prices or name) to its public reselling stats. Don’t want that? <b>Account → Settings → Data &amp; backups</b> and switch off <b>Anonymous stats</b>.', target: () => document.querySelector('.fin-hero'), next: 'Got it'},
 ];
 
 function tutHtml() {
