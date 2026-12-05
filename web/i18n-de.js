@@ -36,7 +36,7 @@ I18N.de = {
   'Saves today as the day it arrived': 'Speichert heute als Ankunftstag', 'Photos first, then the listing': 'Erst Fotos, dann das Inserat', 'Copy the listing below first': 'Kopiere zuerst das Inserat unten',
   'Sold it? Log the price and postage': 'Verkauft? Preis und Versand erfassen', 'Mark received': 'Als erhalten markieren', 'Seller photos': 'Fotos des Verkäufers', 'Sale and return history': 'Verkaufs- und Rückgabeverlauf',
   '{n} in stock': '{n} im Bestand', 'if sold': 'wenn verkauft',
-  'Edit item': 'Artikel bearbeiten', 'Add stock item': 'Artikel hinzufügen', 'Details & photos': 'Details und Fotos', 'Vinted listing': 'Vinted-Inserat', 'The piece': 'Der Artikel', 'Item name': 'Artikelname',
+  'Edit item': 'Artikel bearbeiten', 'Add stock item': 'Artikel hinzufügen', 'Details & photos': 'Details und Fotos', 'Listing': 'Inserat', 'The piece': 'Der Artikel', 'Item name': 'Artikelname',
   'You paid ({c})': 'Bezahlt ({c})', 'Selling for ({c})': 'Verkaufspreis ({c})', 'Selling for': 'Verkaufspreis', 'Buying': 'Einkauf', 'Purchase date': 'Kaufdatum', 'Paid by': 'Bezahlt mit', 'Receipt': 'Beleg',
   'Where it is': 'Wo er ist', 'Received date': 'Erhalten am', 'Listed date': 'Eingestellt am', 'Selling platform': 'Verkaufsplattform', 'Storage location': 'Lagerort', 'Listing details': 'Inseratsdetails', 'Item type': 'Artikelart',
   'Measure from a photo': 'Aus einem Foto messen', 'Flaws / wear': 'Mängel / Gebrauchsspuren', 'Sale': 'Verkauf', 'Save item': 'Artikel speichern', 'Save & add another': 'Speichern und weiteren hinzufügen',

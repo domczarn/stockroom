@@ -193,7 +193,7 @@ function s2ActionSheet(item) {
     if (w === 'arriving') acts.push(b('data-stock-receive="' + id + '"', 'Mark received'));
     acts.push(b('data-trade="sale" data-stock-id="' + id + '"', 'Mark sold'));
     if (w === 'photos') acts.push(b('data-stock-add-photos="' + id + '"', 'Add photos'));
-    acts.push(b('data-listing="' + id + '"', 'Vinted listing draft'));
+    acts.push(b('data-listing="' + id + '"', 'Listing draft'));
     acts.push(b('data-s2-price="' + id + '"', 'Change price'));
   } else if (order && tradeStatus(order) === 'Sold') acts.push(b('data-trade="post" data-stock-id="' + id + '"', 'Mark posted'));
   acts.push(b('data-edit="' + id + '"', 'Edit item'));

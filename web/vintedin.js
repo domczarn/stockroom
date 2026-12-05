@@ -44,7 +44,7 @@ function viOpen(p) {
   const form = document.getElementById('quickAddForm');
   if (!form) return;
   const set = (name, value) => { const el = form.elements[name]; if (el && value != null && value !== '') el.value = value; };
-  set('name', p.name); set('brand', p.brand); set('size', p.size); set('color', p.color);
+  set('name', p.name); set('brand', p.brand); set('size', p.size); set('color', p.color); set('garment', p.garment);
   if (p.mode === 'selling') { set('price', p.price?.toFixed(2)); quick.arrived = true; }
   else { set('cost', p.price?.toFixed(2)); quick.arrived = false; }
   quick.photos = p.photos;
@@ -52,11 +52,14 @@ function viOpen(p) {
   quick.read = true;
   // Selling: the link goes where that site's links live (Vinted listing, or the Depop / eBay cross-listing).
   const link = p.mode === 'selling' && p.url ? (p.platform === 'Depop' ? {depopUrl: p.url, onDepop: true} : p.platform === 'eBay' ? {ebayUrl: p.url, onEbay: true} : {listingUrl: p.url}) : {};
-  quick.extra = {...(quick.extra || {}), ...(p.mode === 'selling' && p.url ? {listed: true, listingDescription: p.description, platform: p.platform, links: link} : {})};
+  quick.extra = {...(quick.extra || {}), ...(p.mode === 'selling' && p.url ? {listed: true, listingDescription: p.description, platform: p.platform, links: link} : {}),
+    ...(p.material ? {material: p.material} : {}), ...(p.flaws?.length ? {flaws: p.flaws.join('; ')} : {}), ...(p.garment ? {garment: p.garment} : {}),
+    ...(p.mode === 'selling' && !p.url ? {listed: true, listingDescription: p.description, platform: p.platform} : {})};
   if (typeof qaSyncPicks === 'function') qaSyncPicks(form);
   syncQuick();
   const err = document.getElementById('qaError');
-  if (err) err.textContent = p.mode === 'selling' ? 'From your ' + p.platform + ' listing. Add what you paid, then save.' : 'From ' + p.platform + '. Check the price you paid, then save.';
+  const extras = [p.flaws?.length ? p.flaws.length + ' flaw' + (p.flaws.length === 1 ? '' : 's') + ' noted' : '', p.sold ? 'pieces like this sell for about ' + gbp(p.sold.median) + ' in Stockroom' : ''].filter(Boolean).join(' · ');
+  if (err) err.textContent = (p.mode === 'selling' ? 'From your ' + p.platform + ' listing. Add what you paid, then save.' : 'From ' + p.platform + '. Check the price you paid, then save.') + (extras ? ' ' + extras.charAt(0).toUpperCase() + extras.slice(1) + '.' : '');
   form.elements.cost?.focus();
 }
 

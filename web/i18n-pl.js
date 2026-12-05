@@ -75,7 +75,7 @@ I18N.pl = {
   'Copy the listing below first': 'Najpierw skopiuj ogłoszenie poniżej', 'Sold it? Log the price and postage': 'Sprzedane? Zapisz cenę i wysyłkę', 'Mark received': 'Oznacz jako odebrane',
   'Seller photos': 'Zdjęcia sprzedawcy', 'Back': 'Wstecz', '{n} in stock': '{n} na stanie', 'if sold': 'jeśli się sprzeda', 'in ·': 'w ·', 'in stock ·': 'na stanie ·',
   // Item editor
-  'Edit item': 'Edytuj rzecz', 'Add stock item': 'Dodaj rzecz', 'Details & photos': 'Szczegóły i zdjęcia', 'Vinted listing': 'Ogłoszenie Vinted', 'The piece': 'Rzecz',
+  'Edit item': 'Edytuj rzecz', 'Add stock item': 'Dodaj rzecz', 'Details & photos': 'Szczegóły i zdjęcia', 'Listing': 'Ogłoszenie', 'The piece': 'Rzecz',
   'Item name': 'Nazwa rzeczy', 'You paid ({c})': 'Zapłacono ({c})', 'You paid ({c})': 'Zapłacono ({c})', 'You paid ({c})': 'Zapłacono ({c})', 'Selling for ({c})': 'Cena sprzedaży ({c})', 'Selling for ({c})': 'Cena sprzedaży ({c})', 'Selling for ({c})': 'Cena sprzedaży ({c})', 'Selling for': 'Cena sprzedaży', 'Buying': 'Zakup', 'Purchase date': 'Data zakupu',
   'Paid by': 'Zapłacono z', 'Not recorded': 'Nie zapisano', 'Business account': 'Konto firmowe', 'Personal': 'Prywatne', 'Choose where': 'Wybierz gdzie', 'Receipt': 'Paragon',
   'Add receipt photo': 'Dodaj zdjęcie paragonu', 'optional · or a photo of the price tag': 'opcjonalnie · albo zdjęcie metki z ceną', 'Where it is': 'Gdzie jest', 'Received date': 'Data odbioru',

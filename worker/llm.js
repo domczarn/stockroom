@@ -25,7 +25,8 @@ export async function aiAllowance(env, user) {
 }
 
 // ask(env, {system, prompt, image (Uint8Array), maxTokens, temperature}) → plain text reply.
-export async function ask(env, {system = '', prompt, image = null, maxTokens = 600, temperature = 0.3, history = []}) {
+// vision: true uses ANTHROPIC_VISION_MODEL when it's set (a sharper model just for reading photos and screenshots).
+export async function ask(env, {system = '', prompt, image = null, maxTokens = 600, temperature = 0.3, history = [], vision = false}) {
   if (env.ANTHROPIC_API_KEY) {
     const call = async withImage => {
       const content = [];
@@ -34,7 +35,7 @@ export async function ask(env, {system = '', prompt, image = null, maxTokens = 6
       return (env.ANTHROPIC_FETCH || fetch)('https://api.anthropic.com/v1/messages', {
         method: 'POST', signal: AbortSignal.timeout(40000),
         headers: {'x-api-key': env.ANTHROPIC_API_KEY, 'anthropic-version': '2023-06-01', 'content-type': 'application/json'},
-        body: JSON.stringify({model: env.ANTHROPIC_MODEL || 'claude-haiku-5-5', max_tokens: Math.max(1024, maxTokens * 2), ...(system ? {system} : {}),
+        body: JSON.stringify({model: (vision && env.ANTHROPIC_VISION_MODEL) || env.ANTHROPIC_MODEL || 'claude-haiku-5-5', max_tokens: Math.max(1024, maxTokens * 2), ...(system ? {system} : {}),
           messages: [...history, {role: 'user', content}]}),
       }).then(async r => ({ok: r.ok, status: r.status, body: r.ok ? await r.json() : (await r.text().catch(() => '')).slice(0, 400)}),
         e => ({ok: false, status: 0, body: String(e?.name === 'TimeoutError' ? 'timeout' : e?.message || e).slice(0, 200)}));

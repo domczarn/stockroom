@@ -2,6 +2,7 @@
 import {readBody, HttpError} from './security.js';
 import {ask, jsonFrom, imageFromDataUrl, aiAllowance} from './llm.js';
 import {lookupIndex, garmentType} from './grow.js';
+import {canonicalBrand} from './brands.js';
 
 const text = (v, max) => typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, max) : '';
 const money = v => { if (v == null || String(v).trim() === '') return null; const n = Number(String(v).replace(/[£,\s]/g, '')); return Number.isFinite(n) && n >= 0 && n < 100000 ? Math.round(n * 100) / 100 : null; };
@@ -27,9 +28,9 @@ Reply with ONLY this JSON:
  "listingTitle": string (max 70 chars: Brand + line/model + type + standout detail + colour + "Size X"),
  "listingDescription": string (British English, 70-120 words: hook line, blank line, "• " bullets for brand, size, colour, condition, material if known, 2-3 visible details, then a plain flaws line, then "Posted within 1–2 working days. Bundle for a discount."),
  "hashtags": [6-8 lowercase tags starting with #], "labelSeen": boolean, "confidence": "low" | "medium" | "high", "tip": string (one short sentence: what extra photo would improve this, or "")}`;
-  const data = jsonFrom(await ask(env, {prompt, image: images, maxTokens: 1200}), 'Pip couldn’t read those photos. Try one clear photo of the whole item and one of the label.');
+  const data = jsonFrom(await ask(env, {prompt, image: images, maxTokens: 1200, vision: true}), 'Pip couldn’t read those photos. Try one clear photo of the whole item and one of the label.');
   let low = money(data.resale?.low), high = money(data.resale?.high);
-  const brand = text(data.brand, 60), garment = text(data.garment, 40);
+  const brand = canonicalBrand(text(data.brand, 60)), garment = text(data.garment, 40);
   const community = await lookupIndex(env, brand, garmentType({name: data.name, garment})).catch(() => null);
   if (community && low != null && high != null) { low = Math.round((low + community.low) / 2); high = Math.round((high + community.high) / 2); }
   if (low != null && high != null && low > high) [low, high] = [high, low];

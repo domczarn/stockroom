@@ -4344,3 +4344,37 @@ html.in-panel ::-webkit-scrollbar-thumb { background: rgba(255,255,255,.18); bor
 .vo-name{font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .vo-right{display:grid;justify-items:end;font-size:14px;font-variant-numeric:tabular-nums}
 .vo-right small{font-size:12px;color:var(--muted,#9c98aa)}
+
+/* ---------- Glass: adding and editing stock ----------
+   A tinted, frosted sheet over the app, so Add stock and the item editor feel like one premium layer. */
+:root{--glass-tint:linear-gradient(168deg,rgba(150,128,255,.20) 0%,rgba(28,24,44,.80) 34%,rgba(13,12,19,.90) 100%);
+  --glass-edge:rgba(255,255,255,.13);--glass-card:rgba(255,255,255,.045);--glass-card-edge:rgba(255,255,255,.09);--glass-field:rgba(255,255,255,.06)}
+html body dialog#quickAdd,html body dialog#modal{background:var(--glass-tint)!important;-webkit-backdrop-filter:blur(30px) saturate(170%);backdrop-filter:blur(30px) saturate(170%);
+  border:1px solid var(--glass-edge)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.18),inset 0 0 0 1px rgba(155,140,255,.06),0 30px 90px rgba(0,0,0,.6)!important}
+html body dialog#quickAdd::backdrop,html body dialog#modal::backdrop{background:rgba(6,5,12,.42);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+html body #quickAdd .qa-top{background:rgba(22,19,34,.55)!important;-webkit-backdrop-filter:blur(22px) saturate(160%);backdrop-filter:blur(22px) saturate(160%);border-bottom-color:var(--glass-card-edge)!important}
+html body #quickAdd .qa-group,html body #quickAdd .qa-link,html body #quickAdd .qa-haul{background:var(--glass-card)!important;border:1px solid var(--glass-card-edge)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.06)}
+html body #quickAdd .qa-upload{background:linear-gradient(160deg,rgba(155,140,255,.14),rgba(155,140,255,.04))!important;border-color:rgba(185,166,255,.35)!important}
+html body #quickAdd input:not([type=checkbox]):not([type=radio]):not([type=file]),html body #quickAdd select,html body #quickAdd textarea,
+html body #modal input:not([type=checkbox]):not([type=radio]):not([type=file]),html body #modal select,html body #modal textarea{background:var(--glass-field)!important;border-color:var(--glass-card-edge)!important}
+html body #quickAdd input:focus,html body #quickAdd select:focus,html body #quickAdd textarea:focus,html body #modal input:focus,html body #modal select:focus,html body #modal textarea:focus{border-color:rgba(185,166,255,.7)!important;box-shadow:0 0 0 3px rgba(155,140,255,.18)!important;background:rgba(255,255,255,.08)!important}
+html body #modal details,html body #modal fieldset{background:var(--glass-card)!important;border-color:var(--glass-card-edge)!important}
+/* The item editor: the sheet under the photos turns to glass; the page behind blurs. */
+html body .s2-item.open{background:rgba(6,5,12,.42);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+html body .s2-item-scroll{background:var(--glass-tint)!important;border-left:1px solid var(--glass-edge);box-shadow:inset 1px 0 0 rgba(255,255,255,.08),-20px 0 70px rgba(0,0,0,.55)}
+html body .s2-sheet{background:linear-gradient(180deg,rgba(40,34,62,.72),rgba(16,14,24,.82))!important;-webkit-backdrop-filter:blur(26px) saturate(170%);backdrop-filter:blur(26px) saturate(170%);
+  border-top:1px solid var(--glass-edge)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.16)}
+html body .s2-sheet .s2-card,html body .s2-sheet .s2-money,html body .s2-sheet .s2-stat{background:var(--glass-card)!important;border-color:var(--glass-card-edge)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.05)}
+/* Older phones without backdrop blur: keep it solid enough to read. */
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+  html body dialog#quickAdd,html body dialog#modal,html body .s2-item-scroll{background:linear-gradient(168deg,#241f38 0%,#15131e 40%,#0e0d14 100%)!important}
+  html body .s2-sheet{background:#17151f!important}}
+@media (prefers-reduced-transparency:reduce){html body dialog#quickAdd,html body dialog#modal,html body .s2-item-scroll,html body .s2-sheet{-webkit-backdrop-filter:none;backdrop-filter:none;background:#15131d!important}}
+html body .s2-item-body{background:linear-gradient(180deg,rgba(40,34,62,.74),rgba(16,14,24,.86))!important;-webkit-backdrop-filter:blur(26px) saturate(170%);backdrop-filter:blur(26px) saturate(170%);
+  border-top:1px solid var(--glass-edge);box-shadow:inset 0 1px 0 rgba(255,255,255,.16)}
+html body .s2-item-body .s2-card,html body .s2-item-body .s2-money,html body .s2-item-body .s2-stat,html body .s2-item-body .s2-round,html body .s2-item-body .s2-pillbtn{background:var(--glass-card)!important;border-color:var(--glass-card-edge)!important}
+html body #quickAdd .qa-foot{background:rgba(18,16,28,.6)!important;-webkit-backdrop-filter:blur(22px) saturate(160%);backdrop-filter:blur(22px) saturate(160%);border-top:1px solid var(--glass-card-edge)!important}
+html body #quickAdd .qa-pick button:not(.on):not([aria-pressed=true]):not(.qa-ask){background:var(--glass-field)!important;border:1px solid var(--glass-card-edge)!important}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){html body .s2-item-body{background:#17151f!important}html body #quickAdd .qa-foot{background:#141220!important}}
+html body #quickAdd .qa-chips button:not([aria-pressed=true]){background:var(--glass-field)!important;border:1px solid var(--glass-card-edge)!important}
+html body #quickAdd .qa-x{background:rgba(255,255,255,.08)!important;border-color:var(--glass-card-edge)!important;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}

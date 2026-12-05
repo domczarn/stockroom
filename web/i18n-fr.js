@@ -37,7 +37,7 @@ I18N.fr = {
   'Saves today as the day it arrived': 'Enregistre aujourd’hui comme date de réception', 'Photos first, then the listing': 'D’abord les photos, puis l’annonce', 'Copy the listing below first': 'Copie d’abord l’annonce ci-dessous',
   'Sold it? Log the price and postage': 'Vendu ? Note le prix et l’envoi', 'Mark received': 'Marquer reçu', 'Seller photos': 'Photos du vendeur', 'Sale and return history': 'Historique des ventes et retours',
   '{n} in stock': '{n} en stock', 'if sold': 'si vendu',
-  'Edit item': 'Modifier l’article', 'Add stock item': 'Ajouter un article', 'Details & photos': 'Détails et photos', 'Vinted listing': 'Annonce Vinted', 'The piece': 'L’article', 'Item name': 'Nom de l’article',
+  'Edit item': 'Modifier l’article', 'Add stock item': 'Ajouter un article', 'Details & photos': 'Détails et photos', 'Listing': 'Annonce', 'The piece': 'L’article', 'Item name': 'Nom de l’article',
   'You paid ({c})': 'Prix payé ({c})', 'Selling for ({c})': 'Prix de vente ({c})', 'Selling for': 'Prix de vente', 'Buying': 'Achat', 'Purchase date': 'Date d’achat', 'Paid by': 'Payé avec', 'Receipt': 'Reçu',
   'Where it is': 'Où il se trouve', 'Received date': 'Date de réception', 'Listed date': 'Date de mise en ligne', 'Selling platform': 'Plateforme de vente', 'Storage location': 'Emplacement de rangement',
   'Listing details': 'Détails de l’annonce', 'Item type': 'Type d’article', 'Measure from a photo': 'Mesurer à partir d’une photo', 'Flaws / wear': 'Défauts / usure', 'Sale': 'Vente', 'Save item': 'Enregistrer l’article',
