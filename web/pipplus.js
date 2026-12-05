@@ -51,6 +51,8 @@ async function runSnap() {
     if (typeof pgRefresh === 'function') pgRefresh(form);
     out.innerHTML = '<b>Pip filled ' + (filled.length + (r.item.condition ? 1 : 0)) + ' details and wrote the listing.</b>' +
       (r.resale ? '<span>Should sell for <b>' + gbp(r.resale.low) + '–' + gbp(r.resale.high) + '</b>' + (r.community ? ' (Stockroom sellers average ' + gbp(r.community.median) + ')' : '') + '.</span>' : '') +
+      (r.yourSales ? '<span>You’ve sold ' + r.yourSales.sold + ' ' + esc(r.item.brand) + ' for ' + gbp(r.yourSales.median) + ' (median), so the range leans on that.</span>' : '') +
+      (r.fakes ? '<span class="qa-snap-flaws">Often faked: ' + esc(r.fakes.replace(/^[^:]*faked:\s*/i, '')) + '</span>' : '') +
       (r.flawsFound.length ? '<span class="qa-snap-flaws">Flaws spotted: ' + esc(r.flawsFound.join('; ')) + '. Saved to the item so buyers know.</span>' : '<span>No flaws spotted in these photos.</span>') +
       (!r.labelSeen ? '<span>Tip: add a photo of the label so Pip can read the size and material exactly.</span>' : r.tip ? '<span>Tip: ' + esc(r.tip) + '</span>' : '') +
       '<small>Check everything before saving. Confidence: ' + esc(r.confidence) + '.</small>';

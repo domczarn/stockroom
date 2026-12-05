@@ -3,6 +3,8 @@ import {readBody, HttpError} from './security.js';
 import {ask, jsonFrom, imageFromDataUrl, aiAllowance} from './llm.js';
 import {lookupIndex, garmentType} from './grow.js';
 import {canonicalBrand} from './brands.js';
+import {brandProfile, ownHistory} from './knowledge.js';
+import {loadWorkspace} from './workspace-store.js';
 
 const text = (v, max) => typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, max) : '';
 const money = v => { if (v == null || String(v).trim() === '') return null; const n = Number(String(v).replace(/[£,\s]/g, '')); return Number.isFinite(n) && n >= 0 && n < 100000 ? Math.round(n * 100) / 100 : null; };
@@ -33,6 +35,10 @@ Reply with ONLY this JSON:
   const brand = canonicalBrand(text(data.brand, 60)), garment = text(data.garment, 40);
   const community = await lookupIndex(env, brand, garmentType({name: data.name, garment})).catch(() => null);
   if (community && low != null && high != null) { low = Math.round((low + community.low) / 2); high = Math.round((high + community.high) / 2); }
+  // What this seller actually gets for the brand pulls the range towards their own results.
+  const mine = brand ? ownHistory((await loadWorkspace(env, user.id).catch(() => null))?.data, brand, garmentType({name: data.name, garment}), garmentType) : null;
+  if (mine?.sold >= 3 && mine.median && low != null && high != null) { low = Math.round(low * .6 + mine.median * .8 * .4); high = Math.round(high * .6 + mine.median * 1.2 * .4); }
+  const profile = brandProfile(brand);
   if (low != null && high != null && low > high) [low, high] = [high, low];
   const flaws = flawList(data.flaws);
   const tags = (Array.isArray(data.hashtags) ? data.hashtags : []).map(t => '#' + String(t).toLowerCase().replace(/[^a-z0-9]/g, '')).filter(t => t.length > 2).slice(0, 8);
@@ -42,7 +48,8 @@ Reply with ONLY this JSON:
     listingTitle: text(data.listingTitle, 90), listingDescription: String(data.listingDescription || '').replace(/\r/g, '').trim().slice(0, 1800) + (tags.length ? '\n\n' + [...new Set(tags)].join(' ') : '')
   }, resale: low != null && high != null ? {low, high, suggest: Math.round((low + high) / 2)} : null, flawsFound: flaws,
   community: community ? {median: community.median, n: community.n} : null, labelSeen: !!data.labelSeen,
-  confidence: ['low', 'medium', 'high'].includes(data.confidence) ? data.confidence : 'low', tip: text(data.tip, 160)};
+  confidence: ['low', 'medium', 'high'].includes(data.confidence) ? data.confidence : 'low', tip: text(data.tip, 160),
+  tier: profile?.tier || '', fakes: profile?.fakes || '', yourSales: mine ? {sold: mine.sold, median: mine.median, days: mine.days} : null};
 }
 
 // ---------- Flaw finder ----------

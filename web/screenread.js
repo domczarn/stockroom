@@ -66,8 +66,8 @@ function srCloseSheet() {
   setTimeout(() => el.remove(), 200);
 }
 let srPending = null;   // what the open sheet is asking about
-function srAskListing(item, photo, sold) {
-  srPending = {kind: 'listing', item, photo, sold};
+function srAskListing(item, photo, sold, fakes) {
+  srPending = {kind: 'listing', item, photo, sold, fakes};
   srSheet('Add this piece', '<p class="im-lead"><b>' + esc(item.name) + '</b>' + (item.price != null ? ' · ' + gbp(item.price) : '') + '</p>' +
     '<div class="im-actions sr-choice"><button type="button" class="action" data-sr-mode="selling">I’m selling this</button><button type="button" class="secondary" data-sr-mode="bought">I bought this</button></div>');
 }
@@ -113,7 +113,7 @@ async function srRead(files, {fromShare = false} = {}) {
     const r = listings[0];
     let photo = '';
     try { photo = (await cropListingPhoto(r.file)).image; } catch {}
-    srAskListing(r.item, photo, r.sold);
+    srAskListing(r.item, photo, r.sold, r.fakes);
     return;
   }
   if (labels.length) return;
@@ -140,9 +140,9 @@ document.addEventListener('click', async e => {
   if (t.closest('[data-sr-close]')) { srPending = null; srCloseSheet(); return; }
   const mode = t.closest('[data-sr-mode]')?.dataset.srMode;
   if (mode && srPending?.kind === 'listing') {
-    const {item, photo, sold} = srPending; srPending = null; srCloseSheet();
+    const {item, photo, sold, fakes} = srPending; srPending = null; srCloseSheet();
     viOpen({mode, url: '', platform: item.platform || 'Vinted', name: item.name, brand: item.brand, size: item.size, color: item.color, condition: item.condition, price: item.price, description: item.description,
-      garment: item.garment, material: item.material, flaws: item.flaws || [], sold, photos: photo ? [photo] : []});
+      garment: item.garment, material: item.material, flaws: item.flaws || [], sold, fakes, photos: photo ? [photo] : []});
     return;
   }
   const pick = t.closest('[data-sr-label]')?.dataset.srLabel;

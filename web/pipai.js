@@ -94,6 +94,7 @@ function scanRender() {
       '<p class="scan-reason">' + esc(r.reason) + '</p>' +
       (r.yourHistory ? '<p class="scan-history">You’ve sold <b>' + r.yourHistory.sold + '</b> ' + esc(r.brand) + (r.yourHistory.avgSale != null ? ' at <b>' + gbp(r.yourHistory.avgSale) + '</b> on average' : '') + (r.yourHistory.medianDaysToSell != null ? ', usually in ' + r.yourHistory.medianDaysToSell + ' days' : '') + (r.yourHistory.inStock ? '. ' + r.yourHistory.inStock + ' still in stock.' : '.') + '</p>' : '') +
       (r.community ? '<p class="scan-history">Stockroom sellers got <b>' + gbp(r.community.median) + '</b> on average for ' + esc(r.community.label || 'similar pieces') + ' (' + r.community.n + ' sales' + (r.community.days != null ? ', about ' + r.community.days + ' days to sell' : '') + ').</p>' : '') +
+      (r.market ? '<p class="scan-history">On Vinted UK, ' + esc(r.brand) + ' is the #' + r.market.rank + ' brand: about ' + Number(r.market.sales).toLocaleString('en-GB') + ' sales a month, averaging ' + gbp(r.market.price) + '.</p>' : '') +
       (r.checks.length ? '<ul class="scan-checks">' + r.checks.map(c => '<li>' + esc(c) + '</li>').join('') + '</ul>' : '') + '</div>' : '') +
     '<p class="footnote" id="scanError" role="alert">' + esc(s.error || '') + '</p>' +
     (r ? '<div class="scan-actions"><button type="button" class="action" data-scan-bought>I bought it · add to stock</button><button type="button" class="secondary" data-scan-again>Scan another</button></div>'

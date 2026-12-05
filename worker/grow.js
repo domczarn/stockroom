@@ -3,6 +3,9 @@
 import {readBody, HttpError} from './security.js';
 import {isPro} from './billing.js';
 import {ask, jsonFrom, imageFromDataUrl, aiAllowance} from './llm.js';
+import {canonicalBrand} from './brands.js';
+import {brandProfile, marketBrand, loadMarket, ownHistory, factLines} from './knowledge.js';
+import {loadWorkspace} from './workspace-store.js';
 
 // ---------- Price index ----------
 // Only groups with at least MIN_SALES sales from MIN_SELLERS different sellers are published, so no one's
@@ -21,7 +24,7 @@ export const garmentType = item => {
   const text = given + ' ' + String(item.name || '');
   return TYPES.find(([re]) => re.test(text))?.[1] || '';
 };
-export const normBrand = b => String(b || '').trim().toLowerCase().replace(/[^a-z0-9&]+/g, ' ').replace(/\s+/g, ' ').trim();
+export const normBrand = b => String(canonicalBrand(b) || '').trim().toLowerCase().replace(/[^a-z0-9&]+/g, ' ').replace(/\s+/g, ' ').trim();
 const quantile = (sorted, q) => { if (!sorted.length) return null; const i = (sorted.length - 1) * q, lo = Math.floor(i), hi = Math.ceil(i); return Math.round((sorted[lo] + (sorted[hi] - sorted[lo]) * (i - lo)) * 100) / 100; };
 const dayDiff = (a, b) => { const x = Date.parse(a), y = Date.parse(b); return Number.isFinite(x) && Number.isFinite(y) && y >= x ? Math.round((y - x) / 864e5) : null; };
 
@@ -33,10 +36,10 @@ export function soldPieces(data) {
     const refunds = (t.refunds || []).reduce((n, r) => n + (Number(r.amount) || 0), 0);
     const price = (Number(t.amount) || 0) - refunds;
     seen.add(t.itemId);
-    if (price > 0 && price < 5000) out.push({brand: normBrand(item.brand), label: String(item.brand || '').trim(), type: garmentType(item), price, days: dayDiff(t.listedAt || item.listedAt, t.soldAt)});
+    if (price > 0 && price < 5000) out.push({brand: normBrand(item.brand), label: canonicalBrand(item.brand), type: garmentType(item), price, days: dayDiff(t.listedAt || item.listedAt, t.soldAt)});
   }
   for (const item of data?.items || []) if (!seen.has(item.id) && item.status === 'Sold' && Number(item.sale) > 0 && item.sale < 5000)
-    out.push({brand: normBrand(item.brand), label: String(item.brand || '').trim(), type: garmentType(item), price: Number(item.sale), days: dayDiff(item.listedAt, item.soldAt)});
+    out.push({brand: normBrand(item.brand), label: canonicalBrand(item.brand), type: garmentType(item), price: Number(item.sale), days: dayDiff(item.listedAt, item.soldAt)});
   return out;
 }
 
@@ -176,18 +179,25 @@ export async function priceRoute(request, env, user) {
   // The seller's own Vinted site and currency (UK unless they say otherwise). Community prices are UK pounds only.
   const market = /^vinted\.(co\.uk|ie|fr|de|at|be|nl|lu|es|pt|it|pl|cz|sk|lt|lv|ee|hu|ro|hr|si|gr|fi|se|dk)$/.test(String(body.market?.site || '')) ? body.market.site : 'vinted.co.uk';
   const currency = ['GBP', 'EUR', 'PLN', 'CZK', 'HUF', 'RON', 'SEK', 'DKK'].includes(body.market?.currency) ? body.market.currency : 'GBP';
-  const community = currency === 'GBP' ? await lookupIndex(env, details.Brand, garmentType(details['Item type'] || details.Name)) : null;
+  const type = garmentType({garment: details['Item type'], name: details.Name});
+  const community = currency === 'GBP' ? await lookupIndex(env, details.Brand, type) : null;
+  // Everything Stockroom knows about this brand: tier, fakes, the market report and this seller's own sales.
+  const profile = brandProfile(details.Brand);
+  const marketRow = currency === 'GBP' ? marketBrand(await loadMarket(env), details.Brand) : null;
+  const own = currency === 'GBP' && details.Brand ? ownHistory((await loadWorkspace(env, user.id).catch(() => null))?.data, details.Brand, type, garmentType) : null;
+  const facts = factLines({profile, market: marketRow, own, community});
   await aiAllowance(env, user);
   const image = imageFromDataUrl(body.photo, 1_100_000);
   const prompt = `You price second-hand clothing for resale on ${market} in ${new Date().getFullYear()}. Be realistic about what it actually SELLS for (not asking prices), for a typical seller.
 ${Object.entries(details).filter(([, v]) => v).map(([k, v]) => `- ${k}: ${v}`).join('\n')}
-${community ? `- Stockroom sellers' recent sold prices for similar items: median £${community.median}, typical £${community.low}-£${community.high} (${community.n} sales)` : ''}
+${facts.length ? 'What Stockroom knows (real data, use it):\n' + facts.map(f => '- ' + f).join('\n') : ''}
 ${image ? '- A photo of the item is attached.' : ''}
 Reply with ONLY JSON: {"low": number, "high": number, "suggested": number, "why": string}
 low/high: realistic sold range in ${currency}; suggested: a good listing price that leaves a little room for offers; why: one short plain-English sentence a beginner understands (max 25 words). If details are too vague, give a wide range and say what would narrow it.`;
-  const data = jsonFrom(await ask(env, {prompt, maxTokens: 300, ...(image ? {image} : {})}), 'Pip couldn’t price that. Try again.');
+  const data = jsonFrom(await ask(env, {prompt, maxTokens: 300, ...(image ? {image, vision: true} : {})}), 'Pip couldn’t price that. Try again.');
   const n = v => { const x = Math.round(Number(v) * 2) / 2; return Number.isFinite(x) && x > 0 && x < (currency === 'GBP' || currency === 'EUR' ? 5000 : 100000) ? x : null; };
   const low = n(data.low), high = n(data.high), suggested = n(data.suggested);
   if (!low || !high || !suggested || low > high) throw new HttpError(502, 'Pip couldn’t price that. Add a brand or category and try again.');
-  return {low, high, suggested: Math.min(Math.max(suggested, low), high * 1.2), why: text(data.why, 200), community: community ? {median: community.median, count: community.n, days: community.days ?? null} : null};
+  return {low, high, suggested: Math.min(Math.max(suggested, low), high * 1.2), why: text(data.why, 200), community: community ? {median: community.median, count: community.n, days: community.days ?? null} : null,
+    own: own ? {sold: own.sold, median: own.median, days: own.days} : null, tier: profile?.tier || '', fakes: profile?.fakes || ''};
 }

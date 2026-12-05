@@ -58,7 +58,7 @@ function viOpen(p) {
   if (typeof qaSyncPicks === 'function') qaSyncPicks(form);
   syncQuick();
   const err = document.getElementById('qaError');
-  const extras = [p.flaws?.length ? p.flaws.length + ' flaw' + (p.flaws.length === 1 ? '' : 's') + ' noted' : '', p.sold ? 'pieces like this sell for about ' + gbp(p.sold.median) + ' in Stockroom' : ''].filter(Boolean).join(' · ');
+  const extras = [p.mode === 'bought' && p.fakes ? 'often faked, check it when it arrives' : '', p.flaws?.length ? p.flaws.length + ' flaw' + (p.flaws.length === 1 ? '' : 's') + ' noted' : '', p.sold ? 'pieces like this sell for about ' + gbp(p.sold.median) + ' in Stockroom' : ''].filter(Boolean).join(' · ');
   if (err) err.textContent = (p.mode === 'selling' ? 'From your ' + p.platform + ' listing. Add what you paid, then save.' : 'From ' + p.platform + '. Check the price you paid, then save.') + (extras ? ' ' + extras.charAt(0).toUpperCase() + extras.slice(1) + '.' : '');
   form.elements.cost?.focus();
 }

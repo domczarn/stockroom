@@ -3,6 +3,8 @@ import {lookupIndex, garmentType, freeDaily, FREE_SCANS} from './grow.js';
 import {HttpError, readBody} from './security.js';
 import {ask, jsonFrom, aiAllowance, imageFromDataUrl} from './llm.js';
 import seed from './market-seed.json' with {type: 'json'};
+import {brandProfile, marketBrand, ownHistory} from './knowledge.js';
+import {canonicalBrand} from './brands.js';
 import {loadWorkspace} from './workspace-store.js';
 
 const money = v => { const n = Number(v); return Number.isFinite(n) && n >= 0 && n < 100000 ? Math.round(n * 100) / 100 : null; };
@@ -114,7 +116,8 @@ export async function askRoute(request, env, user) {
   const body = await readBody(request, 30000) || {};
   const question = text(body.question, 500);
   if (question.length < 2) throw new HttpError(400, 'Ask Pip a question.');
-  const digest = workspaceDigest((await loadWorkspace(env, user.id))?.data || {});
+  const workspace = (await loadWorkspace(env, user.id))?.data || {};
+  const digest = workspaceDigest(workspace);
   const history = (Array.isArray(body.history) ? body.history : []).slice(-6).flatMap(turn => [
     {role: 'user', content: text(turn.q, 500)}, {role: 'assistant', content: text(turn.a, 1200)}]).filter(m => m.content);
   await aiAllowance(env, user);
@@ -165,7 +168,8 @@ export async function scanRoute(request, env, user) {
   if (!image) throw new HttpError(400, 'Take a photo of the item first.');
   const price = money(body.price);
   await freeDaily(env, user, 'pip-scan', FREE_SCANS, 'You’ve used today’s ' + FREE_SCANS + ' free Buy or pass scans. Go Pro for unlimited scans.');
-  const digest = workspaceDigest((await loadWorkspace(env, user.id))?.data || {});
+  const workspace = (await loadWorkspace(env, user.id))?.data || {};
+  const digest = workspaceDigest(workspace);
   const market = await env.DB.prepare("SELECT payload FROM market_research WHERE id='vinted-uk'").first().then(r => r ? JSON.parse(r.payload) : seed).catch(() => seed);
   await aiAllowance(env, user);
   const prompt = `${VINTED_RULES}
@@ -175,18 +179,24 @@ This seller's own best brands: ${JSON.stringify(digest.byBrand.slice(0, 10).map(
 Estimate what it would realistically SELL for on Vinted UK (not asking price) in typical used condition, as a range.
 Reply with ONLY JSON: {"name": string (short item name, e.g. "Ralph Lauren quarter zip"), "brand": string or "", "category": string, "condition": string (your best guess from the photo), "low": number, "high": number, "confidence": "low" | "medium" | "high", "reason": string (max 2 short sentences, specific), "checks": [up to 3 short things to check before buying, e.g. "Check the label for size", "Look for bobbling under the arms"]}
 If you can't tell what it is, set confidence to "low", give a wide range and say what photo would help.`;
-  const data = jsonFrom(await ask(env, {prompt, image, maxTokens: 450, temperature: .2}), 'Pip couldn’t make out that item. Try a clearer photo or the label.');
+  const data = jsonFrom(await ask(env, {prompt, image, maxTokens: 450, temperature: .2, vision: true}), 'Pip couldn’t make out that item. Try a clearer photo or the label.');
   let low = money(data.low), high = money(data.high);
   if (low == null || high == null || high <= 0) throw new HttpError(502, 'Pip couldn’t price that item. Try a photo of the label.');
   if (low > high) [low, high] = [high, low];
   const community = await lookupIndex(env, data.brand, garmentType({name: data.name, garment: data.category})).catch(() => null);
   if (community) { low = Math.round((low + community.low) / 2 * 2) / 2; high = Math.round((high + community.high) / 2 * 2) / 2; if (low > high) [low, high] = [high, low]; }
-  const brand = text(data.brand, 60), own = digest.byBrand.find(b => brand && norm(b.name) === norm(brand));
-  const ownAvg = own?.sold ? own.revenue / own.sold : null;
-  const v = scanVerdict({low, high, ownAvg, ownCount: own?.sold || 0, price});
+  const brand = canonicalBrand(text(data.brand, 60)), own = digest.byBrand.find(b => brand && canonicalBrand(b.name) === brand);
+  // The seller's own results for this brand (and item type where they have enough), the brand profile and the market report.
+  const type = garmentType({name: data.name, garment: data.category});
+  const mine = brand ? ownHistory(workspace, brand, type, garmentType) : null;
+  const ownAvg = mine?.median ?? (own?.sold ? own.revenue / own.sold : null);
+  const v = scanVerdict({low, high, ownAvg, ownCount: mine?.sold || own?.sold || 0, price});
+  const profile = brandProfile(brand), marketRow = marketBrand(market, brand);
+  const checks = [...(profile?.fakes ? [profile.fakes] : []), ...(Array.isArray(data.checks) ? data.checks : [])];
   return {name: text(data.name, 80) || 'This item', brand, category: text(data.category, 40), condition: text(data.condition, 40),
     low, high, confidence: ['low', 'medium', 'high'].includes(data.confidence) ? data.confidence : 'low', reason: text(flat(data.reason), 300),
-    checks: (Array.isArray(data.checks) ? data.checks : []).map(c => text(flat(c), 80)).filter(Boolean).slice(0, 3),
+    checks: checks.map((c, i) => text(flat(c), i === 0 && profile?.fakes ? 160 : 80)).filter(Boolean).slice(0, 3),
+    tier: profile?.tier || '', market: marketRow ? {rank: marketRow.rank, sales: marketRow.sales, price: marketRow.price} : null,
     yourHistory: own ? {sold: own.sold, avgSale: ownAvg != null ? Math.round(ownAvg * 100) / 100 : null, medianDaysToSell: own.medianDaysToSell, inStock: own.inStock} : null,
     community: community ? {median: community.median, low: community.low, high: community.high, n: community.n, days: community.days, label: [community.label, community.type].filter(Boolean).join(' ')} : null,
     price, ...v};

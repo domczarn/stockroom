@@ -4,6 +4,7 @@ import {readBody, HttpError} from './security.js';
 import {ask, jsonFrom, imageFromDataUrl, aiAllowance} from './llm.js';
 import {freeDaily, lookupIndex, garmentType} from './grow.js';
 import {canonicalBrand} from './brands.js';
+import {brandProfile} from './knowledge.js';
 
 export const FREE_SCREENS = 15;
 const text = (v, max) => String(v ?? '').replace(/[\u0000-\u001f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max);
@@ -47,6 +48,8 @@ export async function screenRoute(request, env, user) {
   if (read.kind === 'listing' && read.item.brand) {
     const index = await lookupIndex(env, read.item.brand, garmentType({name: read.item.name, garment: read.item.garment})).catch(() => null);
     if (index?.median) read.sold = {median: index.median, n: index.n};
+    const profile = brandProfile(read.item.brand);
+    if (profile?.fakes) read.fakes = profile.fakes;
   }
   return read;
 }
