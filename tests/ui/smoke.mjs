@@ -1010,6 +1010,34 @@ for (const viewport of [{width: 390, height: 844}, {width: 1440, height: 900}]) 
     await page.waitForFunction(() => !cloudSaving && !pendingLocal);
     await page.unroute('**/api/pip/screen');
   });
+  await check('missing costs: the bell and Finance open one sheet, costs save, free pieces stop counting', viewport, async page => {
+    await page.waitForFunction(() => !cloudSaving && !pendingLocal);
+    const ids = await page.evaluate(async () => {
+      let next = cloneWorkspace(db), n = Math.max(0, ...next.items.map(i => Number(i.id) || 0));
+      const made = [];
+      for (const name of ['Cost test hoodie', 'Cost test tee']) { const id = String(++n).padStart(4, '0'); made.push(id);
+        next.items.push({id, name, brand: '', garment: '', size: '', color: '', condition: '', notes: '', cost: 0, price: null, photos: [], status: 'In Stock', platform: 'Vinted', purchasedAt: '2026-11-01', purchaseDateReviewed: true, stage: '', receivedAt: '2026-11-01', listedAt: '2026-11-02', sale: null, refund: null, refundedAt: ''});
+        next = recordSale(next, id, 20, '2026-11-20'); }
+      await persist(next); render(); return made;
+    });
+    await page.waitForFunction(() => !cloudSaving && !pendingLocal);
+    assert.ok(await page.evaluate(() => costInboxEntries().some(e => e.id === 'cost-missing')));
+    await page.evaluate(() => { navigate('Finance'); render(); });
+    await page.click('.fin-attn [data-cf-open]');
+    await page.waitForSelector('.cf-sheet.open');
+    const rows = page.locator('.cf-sheet [data-cf-row]');
+    const keyFor = id => page.evaluate(id => 't:' + db.trades.find(t => t.itemId === id).id, id);
+    await page.fill('.cf-sheet [data-cf-row="' + await keyFor(ids[0]) + '"] [data-cf-cost]', '6.50');
+    await page.check('.cf-sheet [data-cf-row="' + await keyFor(ids[1]) + '"] [data-cf-free]');
+    await page.click('.cf-sheet [data-cf-save]');
+    await page.waitForFunction(() => !document.querySelector('.cf-sheet'));
+    await page.waitForFunction(() => !cloudSaving && !pendingLocal);
+    const got = await page.evaluate(ids => ids.map(id => { const t = db.trades.find(x => x.itemId === id); return [t.cost, !!t.costFree]; }), ids);
+    assert.deepEqual(got, [[6.5, false], [0, true]]);
+    assert.ok(await page.evaluate(ids => !costMissing().some(r => ids.includes(r.item.id)), ids));
+    await page.evaluate(async ids => { const next = cloneWorkspace(db); next.trades = next.trades.filter(t => !ids.includes(t.itemId)); next.items = next.items.filter(i => !ids.includes(i.id)); await persist(next); navigate('Dashboard'); render(); }, ids);
+    await page.waitForFunction(() => !cloudSaving && !pendingLocal);
+  });
   await check('anonymous stats: on by default, switch off and back on in Data & backups', viewport, async page => {
     await page.evaluate(() => { settingsSection = 'data'; navigate('Account'); render(); });
     await page.waitForFunction(() => statsShare === true && document.getElementById('statsShareToggle')?.checked);

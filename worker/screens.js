@@ -19,6 +19,8 @@ How the apps lay things out:
 - eBay listing: title, price, "Condition:" line, then "Item specifics" (Brand, Size, Colour, Material).
 - Depop listing: title, total price "Incl. fees & shipping" (use the "Item price" in the price breakdown if visible, else the total), then a line like "Size M · Excellent condition · Brand".
 - Vinted My orders: tabs Sold / Bought, then rows of: thumbnail, title, price, status line. Sold titles often end with the seller's own stock number like "#0027": keep it in the title.
+- eBay Purchases (Purchase history) or Sold: one card per order with the item title, "Order total" or price, and a status like "Delivered", "Dispatched", "Paid" or "Cancelled". Use the item price shown for that item.
+- Depop Purchases or Sold items: rows or tiles with the item, price and a status like "Delivered", "Shipped" or "Refunded"; titles may be the first line of the description.
 - A drop-off QR screen: a large QR code, often a short code to type at a locker, and the carrier's name or logo (InPost, Evri, Royal Mail, Yodel, DPD).
 
 Reply with ONLY one of these JSON shapes:
@@ -27,7 +29,7 @@ Reply with ONLY one of these JSON shapes:
 {"kind":"listing","platform":"Vinted"|"eBay"|"Depop"|"Vestiaire"|"","name":string,"brand":string (from the Brand field, else a brand clearly written in the title),"garment":string (item type, e.g. "Quarter zip","Hoodie","Jeans"),"size":string,"condition":string,"colour":string,"material":string (only if stated),"price":number,"description":string (max 600 chars),"flaws":[string] (each flaw the description mentions or that is clearly visible in the photo on screen, e.g. "small mark on left cuff"; [] if none),"confidence":"low"|"medium"|"high"}
 
 2. A list of orders:
-{"kind":"orders","side":"bought"|"sold" (from the selected tab; "bought" if unsure),"orders":[{"title":string,"price":number,"status":string}]}
+{"kind":"orders","platform":"Vinted"|"eBay"|"Depop"|"","side":"bought"|"sold" (from the selected tab or page title, e.g. "Purchases" = bought; "bought" if unsure),"orders":[{"title":string,"price":number,"status":string}]}
 Every order row that is fully visible, top to bottom. Skip rows cut off at the top or bottom edge.
 
 3. A shipping QR code or label to post a parcel:
@@ -67,7 +69,7 @@ export function tidyScreen(data) {
   if (data?.kind === 'orders') {
     const orders = (Array.isArray(data.orders) ? data.orders : []).slice(0, 30)
       .map(o => ({title: text(o?.title, 120), price: money(o?.price), status: text(o?.status, 120)})).filter(o => o.title && o.price !== null);
-    return orders.length ? {kind: 'orders', side: data.side === 'sold' ? 'sold' : 'bought', orders} : {kind: 'other'};
+    return orders.length ? {kind: 'orders', platform: PLATFORMS.includes(data.platform) ? data.platform : '', side: data.side === 'sold' ? 'sold' : 'bought', orders} : {kind: 'other'};
   }
   if (data?.kind === 'label') return {kind: 'label', title: text(data.title, 120), code: text(data.code, 40), carrier: text(data.carrier, 40)};
   return {kind: 'other'};

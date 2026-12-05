@@ -32,7 +32,9 @@ const MEMBER_SQL = `
     (SELECT MAX(created_at) FROM sessions s WHERE s.account_id = m.user_id) AS last_sign_in,
     (SELECT COUNT(*) FROM sessions s WHERE s.account_id = m.user_id AND s.expires_at > ?) AS live_sessions,
     (SELECT COUNT(*) FROM item_adds i WHERE i.owner_id = m.user_id AND i.month = ?) AS added_this_month,
-    (SELECT COUNT(*) FROM gmail_connections g WHERE g.owner_id = m.user_id) AS gmail
+    (SELECT COUNT(*) FROM gmail_connections g WHERE g.owner_id = m.user_id) AS gmail,
+    COALESCE(json_array_length(w.payload, '$.trades'), 0) AS trades,
+    (SELECT COUNT(*) FROM email_updates_done e WHERE e.owner_id = m.user_id) AS emails
   FROM members m
   LEFT JOIN accounts a ON a.id = m.user_id
   LEFT JOIN profiles p ON p.user_id = m.user_id
@@ -45,7 +47,7 @@ function shape(row) {
     email: row.email, userId: row.user_id, name: row.name, username: row.username || null, status: row.status, joined: row.created_at,
     plan: live ? 'pro' : 'free', trialUntil: !live && trialEndsAt(row.created_at, TRIAL_DAYS) > Date.now() ? new Date(trialEndsAt(row.created_at, TRIAL_DAYS)).toISOString() : null, planUntil: row.plan_until || null, paid: Boolean(row.stripe_subscription), comped: live && !row.stripe_subscription,
     stripeCustomer: row.stripe_customer || null, lastActive, items: row.items || 0, sold: row.sold || 0, revenue: Math.round((row.revenue || 0) * 100) / 100,
-    liveSessions: row.live_sessions || 0, addedThisMonth: row.added_this_month || 0, gmail: Boolean(row.gmail),
+    liveSessions: row.live_sessions || 0, addedThisMonth: row.added_this_month || 0, gmail: Boolean(row.gmail), trades: row.trades || 0, emails: row.emails || 0,
   };
 }
 
@@ -53,6 +55,21 @@ async function memberById(env, id) {
   const row = await env.DB.prepare(MEMBER_SQL + ' WHERE m.user_id = ?').bind(Date.now(), month(), id).first();
   if (!row) throw new HttpError(404, 'Member not found.');
   return row;
+}
+
+// Where new sellers get to, in order. Each step counts people who reached it; the drop between steps is where they get stuck.
+export function setupFunnel(rows, now = Date.now()) {
+  const people = rows.filter(r => r.userId && r.status !== 'suspended');
+  const old = people.filter(r => r.joined && now - Date.parse(r.joined) > 7 * 864e5);
+  const steps = [
+    ['Signed up', people.length, people.length],
+    ['Added their first piece', people.filter(r => r.items > 0).length, people.length],
+    ['Sales coming in by email', people.filter(r => r.emails > 0 || r.gmail).length, people.length],
+    ['Recorded a sale', people.filter(r => r.trades > 0 || r.sold > 0).length, people.length],
+    ['Came back after their first week', old.filter(r => r.lastActive && Date.parse(r.lastActive) - Date.parse(r.joined) > 7 * 864e5).length, old.length],
+    ['Paying', people.filter(r => r.paid).length, people.length]
+  ];
+  return steps.map(([label, n, of]) => ({label, n, of}));
 }
 
 async function overview(env) {
@@ -69,6 +86,7 @@ async function overview(env) {
   });
   const settings = await appSettings(env);
   return {
+    funnel: setupFunnel(rows, t),
     members: rows.length, active: rows.filter(r => r.status === 'active').length, suspended: rows.filter(r => r.status === 'suspended').length,
     active7: rows.filter(r => within(r.lastActive, 7)).length, active30: rows.filter(r => within(r.lastActive, 30)).length,
     new7: rows.filter(r => within(r.joined, 7)).length, new30: rows.filter(r => within(r.joined, 30)).length,

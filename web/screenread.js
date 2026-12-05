@@ -106,7 +106,8 @@ async function srRead(files, {fromShare = false} = {}) {
   if (pages.length) {
     const side = pages.filter(p => p.side === 'sold').length > pages.length / 2 ? 'sold' : 'bought';
     const orders = srMergeOrders(pages.map(p => p.orders)).map(o => ({...o, id: srOrderId(o), photo: ''}));
-    const p = voCheckPayload({side, orders});
+    const platform = pages.map(p => p.platform).find(Boolean) || 'Vinted';
+    const p = voCheckPayload({side, orders, platform});
     if (p) { voOpen(p); return; }
   }
   if (listings.length) {

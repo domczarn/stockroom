@@ -93,9 +93,9 @@ function finTiles() {
 }
 
 function finAttention(all) {
-  const missing = all.filter(r => r.kind === 'Sale' && r.cost === null).length, undated = all.filter(r => !r.date || r.estimated).length;
+  const missing = typeof costMissing === 'function' ? costMissing().length : all.filter(r => r.kind === 'Sale' && r.cost === null).length, undated = all.filter(r => !r.date || r.estimated).length;
   const items = [];
-  if (missing) items.push('<button type="button" class="fin-fix" data-tab="Activity"><b>' + missing + ' sale' + (missing === 1 ? ' has' : 's have') + ' no cost</b><span>Profit is a guess until you add what you paid</span><i aria-hidden="true">›</i></button>');
+  if (missing && !isReadOnly()) items.push('<button type="button" class="fin-fix" data-cf-open><b>' + missing + ' sale' + (missing === 1 ? ' has' : 's have') + ' no cost</b><span>Profit is a guess until you add what you paid</span><i aria-hidden="true">›</i></button>');
   if (undated) items.push('<button type="button" class="fin-fix" data-tab="Reports"><b>' + undated + ' line' + (undated === 1 ? ' is' : 's are') + ' missing a date</b><span>They count in all time, not in months or tax years</span><i aria-hidden="true">›</i></button>');
   return items.length ? '<section class="fin-card fin-attn"><h2 class="fin-eyebrow">Needs a look</h2>' + items.join('') + '</section>' : '';
 }

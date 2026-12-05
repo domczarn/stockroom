@@ -18,13 +18,14 @@ function voCheckPayload(data) {
     const photo = typeof o.photo === 'string' && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(o.photo) && o.photo.length < 400000 ? o.photo : '';
     orders.push({id, title, price: Math.round(price * 100) / 100, status: voText(o.status, 120), photo});
   }
-  return orders.length ? {side, orders} : null;
+  const platform = ['Vinted', 'eBay', 'Depop', 'Vestiaire'].includes(data.platform) ? data.platform : 'Vinted';
+  return orders.length ? {side, orders, platform} : null;
 }
 
 const voCancelled = s => /cancel|refund|not sent|annul|storn|rembours|erstatt/i.test(s);
-const voDone = s => /completed|accepted|finalis|abgeschlossen|zakończ/i.test(s);
-const voArrived = s => voDone(s) || /delivered|livré|zugestellt|doręczon/i.test(s);
-const voPosted = s => voArrived(s) || /sent|on its way|pick-up|envoy|versendet|wysłan/i.test(s);
+const voDone = s => /completed|accepted|finalis|abgeschlossen|zakończ|\bpaid out\b/i.test(s);
+const voArrived = s => voDone(s) || /delivered|collected|livré|zugestellt|doręczon/i.test(s);
+const voPosted = s => voArrived(s) || /sent|on its way|pick-up|dispatched|shipped|posted|envoy|versendet|wysłan/i.test(s);
 
 // What would happen, without changing anything.
 function voPlan(data, p) {
@@ -64,7 +65,7 @@ function voApply(data, plan, opts) {
     n += 1;
     next.items.push({
       id: String(n).padStart(4, '0'), name: o.title, brand: '', garment: '', size: '', color: '', condition: '', notes: '',
-      cost: o.price, price: null, photos: o.photo ? [o.photo] : [], status: 'In Stock', platform: 'Vinted',
+      cost: o.price, price: null, photos: o.photo ? [o.photo] : [], status: 'In Stock', platform: opts.platform || 'Vinted',
       seller: typeof sellerDefault === 'function' ? sellerDefault() : '',
       purchasedAt: today, purchaseDateReviewed: false, stage: arrived ? '' : 'Awaiting delivery', receivedAt: '',
       listedAt: '', sale: null, refund: null, refundedAt: '', vintedOrder: o.id, importId: opts.importId, source: 'vinted-orders'
@@ -129,17 +130,17 @@ function voPaint() {
     const take = left === null ? plan.add.length : Math.min(left, plan.add.length);
     const arriving = plan.add.filter(a => !a.arrived).length;
     card.innerHTML = head('Add your Vinted purchases') +
-      '<p class="im-lead">' + p.orders.length + ' orders read from Vinted. New ones go into your stock with what you paid and the photo.</p>' +
+      '<p class="im-lead">' + p.orders.length + ' orders read from ' + esc(p.platform || 'Vinted') + '. New ones go into your stock with what you paid' + (p.orders.some(o => o.photo) ? ' and the photo' : '') + '.</p>' +
       '<div class="im-summary"><div><b>' + plan.add.length + '</b><span>new pieces</span></div><div><b>' + arriving + '</b><span>still arriving</span></div><div><b>' + gbp(plan.add.reduce((n, a) => n + a.o.price, 0)) + '</b><span>spent</span></div></div>' +
       (plan.add.length ? '<ul class="vo-list">' + plan.add.slice(0, 60).map(a => row(a.o, gbp(a.o.price) + '<small>' + (a.arrived ? 'Here' : 'Arriving') + '</small>')).join('') + '</ul>' : '<p class="im-lead">Nothing new: these are all in Stockroom already.</p>') +
       skipped +
-      (plan.add.length ? '<p class="footnote">Vinted’s list doesn’t show dates, so they’re dated today. Brand and size are blank: add them when you list.</p>' : '') +
+      (plan.add.length ? '<p class="footnote">The orders list doesn’t show dates, so they’re dated today. Brand and size are blank: add them when you list.</p>' : '') +
       (take < plan.add.length ? '<p class="im-warn">' + take + ' of these fit your Free allowance this month. Go Pro to add them all.</p>' : '') +
       '<div class="im-actions"><button type="button" class="action" data-vo-go' + (take ? '' : ' disabled') + ' data-limit="' + take + '">Add ' + take + ' to stock</button></div>';
   } else {
     const finished = plan.sell.filter(s => s.done).length;
     card.innerHTML = head('Record your Vinted sales') +
-      '<p class="im-lead">' + p.orders.length + ' orders read from Vinted, matched to your stock by the #number in the title.</p>' +
+      '<p class="im-lead">' + p.orders.length + ' orders read from ' + esc(p.platform || 'Vinted') + ', matched to your stock by the #number in the title.</p>' +
       '<div class="im-summary"><div><b>' + plan.sell.length + '</b><span>sales to record</span></div><div><b>' + plan.skip.filter(s => /sold|Already/.test(s.why)).length + '</b><span>already recorded</span></div><div><b>' + gbp(plan.sell.reduce((n, s) => n + s.o.price - (Number(s.item.cost) || 0), 0)) + '</b><span>profit</span></div></div>' +
       (plan.sell.length ? '<ul class="vo-list">' + plan.sell.slice(0, 60).map(s => row(s.o, gbp(s.o.price) + '<small>#' + esc(s.item.id) + (s.done ? ' · finished' : '') + '</small>')).join('') + '</ul>' : '<p class="im-lead">Nothing to record: every sale here is in Stockroom already.</p>') +
       skipped +
@@ -154,7 +155,7 @@ async function voGo(btn) {
   const limit = Number(btn.dataset.limit);
   btn.disabled = true; btn.textContent = 'Saving…';
   try {
-    await persist(voApply(db, plan, {importId, limit: Number.isFinite(limit) ? limit : undefined, doneDate: voState.doneDate}));
+    await persist(voApply(db, plan, {importId, limit: Number.isFinite(limit) ? limit : undefined, doneDate: voState.doneDate, platform: p.platform}));
     render();
     const count = p.side === 'bought' ? Math.min(plan.add.length, Number.isFinite(limit) ? limit : Infinity) : plan.sell.length;
     voState = {...voState, step: 'done', importId, msg: p.side === 'bought' ? count + ' piece' + (count === 1 ? '' : 's') + ' added to your stock.' : count + ' sale' + (count === 1 ? '' : 's') + ' recorded.'};

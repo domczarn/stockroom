@@ -33,3 +33,14 @@ test('own history prefers the same item type, and fact lines only state real dat
   assert.match(lines[3], /2 sold, median £26/);
   assert.deepEqual(factLines({profile: brandProfile('Some Tiny Label'), market: null, own: null, community: null}), []);
 });
+
+import {setupFunnel} from '../worker/admin.js';
+test('setup funnel counts how far each seller got', () => {
+  const now = Date.parse('2026-12-05T12:00:00Z'), d = n => new Date(now - n * 864e5).toISOString();
+  const rows = [
+    {userId: 'a', status: 'active', joined: d(30), items: 12, emails: 4, trades: 3, lastActive: d(1), paid: true},
+    {userId: 'b', status: 'active', joined: d(20), items: 5, emails: 0, gmail: false, trades: 0, lastActive: d(19), paid: false},
+    {userId: 'c', status: 'active', joined: d(2), items: 0, emails: 0, trades: 0, lastActive: d(2), paid: false},
+    {userId: null, status: 'active', joined: d(1)}, {userId: 'e', status: 'suspended', joined: d(40), items: 3}];
+  assert.deepEqual(setupFunnel(rows, now).map(s => [s.n, s.of]), [[3, 3], [2, 3], [1, 3], [1, 3], [1, 2], [1, 3]]);
+});

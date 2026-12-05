@@ -65,9 +65,12 @@ function admOverview() {
     '<section class="panel"><h2>Needs attention</h2>' +
     (list('At the free limit', people.filter(m => m.plan === 'free' && m.status === 'active' && m.addedThisMonth >= limit), m => m.addedThisMonth + ' of ' + limit + ' items') +
      list('Signed up but never added stock', people.filter(m => !m.items && m.userId), m => 'Joined ' + ago(m.joined)) +
+     list('Added stock, emails not set up', people.filter(m => m.items && m.userId && !m.emails && !m.gmail), m => m.items + ' items') +
      list('Invited, not joined yet', people.filter(m => !m.userId), () => 'Waiting') +
      list('Suspended', people.filter(m => m.status === 'suspended'), () => 'No access') ||
      '<p class="footnote">Nothing needs you right now.</p>') + '</section>' +
+    (o.funnel?.length ? '<section class="panel"><div class="adm-panel-head"><h2>How far new sellers get</h2><span class="footnote">Everyone who signed up · the biggest drop is where to fix setup</span></div><div class="adm-usage adm-funnel">' +
+      o.funnel.map((f, i) => { const pct = f.of ? Math.round(f.n / f.of * 100) : 0; const prev = i ? o.funnel[i - 1] : null; const drop = prev && prev.n && i < 4 ? Math.round((1 - f.n / prev.n) * 100) : null; return '<div><span>' + esc(f.label) + '</span><i><b class="w' + Math.max(1, Math.round(pct / 10)) + '"></b></i><em>' + f.n + '</em>' + (drop ? '<small class="adm-drop">−' + drop + '%</small>' : '<small></small>') + '</div>'; }).join('') + '</div></section>' : '') +
     '<section class="panel"><div class="adm-panel-head"><h2>What people use</h2><span class="footnote">Last 7 days · screen opens, not people</span></div>' +
       (o.usage?.length ? '<div class="adm-usage">' + o.usage.map(u => { const max = o.usage[0].n || 1; return '<div><span>' + esc(String(u.feature).replace(/^tab:/, '').replace(/^use:/, '⚡ ')) + '</span><i><b class="w' + Math.max(1, Math.round(u.n / max * 10)) + '"></b></i><em>' + u.n + '</em></div>'; }).join('') + '</div>' : '<p class="footnote">Nothing yet.</p>') + '</section>' +
     '<section class="panel"><div class="adm-panel-head"><h2>Errors</h2><span class="footnote">Last 24 hours · server and phones</span></div>' +

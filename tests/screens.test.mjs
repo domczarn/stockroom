@@ -7,7 +7,7 @@ test('screenshot reads keep only the fields each kind allows', () => {
     {kind: 'listing', confidence: 'high', item: {platform: 'Vinted', name: 'Ralph Lauren knit', brand: 'Ralph Lauren', garment: 'Jumper', size: 'M', condition: 'Very good', color: 'Navy', material: '100% cotton', price: 22.5, description: 'Lovely', flaws: ['small mark on cuff', '7']}});
   assert.deepEqual(tidyScreen({kind: 'listing', name: ''}), {kind: 'other'});
   const o = tidyScreen({kind: 'orders', side: 'weird', orders: [{title: 'North face gilet', price: '15.59', status: 'Order sent'}, {title: 'No price', price: 'x'}, null]});
-  assert.deepEqual(o, {kind: 'orders', side: 'bought', orders: [{title: 'North face gilet', price: 15.59, status: 'Order sent'}]});
+  assert.deepEqual(o, {kind: 'orders', platform: '', side: 'bought', orders: [{title: 'North face gilet', price: 15.59, status: 'Order sent'}]});
   assert.deepEqual(tidyScreen({kind: 'label', title: 'Nike tee', code: 'AB12CD', carrier: 'InPost'}), {kind: 'label', title: 'Nike tee', code: 'AB12CD', carrier: 'InPost'});
   assert.deepEqual(tidyScreen({kind: 'hack', x: 1}), {kind: 'other'});
 });

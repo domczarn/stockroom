@@ -4378,3 +4378,11 @@ html body #quickAdd .qa-pick button:not(.on):not([aria-pressed=true]):not(.qa-as
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){html body .s2-item-body{background:#17151f!important}html body #quickAdd .qa-foot{background:#141220!important}}
 html body #quickAdd .qa-chips button:not([aria-pressed=true]){background:var(--glass-field)!important;border:1px solid var(--glass-card-edge)!important}
 html body #quickAdd .qa-x{background:rgba(255,255,255,.08)!important;border-color:var(--glass-card-edge)!important;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+.cf-list li{grid-template-columns:36px minmax(0,1fr) auto}
+.cf-text{display:grid;min-width:0}.cf-text b{font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.cf-text small{font-size:12px;color:var(--muted,#9c98aa)}
+.cf-in{display:flex;align-items:center;gap:8px}
+.cf-money{display:flex;align-items:center;gap:4px;font-size:14px;color:var(--muted,#9c98aa)}
+html body .cf-money input{width:72px;height:38px;min-height:38px;padding:0 8px;border-radius:10px;font-size:15px}
+.cf-free{display:flex;align-items:center;gap:4px;font-size:12px;color:var(--muted,#9c98aa);white-space:nowrap}
+.cf-free input{width:18px;height:18px}
+.adm-funnel>div{grid-template-columns:170px 1fr 36px 44px}.adm-drop{font-size:12px;color:#ff9a7a;text-align:right}
