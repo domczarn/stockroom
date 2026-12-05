@@ -11,6 +11,7 @@ import { pipSvg } from './pip.js';
 import {visionRoute,writeListingRoute} from './vision.js';
 import {proofRoute} from './proof.js';
 import {seoRoute} from './seo.js';
+import {screenRoute} from './screens.js';
 import {refreshSummary,statsShareRoute} from './anonstats.js';
 import {priceIndexRoute,measureRoute,crosslistRoute,priceRoute} from './grow.js';
 import {snapRoute,flawsRoute,commandRoute} from './pipplus.js';
@@ -125,6 +126,7 @@ const AI_ROUTES={
   '/api/pip/scan':{pro:false,run:scanRoute},     // free accounts get a few a day (see scanRoute)
   '/api/pip/measure':{pro:true,run:measureRoute},
   '/api/pip/snap':{pro:true,run:snapRoute},
+  '/api/pip/screen':{pro:false,run:screenRoute}, // free accounts get a few a day (see screenRoute)
   '/api/pip/flaws':{pro:true,run:flawsRoute},
   '/api/pip/command':{pro:true,run:commandRoute},
   '/api/pip/crosslist':{pro:true,run:crosslistRoute},

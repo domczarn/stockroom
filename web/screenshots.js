@@ -171,6 +171,8 @@ onHook('afterRender', async () => {
     }
   } catch {}
   if (!files.length) { toast('Nothing came through. Try sharing the screenshot again.'); return; }
+  // Pip reads listings, order pages and QR codes first; anything else becomes item photos, as before.
+  if (typeof srRead === 'function') { srRead(files, {fromShare: true}); return; }
   const dialog = shotDialog(); shotState.rows = []; renderShots(); document.getElementById('shotError').textContent = '';
   if (!dialog.open) dialog.showModal ? dialog.showModal() : dialog.setAttribute('open', '');
   addShots(files);

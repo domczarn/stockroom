@@ -34,7 +34,7 @@ function voPlan(data, p) {
     if (known.has(o.id)) { out.skip.push({o, why: 'Already in Stockroom'}); continue; }
     if (voCancelled(o.status)) { out.skip.push({o, why: 'Cancelled or refunded'}); continue; }
     if (p.side === 'bought') {
-      const twin = live.find(i => Math.abs(Number(i.cost) - o.price) < 0.01 && !i.vintedOrder &&
+      const twin = live.find(i => Math.abs(Number(i.cost) - o.price) < 0.01 &&
         (String(i.name).toLowerCase() === o.title.toLowerCase() || (typeof auScore === 'function' && auScore(o.title, i) >= 0.6)));
       if (twin) { out.skip.push({o, why: 'Looks like #' + twin.id + ' you already have'}); continue; }
       out.add.push({o, arrived: voArrived(o.status)});

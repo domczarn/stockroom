@@ -975,6 +975,41 @@ for (const viewport of [{width: 390, height: 844}, {width: 1440, height: 900}]) 
     assert.equal(out.sold[2], 'Overview,Transactions,Expenses,Reports');
     assert.match(out.toastText, /New in your menu/);
   });
+  await check('screenshots: Pip reads an orders page into the preview, a listing into Add stock, a QR onto its sale', viewport, async page => {
+    await page.waitForFunction(() => !cloudSaving && !pendingLocal);
+    const replies = [];
+    await page.route('**/api/pip/screen', route => route.fulfill({status: 200, contentType: 'application/json', body: JSON.stringify(replies.shift())}));
+    const shot = name => page.evaluate(async n => { const c = document.createElement('canvas'); c.width = 60; c.height = 120; c.getContext('2d').fillRect(0, 0, 60, 120); const b = await new Promise(r => c.toBlob(r, 'image/png')); return n; }, name);
+    const read = (n, opts) => page.evaluate(async ({n, opts}) => { const files = []; for (let i = 0; i < n; i++) { const c = document.createElement('canvas'); c.width = 60; c.height = 120; c.getContext('2d').fillRect(10, 10, 40, 100); files.push(new File([await new Promise(r => c.toBlob(r, 'image/png'))], 's' + i + '.png', {type: 'image/png'})); } await srRead(files, opts); }, {n, opts});
+    // Two overlapping order screenshots: the shared row counts once.
+    replies.push({kind: 'orders', side: 'bought', orders: [{title: 'Shot gilet', price: 15.59, status: 'Order sent and on its way!'}, {title: 'Shot jeans', price: 9.64, status: 'Order completed!'}]},
+      {kind: 'orders', side: 'bought', orders: [{title: 'Shot jeans', price: 9.64, status: 'Order completed!'}, {title: 'Shot coat', price: 7.99, status: 'Cancelled. Refund processed.'}]});
+    await read(2);
+    await page.waitForSelector('.vo-sheet.open [data-vo-go]');
+    assert.equal(await page.locator('.vo-sheet .vo-list li').count(), 2);
+    await page.click('.vo-sheet .xl-x');
+    await page.waitForFunction(() => !document.querySelector('.vo-sheet'));
+    // A listing: choose selling, Add stock opens filled in.
+    replies.push({kind: 'listing', item: {platform: 'Depop', name: 'Shot Ralph knit', brand: 'Ralph Lauren', size: 'M', condition: 'Excellent', color: 'Navy', price: 22.5, description: ''}});
+    await read(1);
+    await page.click('.sr-sheet [data-sr-mode="selling"]');
+    await page.waitForSelector('#quickAdd[open] #quickAddForm');
+    assert.equal(await page.inputValue('#quickAddForm [name=name]'), 'Shot Ralph knit');
+    assert.match(await page.textContent('#qaError'), /From your Depop listing/);
+    await page.evaluate(() => document.getElementById('quickAdd').close());
+    // A QR with several sales waiting: Stockroom asks which one, then saves it with the locker code.
+    await page.evaluate(() => { window.__ap = awaitingPost; const it = db.items.filter(i => !i.deletedAt).slice(0, 2); awaitingPost = () => it.map(item => ({item, trade: {}, ship: {}})); });
+    replies.push({kind: 'label', title: '', code: 'ZX81QR', carrier: 'InPost'});
+    await read(1);
+    await page.waitForSelector('.sr-sheet [data-sr-label]');
+    const id = await page.getAttribute('.sr-sheet [data-sr-label]', 'data-sr-label');
+    await page.click('.sr-sheet [data-sr-label]');
+    await page.waitForFunction(id => db.items.find(i => i.id === id)?.shipCode === 'ZX81QR' && /^data:image|^\/api\/media\//.test(db.items.find(i => i.id === id).shipQr || ''), id);
+    await page.waitForFunction(() => !cloudSaving && !pendingLocal);
+    await page.evaluate(async id => { awaitingPost = window.__ap; const next = cloneWorkspace(db); Object.assign(next.items.find(i => i.id === id), {shipQr: '', shipQrAt: '', shipCode: ''}); await persist(next); render(); }, id);
+    await page.waitForFunction(() => !cloudSaving && !pendingLocal);
+    await page.unroute('**/api/pip/screen');
+  });
   await check('anonymous stats: on by default, switch off and back on in Data & backups', viewport, async page => {
     await page.evaluate(() => { settingsSection = 'data'; navigate('Account'); render(); });
     await page.waitForFunction(() => statsShare === true && document.getElementById('statsShareToggle')?.checked);
