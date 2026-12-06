@@ -79,10 +79,24 @@ async function sendCode() {
   } catch (e) { err(e.message, Boolean(e.gentle)); }
   finally { busy(false); }
 }
+// One form: with a password it signs straight in; left empty, it emails a code (which also creates new accounts).
+const pwButton = () => { const has = Boolean($('password').value); $('sendCode').textContent = has ? 'Sign in' : 'Email me a code'; $('sendCode').className = has ? 'primary' : 'secondary'; $('emailFine').textContent = has ? 'Forgot it? Clear the password box and we’ll email you a code.' : 'New here? The same button creates your free account.'; };
+$('password').addEventListener('input', pwButton);
+document.querySelectorAll('.pw-eye').forEach(b => b.addEventListener('click', () => {
+  const box = $(b.dataset.eye || 'password'), show = box.type === 'password';
+  box.type = show ? 'text' : 'password'; b.textContent = show ? 'Hide' : 'Show'; b.setAttribute('aria-pressed', String(show)); b.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+}));
+async function passwordSignIn(password) {
+  busy(true); err('');
+  try { await post('/auth/password', {email, password}); goHome(); }
+  catch (e) { busy(false); err(e.message); $('password').select(); }
+}
 $('emailForm').onsubmit = e => {
   e.preventDefault();
   email = $('email').value.trim().toLowerCase();
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) { err('Enter a valid email address.'); $('email').focus(); return; }
+  const password = $('password').value;
+  if (password) { passwordSignIn(password); return; }
   sendCode();
 };
 $('code').addEventListener('input', () => { $('code').value = $('code').value.replace(/\D/g, '').slice(0, 6); if ($('code').value.length === 6) $('codeForm').requestSubmit(); });
@@ -93,7 +107,14 @@ $('codeForm').onsubmit = async e => {
   busy(true); err('');
   try {
     const data = await post('/auth/verify', {email, code});
-    if (passkeys && !data.hasPasskey) { busy(false); show('passkey'); return; }
+    const offerPasskey = passkeys && !data.hasPasskey, offerPassword = !data.hasPassword;
+    if (offerPasskey || offerPassword) {
+      busy(false); show('passkey');
+      $('addPasskey').hidden = !offerPasskey; $('setPasswordForm').hidden = !offerPassword; $('pwUser').value = email;
+      $('fasterLead').textContent = offerPasskey && offerPassword ? 'Add a passkey for Face ID, Touch ID or your fingerprint, or set a password.'
+        : offerPasskey ? 'Add a passkey and sign in with Face ID, Touch ID or your fingerprint.' : 'Set a password and sign in with your email and password next time.';
+      return;
+    }
     goHome();
   } catch (e2) { busy(false); err(e2.message); $('code').select(); }
 };
@@ -110,3 +131,11 @@ $('addPasskey').onclick = async () => {
   } catch (e) { busy(false); if (e?.name === 'NotAllowedError' || e?.name === 'AbortError') return; err(e.message || 'Couldn’t add a passkey. You can add one later in Settings.'); }
 };
 $('skipPasskey').onclick = goHome;
+$('setPasswordForm').onsubmit = async e => {
+  e.preventDefault(); err('');
+  const password = $('newPassword').value;
+  if (password.length < 8) { err('Use at least 8 characters.'); $('newPassword').focus(); return; }
+  busy(true);
+  try { await post('/auth/password/set', {password}); goHome(); }
+  catch (e2) { busy(false); err(e2.message); $('newPassword').focus(); }
+};

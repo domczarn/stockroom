@@ -27,10 +27,12 @@
       <form id="emailForm" method="post" action="/login" novalidate>
         <label for="email">Email</label>
         <input id="email" name="email" type="email" inputmode="email" autocomplete="username webauthn" placeholder="you@example.com" required>
+        <label for="password">Password <small>if you’ve set one</small></label>
+        <div class="pw-wrap"><input id="password" name="password" type="password" autocomplete="current-password" placeholder="Leave empty for an email code" maxlength="200"><button type="button" class="pw-eye" id="showPassword" aria-label="Show password" aria-pressed="false">Show</button></div>
         <div id="turnstile" class="turnstile" data-sitekey=""></div>
         <button type="submit" class="secondary" id="sendCode">Email me a code</button>
       </form>
-      <p class="fine">New here? The same button creates your free account.</p>
+      <p class="fine" id="emailFine">New here? The same button creates your free account.</p>
     </div>
 
     <div class="step" data-step="code" hidden>
@@ -46,9 +48,15 @@
 
     <div class="step" data-step="passkey" hidden>
       <div class="faceid" aria-hidden="true"><svg viewBox="0 0 64 64" width="64" height="64" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M8 20V14a6 6 0 0 1 6-6h6M44 8h6a6 6 0 0 1 6 6v6M56 44v6a6 6 0 0 1-6 6h-6M20 56h-6a6 6 0 0 1-6-6v-6"/><path d="M24 24v4M40 24v4M32 26v10h-3M25 44c4 3.5 10 3.5 14 0"/></svg></div>
-      <h1>Sign in faster next time</h1>
-      <p class="lead">Add a passkey and sign in with Face ID, Touch ID or your fingerprint. No codes, no passwords.</p>
+      <h1>Skip the code next time</h1>
+      <p class="lead" id="fasterLead">Add a passkey for Face ID, Touch ID or your fingerprint, or set a password.</p>
       <button type="button" class="primary" id="addPasskey">Add a passkey</button>
+      <form id="setPasswordForm" novalidate>
+        <input type="email" name="username" id="pwUser" autocomplete="username" hidden>
+        <label for="newPassword">Set a password</label>
+        <div class="pw-wrap"><input id="newPassword" type="password" autocomplete="new-password" placeholder="At least 8 characters" maxlength="200"><button type="button" class="pw-eye" data-eye="newPassword" aria-label="Show password" aria-pressed="false">Show</button></div>
+        <button type="submit" class="secondary" id="savePassword">Save password</button>
+      </form>
       <button type="button" class="link center" id="skipPasskey">Not now</button>
     </div>
 

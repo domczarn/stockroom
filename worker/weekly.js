@@ -1,4 +1,5 @@
 // Weekly Pip report: every Monday morning (UK time) each member gets last week's numbers by email.
+import {sendMarketing} from './mail.js';
 import {HttpError, readBody, ADMIN_EMAIL} from './security.js';
 import {ask} from './llm.js';
 import {loadWorkspace} from './workspace-store.js';
@@ -78,13 +79,9 @@ async function sendReport(env, {ownerId, email, name, origin}) {
   const unsub = await unsubscribeLink(env, ownerId, origin);
   const text = `Your week on Stockroom: ${n.sold} sold, ${gbp(n.revenue)} sales, ${gbp(n.profit)} profit. ${n.added} added, ${n.inStock} in stock (${gbp(n.tiedUp)} tied up).\n\nPip's take: ${take}\n\nOpen Stockroom: ${origin}/\nStop weekly emails: ${unsub}`;
   if (!env.RESEND_API_KEY) return 'no_email';
-  const response = await (env.RESEND_FETCH || fetch)('https://api.resend.com/emails', {
-    method: 'POST', signal: AbortSignal.timeout(10000),
-    headers: {authorization: 'Bearer ' + env.RESEND_API_KEY, 'content-type': 'application/json'},
-    body: JSON.stringify({from: 'Pip at Stockroom <' + (env.AUTH_EMAIL_FROM || 'login@bookednpaid.com') + '>', to: [email],
-      subject: n.sold ? `You sold ${n.sold} this week: ${gbp(n.revenue)}` : 'Your Stockroom week', text, html: emailHtml(name, n, take, origin, unsub),
-      headers: {'List-Unsubscribe': '<' + unsub + '>'}}),
-  }).catch(() => null);
+  const response = await sendMarketing(env, {to: email,
+    subject: n.sold ? `You sold ${n.sold} this week: ${gbp(n.revenue)}` : 'Your Stockroom week', text, html: emailHtml(name, n, take, origin, unsub),
+    headers: {'List-Unsubscribe': '<' + unsub + '>', 'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click'}});
   return response?.ok ? 'sent' : 'failed';
 }
 

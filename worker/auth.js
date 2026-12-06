@@ -1,4 +1,4 @@
-// Stockroom's own sign-in: 6-digit email codes and passkeys (Face ID / Touch ID / fingerprint).
+// Stockroom's own sign-in: 6-digit email codes, passwords and passkeys (Face ID / Touch ID / fingerprint).
 // Sessions are random tokens in an HttpOnly cookie; only their SHA-256 hash is stored.
 import {generateRegistrationOptions, verifyRegistrationResponse, generateAuthenticationOptions, verifyAuthenticationResponse} from '@simplewebauthn/server';
 import {HttpError, readBody, ADMIN_EMAIL} from './security.js';
@@ -72,6 +72,44 @@ function codeEmail(code, origin = 'https://stockroom.bookednpaid.com') {
   return {text, html};
 }
 
+
+// ---------- Passwords ----------
+// PBKDF2-SHA256 with a random salt and a server-side pepper. 20,000 rounds keeps a sign-in inside the Workers Free
+// CPU limit (about 5 ms); the format carries the round count so it can be raised later and old hashes upgraded.
+const PW_ROUNDS = 20000, PW_MIN = 8, PW_MAX = 200;
+async function passwordTable(env) {
+  await env.DB.prepare('CREATE TABLE IF NOT EXISTS passwords (account_id TEXT PRIMARY KEY, hash TEXT NOT NULL, updated_at TEXT NOT NULL)').run();
+}
+export function passwordProblem(password, email = '') {
+  if (typeof password !== 'string' || password.length < PW_MIN) return 'Use at least ' + PW_MIN + ' characters.';
+  if (password.length > PW_MAX) return 'That’s too long. Use ' + PW_MAX + ' characters or fewer.';
+  if (/^(.)\1+$/.test(password) || /^(password|12345678|123456789|qwertyui|stockroom)/i.test(password)) return 'That one’s too easy to guess. Try a short phrase.';
+  if (email && password.toLowerCase() === email.toLowerCase()) return 'Don’t use your email as your password.';
+  return '';
+}
+async function derive(env, password, salt, rounds) {
+  const pepperKey = await crypto.subtle.importKey('raw', enc.encode(env.STOCKROOM_SERVICE_KEY || env.RESEND_API_KEY || 'stockroom'), {name: 'HMAC', hash: 'SHA-256'}, false, ['sign']);
+  const peppered = await crypto.subtle.sign('HMAC', pepperKey, enc.encode('password:' + password));
+  const key = await crypto.subtle.importKey('raw', peppered, 'PBKDF2', false, ['deriveBits']);
+  return b64url(new Uint8Array(await crypto.subtle.deriveBits({name: 'PBKDF2', hash: 'SHA-256', salt, iterations: rounds}, key, 256)));
+}
+export async function hashPassword(env, password) {
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  return 'pbkdf2-sha256$' + PW_ROUNDS + '$' + b64url(salt) + '$' + await derive(env, password, salt, PW_ROUNDS);
+}
+export async function checkPassword(env, password, stored) {
+  const [kind, rounds, salt, hash] = String(stored || '').split('$');
+  if (kind !== 'pbkdf2-sha256' || !(Number(rounds) >= 1000 && Number(rounds) <= 100000) || !salt || !hash) return false;
+  const got = await derive(env, password, fromB64url(salt), Number(rounds));
+  let diff = got.length ^ hash.length;
+  for (let i = 0; i < Math.min(got.length, hash.length); i++) diff |= got.charCodeAt(i) ^ hash.charCodeAt(i);
+  return diff === 0;
+}
+async function hasPassword(env, accountId) {
+  await passwordTable(env);
+  return Boolean(await env.DB.prepare('SELECT 1 FROM passwords WHERE account_id = ?').bind(accountId).first());
+}
+
 const rpFor = url => ({rpID: url.hostname, origin: url.origin});
 
 export async function authRoute(request, url, env) {
@@ -130,7 +168,20 @@ export async function authRoute(request, url, env) {
     await env.DB.prepare('DELETE FROM login_codes WHERE email = ?').bind(email).run();
     const account = await accountFor(env, email);
     const passkeys = await env.DB.prepare('SELECT COUNT(*) AS n FROM passkeys WHERE account_id = ?').bind(account.id).first();
-    return json({ok: true, hasPasskey: passkeys.n > 0}, 200, {'set-cookie': await startSession(env, account.id, request)});
+    return json({ok: true, hasPasskey: passkeys.n > 0, hasPassword: await hasPassword(env, account.id)}, 200, {'set-cookie': await startSession(env, account.id, request)});
+  }
+
+  if (url.pathname === '/auth/password') {
+    const {email: raw, password} = await readBody(request, 4000) || {};
+    const email = normaliseEmail(raw);
+    if (!validEmail(email) || typeof password !== 'string' || !password || password.length > PW_MAX) throw new HttpError(400, 'Enter your email and password.');
+    await limit(env, 'ip:' + ip, 30); await limit(env, 'pw:' + email, 8);
+    await passwordTable(env);
+    const row = await env.DB.prepare('SELECT a.id, p.hash FROM accounts a JOIN passwords p ON p.account_id = a.id WHERE a.email = ?').bind(email).first();
+    // Same work and the same answer whether or not the email has a password, so neither can be guessed from outside.
+    const ok = await checkPassword(env, password, row?.hash || 'pbkdf2-sha256$' + PW_ROUNDS + '$AAAAAAAAAAAAAAAAAAAAAA$x');
+    if (!row || !ok) throw new HttpError(400, 'That email and password don’t match. No password yet? Use an email code, then add one in Settings.');
+    return json({ok: true}, 200, {'set-cookie': await startSession(env, row.id, request)});
   }
 
   if (url.pathname === '/auth/logout') {
@@ -170,6 +221,30 @@ export async function authRoute(request, url, env) {
   const user = await sessionIdentity(request, env);
   if (!user) throw new HttpError(401, 'Sign in first.');
 
+  // Add, change or remove a password. Changing or removing one needs the current password, or a sign-in in the
+  // last 15 minutes (so "forgot it" is: sign in with an email code, then set a new one). Other devices are signed out.
+  if (url.pathname === '/auth/password/set' || url.pathname === '/auth/password/remove') {
+    const {password, current} = await readBody(request, 4000) || {};
+    await limit(env, 'pwset:' + user.id, 10);
+    await passwordTable(env);
+    const existing = await env.DB.prepare('SELECT hash FROM passwords WHERE account_id = ?').bind(user.id).first();
+    const token = readCookie(request), tokenHash = token ? await sha(token) : '';
+    const session = await env.DB.prepare('SELECT created_at FROM sessions WHERE token_hash = ?').bind(tokenHash).first();
+    const fresh = session && Date.now() - Number(session.created_at) < 15 * 60000;
+    if (existing && !fresh && !(typeof current === 'string' && current && await checkPassword(env, current, existing.hash)))
+      throw new HttpError(400, current ? 'Your current password isn’t right.' : 'Enter your current password. Forgot it? Sign out, sign in with an email code, then set a new one.');
+    if (url.pathname === '/auth/password/remove') {
+      await env.DB.prepare('DELETE FROM passwords WHERE account_id = ?').bind(user.id).run();
+      return json({ok: true, hasPassword: false});
+    }
+    const problem = passwordProblem(password, user.email);
+    if (problem) throw new HttpError(400, problem);
+    await env.DB.prepare('INSERT INTO passwords (account_id, hash, updated_at) VALUES (?, ?, ?) ON CONFLICT(account_id) DO UPDATE SET hash = excluded.hash, updated_at = excluded.updated_at')
+      .bind(user.id, await hashPassword(env, password), new Date().toISOString()).run();
+    if (existing) await env.DB.prepare('DELETE FROM sessions WHERE account_id = ? AND token_hash != ?').bind(user.id, tokenHash).run();
+    return json({ok: true, hasPassword: true});
+  }
+
   if (url.pathname === '/auth/passkey/register/options') {
     const existing = await env.DB.prepare('SELECT id, transports FROM passkeys WHERE account_id = ?').bind(user.id).all();
     const options = await generateRegistrationOptions({rpName: 'Stockroom', rpID, userName: user.email, userDisplayName: user.email, userID: enc.encode(user.id),
@@ -200,7 +275,7 @@ export async function authRoute(request, url, env) {
     const {remove} = await readBody(request, 2000) || {};
     if (remove) await env.DB.prepare('DELETE FROM passkeys WHERE id = ? AND account_id = ?').bind(String(remove), user.id).run();
     const rows = await env.DB.prepare('SELECT id, name, created_at FROM passkeys WHERE account_id = ? ORDER BY created_at').bind(user.id).all();
-    return json({passkeys: rows.results});
+    return json({passkeys: rows.results, hasPassword: await hasPassword(env, user.id)});
   }
 
   throw new HttpError(404, 'Not found.');

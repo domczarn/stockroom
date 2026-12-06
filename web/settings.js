@@ -3,7 +3,7 @@ let settingsSection='account';
 const settingsSections=[['account','Account','Sign-in and cloud sync'],['business','Business','Sole trader or company, tax'],['plan','Plan & billing','Free or Pro'],['privacy','Profile & privacy','Username and sharing'],['connections','Connections','Gmail and Vinted imports'],['notifications','Notifications','Alerts on this device'],['data','Data & backups','Export and restore'],['advanced','Advanced','Legacy tools and administration']];
 function parkNotificationPreferences(){const node=$('deviceNotificationPreferences'),home=$('notificationPreferencesHome');if(node&&home&&node.parentNode!==home)home.append(node);}
 // Settings, iOS style: each section is a few labelled groups of rows. Ids and data attributes are unchanged.
-const ST_PATHS={account:'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM4 21a8 8 0 0 1 16 0',business:'M3 8h18v11H3zM8 8V5h8v3M3 13h18',plan:'m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9Z',privacy:'M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6Z',connections:'M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1',notifications:'M18 8a6 6 0 0 0-12 0c0 7-3 8-3 8h18s-3-1-3-8M13.7 21a2 2 0 0 1-3.4 0',data:'M21 8 12 3 3 8v8l9 5 9-5ZM3 8l9 5 9-5M12 13v8',advanced:'M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.5-2.5Z',key:'M15 7a4 4 0 1 1-3.9 5H9v2H7v2H4v-3l5.1-5.1A4 4 0 0 1 15 7ZM16 8h.01',cloud:'M7 18a5 5 0 1 1 .9-9.9A6 6 0 0 1 19 10a4 4 0 0 1-1 8Z',phone:'M8 2h8a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1ZM11 18h2',out:'M15 4h4a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-4M10 17l5-5-5-5M15 12H3',mail:'M3 6h18v12H3zM3 7l9 6 9-6',sound:'M11 5 6 9H3v6h3l5 4ZM16 9a4 4 0 0 1 0 6M19 6a8 8 0 0 1 0 12',sheet:'M4 3h16v18H4zM4 9h16M4 15h16M10 3v18',download:'M12 3v12M7 10l5 5 5-5M4 19h16',upload:'M12 21V9M7 14l5-5 5 5M4 5h16',trash:'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13',people:'M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM2 21a7 7 0 0 1 14 0M16 3.5a4 4 0 0 1 0 7.5M22 21a7 7 0 0 0-4.5-6.5',move:'M4 12h16M14 6l6 6-6 6'};
+const ST_PATHS={account:'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM4 21a8 8 0 0 1 16 0',business:'M3 8h18v11H3zM8 8V5h8v3M3 13h18',plan:'m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9Z',privacy:'M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6Z',connections:'M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1',notifications:'M18 8a6 6 0 0 0-12 0c0 7-3 8-3 8h18s-3-1-3-8M13.7 21a2 2 0 0 1-3.4 0',data:'M21 8 12 3 3 8v8l9 5 9-5ZM3 8l9 5 9-5M12 13v8',advanced:'M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.5-2.5Z',key:'M15 7a4 4 0 1 1-3.9 5H9v2H7v2H4v-3l5.1-5.1A4 4 0 0 1 15 7ZM16 8h.01',lock:'M6 11h12v10H6zM8 11V8a4 4 0 0 1 8 0v3M12 15v2',cloud:'M7 18a5 5 0 1 1 .9-9.9A6 6 0 0 1 19 10a4 4 0 0 1-1 8Z',phone:'M8 2h8a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1ZM11 18h2',out:'M15 4h4a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-4M10 17l5-5-5-5M15 12H3',mail:'M3 6h18v12H3zM3 7l9 6 9-6',sound:'M11 5 6 9H3v6h3l5 4ZM16 9a4 4 0 0 1 0 6M19 6a8 8 0 0 1 0 12',sheet:'M4 3h16v18H4zM4 9h16M4 15h16M10 3v18',download:'M12 3v12M7 10l5 5 5-5M4 19h16',upload:'M12 21V9M7 14l5-5 5 5M4 5h16',trash:'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13',people:'M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM2 21a7 7 0 0 1 14 0M16 3.5a4 4 0 0 1 0 7.5M22 21a7 7 0 0 0-4.5-6.5',move:'M4 12h16M14 6l6 6-6 6'};
 function stIcon(name){return '<i class="st-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="'+(ST_PATHS[name]||ST_PATHS.advanced)+'"/></svg></i>';}
 // A row: icon, label (+ small line), then whatever goes on the right (a value, a button, a switch).
 function stRow(icon,label,sub,right,cls){return '<div class="st-row'+(cls?' '+cls:'')+'">'+(icon?stIcon(icon):'')+'<span class="st-text"><b>'+label+'</b>'+(sub?'<small>'+sub+'</small>':'')+'</span>'+(right?'<span class="st-right">'+right+'</span>':'')+'</div>';}
@@ -63,18 +63,34 @@ function refreshSettingsNotifications(){const apple=/iPad|iPhone|iPod/.test(navi
 document.addEventListener('click',event=>{const b=event.target.closest('[data-settings-section]');if(!b)return;const section=b.dataset.settingsSection;if(!settingsSections.some(([id])=>id===section))return;settingsSection=section;if($('notificationsDialog')?.open)$('notificationsDialog').close();if(tab!=='Account')navigate('Account');else{for(const panel of document.querySelectorAll('[data-settings-panel]'))panel.hidden=panel.dataset.settingsPanel!==section;for(const button of document.querySelectorAll('.settings-navigation [data-settings-section]')){if(button.dataset.settingsSection===section)button.setAttribute('aria-current','page');else button.removeAttribute('aria-current');}connectSettings();}const heading=$('settingsHeading-'+section);if(heading){heading.tabIndex=-1;heading.focus({preventScroll:true});}});
 
 // Sign-in & security: passkeys (Face ID / Touch ID / fingerprint) and signing out.
-let securityKeys=null;
+let securityKeys=null,securityHasPassword=null,pwFormOpen=false;
 function securityPanel(){
   const list=securityKeys===null?'<div class="st-row st-note">'+srWait('Checking your passkeys…',{small:true,ghost:false})+'</div>':securityKeys.map(k=>stRow('key',esc(k.name||'Passkey'),'Added '+esc(String(k.created_at).slice(0,10)),'<button type="button" class="st-btn" data-passkey-remove="'+esc(k.id)+'">Remove</button>')).join('');
   return '<div class="st-stack" id="securityBox"><div class="st-group"><h3 class="st-title">Sign-in</h3><div class="st-card">'+
     stRow('key','Passkeys',securityKeys&&securityKeys.length?'Face ID, Touch ID or fingerprint':'None yet. Sign in without email codes.','<button type="button" class="st-btn" data-passkey-add>Add</button>')+list+
-    stRow('mail','Email code','Always works, even without a passkey','<span class="st-value">On</span>')+
+    stRow('lock','Password',securityHasPassword?'Sign in with your email and password':'Not set. Sign in with email and password instead of a code.','<button type="button" class="st-btn" data-pw-toggle>'+(securityHasPassword?'Change':'Set')+'</button>')+
+    (pwFormOpen?'<form class="st-pw-form" data-pw-form novalidate><input type="email" autocomplete="username" value="'+esc(account?.email||'')+'" hidden>'+
+      (securityHasPassword?'<label><span>Current password</span><input type="password" name="current" autocomplete="current-password" maxlength="200" placeholder="Not needed if you signed in just now"></label>':'')+
+      '<label><span>New password</span><input type="password" name="password" autocomplete="new-password" maxlength="200" placeholder="At least 8 characters"></label>'+
+      '<p class="st-pw-error" role="alert"></p><span class="st-pw-actions"><button type="submit" class="st-btn primary">Save password</button>'+(securityHasPassword?'<button type="button" class="st-btn" data-pw-remove>Remove password</button>':'')+'<button type="button" class="st-btn" data-pw-toggle>Cancel</button></span></form>':'')+
+    stRow('mail','Email code','Always works, even without a passkey or password','<span class="st-value">On</span>')+
     '</div></div><div class="st-group"><div class="st-card"><button type="button" class="st-row st-signout" data-sign-out>'+stIcon('out')+'<span class="st-text"><b>Sign out</b><small>Of Stockroom on this device</small></span></button></div></div></div>';
 }
 async function loadPasskeys(remove){
-  try{const r=await fetch('/auth/passkeys',{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json'},body:JSON.stringify(remove?{remove}:{})});securityKeys=r.ok?(await r.json()).passkeys:[];}catch{securityKeys=[];}
+  try{const r=await fetch('/auth/passkeys',{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json'},body:JSON.stringify(remove?{remove}:{})});const d=r.ok?await r.json():{};securityKeys=d.passkeys||[];securityHasPassword=Boolean(d.hasPassword);}catch{securityKeys=[];}
   const box=$('securityBox');if(box)box.outerHTML=securityPanel();
 }
+async function savePassword(form,path){
+  const out=form.querySelector('.st-pw-error');out.textContent='';
+  form.querySelectorAll('button').forEach(b=>b.disabled=true);
+  try{
+    const r=await fetch(path,{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json'},body:JSON.stringify({password:form.elements.password?.value||'',current:form.elements.current?.value||''})});
+    const d=await r.json().catch(()=>({}));if(!r.ok)throw Error(d.error||'Couldn’t save that. Try again.');
+    securityHasPassword=d.hasPassword;pwFormOpen=false;const box=$('securityBox');if(box)box.outerHTML=securityPanel();
+    toast(d.hasPassword?'Password saved. You can sign in with it now.':'Password removed. Use an email code or a passkey to sign in.');
+  }catch(e){out.textContent=e.message;form.querySelectorAll('button').forEach(b=>b.disabled=false);}
+}
+document.addEventListener('submit',e=>{const f=e.target.closest('[data-pw-form]');if(!f)return;e.preventDefault();void savePassword(f,'/auth/password/set');});
 function loadPasskeyKit(){return window.stockroomPasskeys?Promise.resolve():new Promise((ok,fail)=>{const s=document.createElement('script');s.src='/passkeys.js';s.onload=ok;s.onerror=fail;document.head.append(s);});}
 document.addEventListener('click',async event=>{
   if(event.target.closest('[data-sign-out]')){
@@ -82,6 +98,8 @@ document.addEventListener('click',async event=>{
     await clearDeviceData();
     location.href=typeof inPanel!=='undefined'&&inPanel?'/?panel=1':'/login';return;
   }
+  if(event.target.closest('[data-pw-toggle]')){pwFormOpen=!pwFormOpen;const box=$('securityBox');if(box)box.outerHTML=securityPanel();if(pwFormOpen)setTimeout(()=>document.querySelector('[data-pw-form] input:not([hidden])')?.focus(),30);return;}
+  if(event.target.closest('[data-pw-remove]')){const f=event.target.closest('[data-pw-form]');await savePassword(f,'/auth/password/remove');return;}
   const remove=event.target.closest('[data-passkey-remove]');
   if(remove){if(confirm('Remove this passkey? You can still sign in with an email code.'))await loadPasskeys(remove.dataset.passkeyRemove);return;}
   const add=event.target.closest('[data-passkey-add]');

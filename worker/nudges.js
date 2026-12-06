@@ -3,6 +3,7 @@
 import {ADMIN_EMAIL} from './security.js';
 import {loadWorkspace} from './workspace-store.js';
 import {weeklyNumbers, unsubscribeLink} from './weekly.js';
+import {sendMarketing} from './mail.js';
 import {pushAccount} from './push.js';
 
 const DAY = 86400000;
@@ -58,13 +59,9 @@ export async function sendNudge(env, person, stage, n, origin) {
   await pushAccount(env, person.id, 'nudge', c.push).catch(() => {});
   if (!env.RESEND_API_KEY) return true;
   const unsub = await unsubscribeLink(env, person.id, origin);
-  const response = await (env.RESEND_FETCH || fetch)('https://api.resend.com/emails', {
-    method: 'POST', signal: AbortSignal.timeout(10000),
-    headers: {authorization: 'Bearer ' + env.RESEND_API_KEY, 'content-type': 'application/json'},
-    body: JSON.stringify({from: 'Pip at Stockroom <' + (env.AUTH_EMAIL_FROM || 'login@bookednpaid.com') + '>', to: [person.email], subject: c.subject,
-      text: c.lines.join('\n\n') + `\n\nOpen Stockroom: ${origin}/\nStop Pip emails: ${unsub}`, html: html(c, origin, unsub),
-      headers: {'List-Unsubscribe': '<' + unsub + '>', 'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click'}}),
-  }).catch(() => null);
+  const response = await sendMarketing(env, {to: person.email, subject: c.subject,
+    text: c.lines.join('\n\n') + `\n\nOpen Stockroom: ${origin}/\nStop Pip emails: ${unsub}`, html: html(c, origin, unsub),
+    headers: {'List-Unsubscribe': '<' + unsub + '>', 'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click'}});
   return Boolean(response?.ok);
 }
 

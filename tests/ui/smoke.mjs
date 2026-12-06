@@ -1,5 +1,6 @@
 // UI smoke tests: real browser, phone and desktop, against the local dev server.
 // Run: npm run build && npm run test:ui   (set CHROME_PATH if Chrome isn't at /usr/bin/google-chrome)
+import {readFileSync} from 'node:fs';
 import {spawn} from 'node:child_process';
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright-core';
@@ -1040,6 +1041,41 @@ for (const viewport of [{width: 390, height: 844}, {width: 1440, height: 900}]) 
     assert.ok(await page.evaluate(ids => !costMissing().some(r => ids.includes(r.item.id)), ids));
     await page.evaluate(async ids => { const next = cloneWorkspace(db); next.trades = next.trades.filter(t => !ids.includes(t.itemId)); next.items = next.items.filter(i => !ids.includes(i.id)); await persist(next); navigate('Dashboard'); render(); }, ids);
     await page.waitForFunction(() => !cloudSaving && !pendingLocal);
+  });
+  await check('password: Settings sets one, the sign-in page uses it instead of a code', viewport, async page => {
+    const calls = [];
+    await page.route('**/auth/passkeys', route => route.fulfill({status: 200, contentType: 'application/json', body: JSON.stringify({passkeys: [], hasPassword: calls.some(c => c[0] === 'set')})}));
+    await page.route('**/auth/password/set', route => { const b = JSON.parse(route.request().postData()); calls.push(['set', b]);
+      route.fulfill({status: b.password.length < 8 ? 400 : 200, contentType: 'application/json', body: JSON.stringify(b.password.length < 8 ? {error: 'Use at least 8 characters.'} : {ok: true, hasPassword: true})}); });
+    await page.evaluate(() => { settingsSection = 'account'; navigate('Account'); render(); });
+    await page.waitForSelector('[data-pw-toggle]');
+    await page.click('[data-pw-toggle]');
+    await page.fill('[data-pw-form] input[name="password"]', 'short');
+    await page.click('[data-pw-form] button[type="submit"]');
+    await page.waitForFunction(() => /8 characters/.test(document.querySelector('.st-pw-error')?.textContent || ''));
+    await page.fill('[data-pw-form] input[name="password"]', 'tidy rails 42');
+    await page.click('[data-pw-form] button[type="submit"]');
+    await page.waitForFunction(() => !document.querySelector('[data-pw-form]') && /Change/.test(document.querySelector('[data-pw-toggle]')?.textContent || ''));
+    assert.equal(calls.at(-1)[1].password, 'tidy rails 42');
+
+    await page.route('**/auth/password', route => { calls.push(['login', JSON.parse(route.request().postData())]); route.fulfill({status: 400, contentType: 'application/json', body: JSON.stringify({error: 'That email and password don’t match.'})}); });
+    await page.route('**/auth/code', route => { calls.push(['code', JSON.parse(route.request().postData())]); route.fulfill({status: 200, contentType: 'application/json', body: '{"sent":true}'}); });
+    // The test browser is signed in (so /login redirects): serve the sign-in page itself.
+    await page.route('**/login', route => route.fulfill({status: 200, contentType: 'text/html', body: readFileSync('web/login.html', 'utf8')}));
+    await page.goto(BASE + '/login', {waitUntil: 'networkidle'});
+    assert.equal(await page.textContent('#sendCode'), 'Email me a code');
+    await page.fill('#email', 'me@example.test');
+    await page.fill('#password', 'tidy rails 42');
+    assert.equal(await page.textContent('#sendCode'), 'Sign in');
+    await page.click('#showPassword'); assert.equal(await page.getAttribute('#password', 'type'), 'text');
+    await page.click('#sendCode');
+    await page.waitForFunction(() => /don’t match/.test(document.getElementById('error').textContent));
+    assert.deepEqual(calls.at(-1), ['login', {email: 'me@example.test', password: 'tidy rails 42'}]);
+    await page.fill('#password', '');
+    assert.equal(await page.textContent('#sendCode'), 'Email me a code');
+    await page.click('#sendCode');
+    await page.waitForSelector('[data-step="code"]:not([hidden])');
+    assert.equal(calls.at(-1)[0], 'code');
   });
   await check('Pip explains the app: free accounts ask from Help & guide, Show me opens the feature', viewport, async page => {
     const asked = [];

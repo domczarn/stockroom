@@ -37,6 +37,8 @@ TURNSTILE_SITE_KEY = "0x4AAAAAAGMGzv9zsukDxpO7"
 # Sender for all Stockroom mail. The Resend API key is only allowed to send from bookednpaid.com,
 # so pip@stockroom.bookednpaid.com fails with 403 until the key is given that domain too.
 AUTH_EMAIL_FROM = "login@bookednpaid.com"
+# Weekly reports and Pip reminders. Falls back to AUTH_EMAIL_FROM until the domain is verified in Resend.
+MARKETING_EMAIL_FROM = "pip@stockroom.bookednpaid.com"
 
 [[d1_databases]]
 binding = "DB"

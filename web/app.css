@@ -4391,3 +4391,12 @@ html body .cf-money input{width:72px;height:38px;min-height:38px;padding:0 8px;b
 .cf-free{display:flex;align-items:center;gap:4px;font-size:12px;color:var(--muted,#9c98aa);white-space:nowrap}
 .cf-free input{width:18px;height:18px}
 .adm-funnel>div{grid-template-columns:170px 1fr 36px 44px}.adm-drop{font-size:12px;color:#ff9a7a;text-align:right}
+.st-pw-form { display: grid; gap: 12px; padding: 14px 16px; border-top: 1px solid var(--line); }
+.st-pw-form label { display: grid; gap: 6px; font-size: 13px; color: var(--ink-2); }
+.st-pw-form input { width: 100%; }
+.st-pw-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.st-pw-actions .st-btn { min-height: 44px; }
+.st-pw-error { margin: 0; color: #ff8a80; font-size: 13px; }
+.st-pw-error:empty { display: none; }
+html body .st-panel .st-pw-actions .st-btn { height: 44px; min-height: 44px !important; }
+html body .st-panel .st-pw-actions .st-btn.primary { background: var(--ink); color: #111; border-color: var(--ink); }

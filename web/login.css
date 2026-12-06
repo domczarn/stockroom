@@ -48,3 +48,12 @@ button:disabled { opacity: .55; cursor: default; }
 body { background: url(/constellation.svg) right top / min(1100px, 160vw) auto no-repeat, #131316; }
 .brand img.brand-orb { border-radius: 0; box-shadow: none; animation: none; margin: -8px -4px -8px -10px; }
 .turnstile:not(:empty) { margin: 10px 0 4px; display: flex; justify-content: center; }
+input + label, .pw-wrap + label, #setPasswordForm label { margin-top: 14px; }
+label small { color: var(--ink3); opacity: .8; font-size: 12px; }
+.pw-wrap { position: relative; }
+.pw-wrap input { padding-right: 70px; }
+.pw-eye { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); min-width: 56px; min-height: 44px; border: 0; background: none; color: var(--ink2); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; border-radius: 10px; }
+.pw-eye:focus-visible { outline: 2px solid rgba(155,140,255,.6); }
+#setPasswordForm { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--line); }
+#addPasskey[hidden] + #setPasswordForm { margin-top: 4px; padding-top: 0; border-top: 0; }
+[hidden] { display: none !important; }
