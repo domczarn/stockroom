@@ -16,7 +16,7 @@ import {refreshSummary,statsShareRoute} from './anonstats.js';
 import {priceIndexRoute,measureRoute,crosslistRoute,priceRoute} from './grow.js';
 import {snapRoute,flawsRoute,commandRoute} from './pipplus.js';
 import {studioRoute} from './studio.js';
-import {offerRoute,askRoute,scanRoute} from './pipai.js';
+import {offerRoute,askRoute,scanRoute,helpRoute} from './pipai.js';
 import {weeklyRoute,unsubscribePage} from './weekly.js';
 import {authRoute} from './auth.js';
 import {adminRoute,appSettings} from './admin.js';
@@ -29,10 +29,10 @@ const json = (value, status = 200) => new Response(JSON.stringify(value), {
   status, headers: {'content-type':'application/json','cache-control':'private, no-store'}
 });
 // The Chrome extension shows Stockroom in Chrome's side panel, so its pages may be framed by that extension
-// (and only that one). EXTENSION_IDS adds the Chrome Web Store ID once it's published.
-const EXTENSION_DEV_ID='abbcahogppeaacnehmahamboeingceke';
+// (and only that one). The Chrome Web Store build is built in; EXTENSION_IDS can add more.
+const EXTENSION_DEV_ID='abbcahogppeaacnehmahamboeingceke', EXTENSION_STORE_ID='dlplpifenmeceeojofehfmalkgikeapp';
 function frameAncestors(env={}){
-  const ids=[EXTENSION_DEV_ID,...String(env.EXTENSION_IDS||'').split(',').map(s=>s.trim()).filter(s=>/^[a-p]{32}$/.test(s))];
+  const ids=[EXTENSION_DEV_ID,EXTENSION_STORE_ID,...String(env.EXTENSION_IDS||'').split(',').map(s=>s.trim()).filter(s=>/^[a-p]{32}$/.test(s))];
   return "'self' "+[...new Set(ids)].map(id=>'chrome-extension://'+id).join(' ');
 }
 // Signed out inside the side panel: Chrome won't keep a sign-in made inside a panel, so sign in in a normal tab.
@@ -123,6 +123,7 @@ const AI_ROUTES={
   '/api/pip/studio':{pro:true,run:studioRoute},
   '/api/pip/offer':{pro:true,run:offerRoute},
   '/api/pip/ask':{pro:true,run:askRoute},
+  '/api/pip/help':{pro:false,run:helpRoute},   // explains the app; free accounts get 30 a day
   '/api/pip/scan':{pro:false,run:scanRoute},     // free accounts get a few a day (see scanRoute)
   '/api/pip/measure':{pro:true,run:measureRoute},
   '/api/pip/snap':{pro:true,run:snapRoute},

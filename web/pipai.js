@@ -51,17 +51,20 @@ function askPipRender() {
   log.innerHTML = askPipLog.map((t, i) => '<div class="ask-q">' + esc(t.q) + '</div>' +
     (t.a == null ? '<div class="ask-a thinking"><span class="qa-pip"></span><span>Pip is looking through your numbers…</span></div>'
       : '<div class="ask-a' + (t.error ? ' error' : '') + '">' + askPipFormat(t.a) + '</div>' +
+        (t.show?.length ? '<div class="ask-pip-show">' + t.show.map(x => '<button type="button" class="secondary" data-pip-go="' + esc(x.go) + '">Show me: ' + esc(x.label) + ' <span aria-hidden="true">→</span></button>').join('') + '</div>' : '') +
         (i === askPipLog.length - 1 && t.suggestions?.length ? '<div class="ask-pip-starters">' + t.suggestions.map(q => '<button type="button" data-ask-pip="' + esc(q) + '">' + esc(q) + '</button>').join('') + '</div>' : ''))).join('');
   log.scrollTop = log.scrollHeight;
 }
 async function askPip(question) {
   question = String(question || '').trim(); if (!question || askPipBusy) return;
-  if (account?.plan !== 'pro') { openUpgrade('Ask Pip is part of Stockroom Pro.'); return; }
+  // Pro: Pip answers from your numbers and explains the app. Free: Pip explains every feature and how to use it.
+  const pro = account?.plan === 'pro';
   const d = askPipSheet(); if (!d.open) d.showModal();
+  const h2 = d.querySelector('.ask-pip-head h2'); if (h2) h2.textContent = pro ? 'Your numbers, answered' : 'How Stockroom works, answered';
   askPipBusy = true;
   const history = askPipLog.filter(t => t.a && !t.error).slice(-6).map(t => ({q: t.q, a: t.a}));
   const turn = {q: question, a: null}; askPipLog.push(turn); askPipRender();
-  try { const r = await api('/api/pip/ask', {method: 'POST', body: JSON.stringify({question, history})}); turn.a = r.answer; turn.suggestions = r.suggestions; }
+  try { const r = await api(pro ? '/api/pip/ask' : '/api/pip/help', {method: 'POST', body: JSON.stringify({question, history})}); turn.a = r.answer; turn.suggestions = r.suggestions; turn.show = r.show || []; }
   catch (error) { turn.a = error.message; turn.error = true; }
   askPipBusy = false; askPipRender();
   d.querySelector('[data-ask-pip-form] input')?.focus();
@@ -71,6 +74,20 @@ document.addEventListener('submit', event => {
   event.preventDefault(); const input = form.elements.q; const q = input.value; input.value = ''; void askPip(q);
 });
 document.addEventListener('click', event => { const b = event.target.closest('[data-ask-pip]'); if (b) void askPip(b.dataset.askPip); });
+// "Show me" under Pip's answer: open the screen, settings section, help topic or sheet for that feature.
+function pipGo(go) {
+  document.getElementById('askPipDialog')?.close?.();
+  const [kind, arg] = String(go || '').includes(':') ? go.split(':') : ['tab', go];
+  const actions = {add: () => openQuickAdd(), haul: () => haulOpen(), scan: () => openScan(), shots: () => srPick(),
+    costs: () => costFillOpen(), practice: () => tutOpen()};
+  try {
+    if (kind === 'do' && actions[arg]) return void actions[arg]();
+    if (kind === 'help' && typeof openHelp === 'function') return void openHelp(arg);
+    if (kind === 'settings') { settingsSection = arg; navigate('Account'); render(); return; }
+    if (kind === 'tab' && arg) { navigate(arg); render(); scrollTo({top: 0, behavior: 'smooth'}); }
+  } catch { toast('Couldn’t open that here. Try Help & guide in Settings.'); }
+}
+document.addEventListener('click', event => { const b = event.target.closest('[data-pip-go]'); if (b) pipGo(b.dataset.pipGo); });
 
 // ---------- Buy-or-pass scanner ----------
 let scanState = {photo: null, result: null, busy: false};

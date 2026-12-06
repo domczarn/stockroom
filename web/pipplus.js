@@ -167,7 +167,7 @@ document.addEventListener('submit', event => {
   const text = document.getElementById('tellPipInput').value.trim();
   if (!text || tellState.busy) return;
   // One box for Pip: questions go to Ask Pip, everything else is something that happened.
-  if (typeof askPip === 'function' && (/\?\s*$/.test(text) || /^(what|which|how|why|when|who|should|is|are|do|does|can|could|will|would)\b/i.test(text))) {
+  if (typeof askPip === 'function' && (/\?\s*$/.test(text) || /^(what|which|how|why|when|where|who|should|is|are|do|does|can|could|will|would|explain|show me|help)\b/i.test(text))) {
     tellState.text = ''; document.getElementById('tellPipInput').value = ''; void askPip(text); return;
   }
   void askTell(text);

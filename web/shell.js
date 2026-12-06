@@ -115,7 +115,7 @@ function pipBrainView() {
     '<div class="pip-brain-visual">' + pipBrainArt() + '<img class="pip-brain-face" src="/pip.svg" alt="" width="96" height="90"></div>' +
     '<div class="pip-brain-copy"><span class="pip-brain-eyebrow"><span class="pip-live"></span>About your numbers</span>' +
     '<h2 id="pipBrainTitle">Ask Pip</h2><p class="pip-brain-summary">' + esc(brain.summary) + '</p>' +
-    '<div class="ask-pip-starters">' + ['What made me most money this month?', 'Which brands should I buy more of?', 'What should I reprice?'].map(q => '<button type="button" data-ask-pip="' + esc(q) + '">' + esc(q) + '</button>').join('') + '</div>' +
+    '<div class="ask-pip-starters">' + (account?.plan === 'pro' ? ['What made me most money this month?', 'What should I reprice?', 'What can Stockroom do?'] : ['What can Stockroom do?', 'How do I add stock fast?', 'How do sales record themselves?']).map(q => '<button type="button" data-ask-pip="' + esc(q) + '">' + esc(q) + '</button>').join('') + '</div>' +
     (brain.signals.length ? '<ul class="pip-signals">' + brain.signals.map(signal =>
       '<li><button type="button" class="pip-signal" data-tone="' + signal.tone + '" data-tab="' + esc(signal.tab) + '"><span class="pip-signal-tag">' + tone[signal.tone] + '</span>' +
       '<strong>' + esc(signal.title) + '</strong><small>' + esc(signal.detail) + '</small><span class="pip-signal-go" aria-hidden="true">→</span></button></li>').join('') + '</ul>'

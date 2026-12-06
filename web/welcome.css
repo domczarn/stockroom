@@ -171,6 +171,7 @@ h2{font-size:clamp(32px,4.6vw,56px);line-height:1.04;letter-spacing:-.04em;margi
 .tile:hover{transform:translateY(-6px);border-color:rgba(155,140,255,.35)}.tile:hover::before{opacity:1}
 .ti{font-size:26px;display:block;margin-bottom:16px}
 .tile h3{margin:0 0 8px;font-size:18px;letter-spacing:-.02em}.tile p{margin:0;color:var(--ink2);font-size:14.5px;line-height:1.55}
+.tile p a,.faq details a{color:#c9bcff;font-weight:600}
 
 /* numbers */
 .dash{position:relative;padding:28px;border-radius:28px;background:linear-gradient(160deg,#17171d,#101014);border:1px solid var(--line)}

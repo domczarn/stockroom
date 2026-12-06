@@ -673,9 +673,12 @@ for (const viewport of [{width: 390, height: 844}, {width: 1440, height: 900}]) 
     await tapRing(); await page.waitForFunction(() => !document.querySelector('.s2-item'));
     await tapRing(); await page.waitForFunction(() => tab === 'Finance');
     await page.click('[data-tut-next]');
+    await page.waitForFunction(() => /Chrome extension/.test(document.querySelector('.tut-bubble')?.textContent || ''));
+    await page.click('[data-tut-next]');
     await page.waitForFunction(() => /Anonymous stats/.test(document.querySelector('.tut-bubble')?.textContent || ''));
     await page.click('[data-tut-next]');
     await page.waitForFunction(() => !tutOn);
+    assert.match(await page.getAttribute('.tut-bubble .tut-store', 'href'), /chromewebstore\.google\.com\/detail\/.+\/dlplpifenmeceeojofehfmalkgikeapp/);
     assert.equal(await page.evaluate(() => JSON.stringify(db)), before, 'real workspace comes back unchanged');
     await page.click('.tut-bubble [data-tut-exit]:not([data-tut-add])');
     await page.waitForFunction(() => !document.querySelector('.tut'));
@@ -1037,6 +1040,23 @@ for (const viewport of [{width: 390, height: 844}, {width: 1440, height: 900}]) 
     assert.ok(await page.evaluate(ids => !costMissing().some(r => ids.includes(r.item.id)), ids));
     await page.evaluate(async ids => { const next = cloneWorkspace(db); next.trades = next.trades.filter(t => !ids.includes(t.itemId)); next.items = next.items.filter(i => !ids.includes(i.id)); await persist(next); navigate('Dashboard'); render(); }, ids);
     await page.waitForFunction(() => !cloudSaving && !pendingLocal);
+  });
+  await check('Pip explains the app: free accounts ask from Help & guide, Show me opens the feature', viewport, async page => {
+    const asked = [];
+    await page.route('**/api/pip/help', route => { asked.push(JSON.parse(route.request().postData() || '{}')); route.fulfill({status: 200, contentType: 'application/json',
+      body: JSON.stringify({answer: 'Tap **+** then **From screenshots**.\n- Pick your screenshots', suggestions: ['How do labels work?'], show: [{id: 'costs', label: 'Fill in missing costs', go: 'do:costs'}, {id: 'trips', label: 'Sourcing trips', go: 'settings:data'}]})}); });
+    const plan = await page.evaluate(() => { const was = account.plan; account.plan = 'free'; settingsSection = 'help'; navigate('Account'); render(); return was; });
+    await page.waitForSelector('[data-settings-panel="help"] .help-ask');
+    await page.fill('[data-settings-panel="help"] .help-ask input', 'how do I add from screenshots');
+    await page.click('[data-settings-panel="help"] .help-ask button');
+    await page.waitForSelector('#askPipDialog[open] .ask-pip-show button');
+    assert.equal(asked[0].question, 'how do I add from screenshots');
+    assert.match(await page.textContent('#askPipDialog .ask-pip-head h2'), /How Stockroom works/);
+    assert.ok(!(await page.textContent('#askPipLog')).includes('SHOW'));
+    await page.click('#askPipDialog [data-pip-go="settings:data"]');
+    await page.waitForFunction(() => !document.getElementById('askPipDialog').open && tab === 'Account' && settingsSection === 'data');
+    await page.evaluate(was => { account.plan = was; navigate('Dashboard'); render(); }, plan);
+    await page.unroute('**/api/pip/help');
   });
   await check('anonymous stats: on by default, switch off and back on in Data & backups', viewport, async page => {
     await page.evaluate(() => { settingsSection = 'data'; navigate('Account'); render(); });

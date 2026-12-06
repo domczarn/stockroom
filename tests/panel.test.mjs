@@ -10,6 +10,7 @@ test('side panel: signed out gets a sign-in page the extension may frame; the la
   assert.equal(panel.status, 200);
   const csp = panel.headers.get('content-security-policy');
   assert.match(csp, new RegExp("frame-ancestors 'self' chrome-extension://" + ID));
+  assert.match(csp, /chrome-extension:\/\/dlplpifenmeceeojofehfmalkgikeapp/, 'the Chrome Web Store build can frame it too');
   assert.match(await panel.text(), /Open Stockroom to sign in/);
   const landing = await app.fetch(new Request('https://test.local/'), env);
   assert.match(landing.headers.get('content-security-policy'), /frame-ancestors 'none'/);

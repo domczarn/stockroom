@@ -6,6 +6,7 @@ import seed from './market-seed.json' with {type: 'json'};
 import {brandProfile, marketBrand, ownHistory} from './knowledge.js';
 import {canonicalBrand} from './brands.js';
 import {loadWorkspace} from './workspace-store.js';
+import {GUIDE_RULES, takeShow} from './guide.js';
 
 const money = v => { const n = Number(v); return Number.isFinite(n) && n >= 0 && n < 100000 ? Math.round(n * 100) / 100 : null; };
 const text = (v, max) => typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, max) : '';
@@ -127,10 +128,35 @@ You are Pip, the assistant inside Booked & Paid Stockroom, a resale stock and pr
 - If the data can't answer it, say what's missing in one sentence. Never invent numbers.
 - Keep answers short: at most 90 words. Use **bold** for key figures and "- " for lists of up to 5 lines.
 - "Profit" means item profit (sale minus what they paid) unless they ask about business expenses.
+${GUIDE_RULES}
 DATA (JSON): ${JSON.stringify(digest)}`;
   const raw = await ask(env, {system, history, prompt: `QUESTION: ${question}
-Write your answer as plain text (no JSON, no code). Then on a new line write FOLLOW-UPS: and two short follow-up questions they might ask next, each on its own line starting with "- ".`, maxTokens: 500, temperature: .2});
-  return parseAnswer(raw);
+Write your answer as plain text (no JSON, no code). Then on a new line write FOLLOW-UPS: and two short follow-up questions they might ask next, each on its own line starting with "- ".`, maxTokens: 600, temperature: .2});
+  const {text: rest, show} = takeShow(raw);
+  return {...parseAnswer(rest), show};
+}
+
+// ---------- Pip explains the app (everyone, Free included) ----------
+export const FREE_HELP = 30;
+export async function helpRoute(request, env, user) {
+  if (request.method !== 'POST') throw new HttpError(405, 'Method not allowed.');
+  const body = await readBody(request, 30000) || {};
+  const question = text(body.question, 500);
+  if (question.length < 2) throw new HttpError(400, 'Ask Pip a question.');
+  const history = (Array.isArray(body.history) ? body.history : []).slice(-6).flatMap(turn => [
+    {role: 'user', content: text(turn.q, 500)}, {role: 'assistant', content: text(turn.a, 1200)}]).filter(m => m.content);
+  await freeDaily(env, user, 'pip-help', FREE_HELP, 'That’s today’s ' + FREE_HELP + ' questions for Pip. Help & guide in Settings has every answer too.');
+  await aiAllowance(env, user);
+  const system = `${VINTED_RULES}
+You are Pip, the friendly assistant inside Booked & Paid Stockroom, a resale stock and profit tracker. Your job here is to explain how Stockroom works and how to use each feature.
+- Keep answers short: at most 110 words. Use **bold** for button names and "- " for steps (up to 6 lines).
+- Questions about their own sales, profit or stock figures: say that answering from their numbers is part of Pro (Ask Pip), and point to where in the app they can see it themselves.
+- Not about Stockroom or reselling: say you can only help with Stockroom and selling.
+${GUIDE_RULES}`;
+  const raw = await ask(env, {system, history, prompt: `QUESTION: ${question}
+Write your answer as plain text (no JSON, no code). Then the SHOW line if it applies. Then on a new line write FOLLOW-UPS: and two short follow-up questions about other Stockroom features they might ask next, each on its own line starting with "- ".`, maxTokens: 600, temperature: .2});
+  const {text: rest, show} = takeShow(raw);
+  return {...parseAnswer(rest), show};
 }
 
 // Splits Pip's reply into the answer and follow-up suggestions. Copes with JSON replies too.
