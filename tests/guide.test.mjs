@@ -12,7 +12,7 @@ test('every guide entry has a unique id, a name and real how-to text', () => {
 });
 
 test('every Show me target opens something that exists in the app', () => {
-  const web = ['app.js', 'nav.js', 'settings.js', 'autopilot.js', 'sellers.js', 'help.js', 'experience.js'].map(f => readFileSync('web/' + f, 'utf8')).join('\n');
+  const web = ['app.js', 'nav.js', 'settings.js', 'autopilot.js', 'sellers.js', 'help.js', 'experience.js', 'growth.js'].map(f => readFileSync('web/' + f, 'utf8')).join('\n');
   const actions = ['add', 'haul', 'scan', 'shots', 'costs', 'practice'];
   const topics = [...readFileSync('web/help.js', 'utf8').matchAll(/\{id: '([a-z]+)'/g)].map(m => m[1]);
   for (const {id, go} of GUIDE) {
