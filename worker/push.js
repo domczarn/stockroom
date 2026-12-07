@@ -48,6 +48,12 @@ function cleanPrefs(raw){
   }
   return out;
 }
+// The table was never in a migration, so make it on first use.
+const pushPrefsReady=new WeakMap();
+const pushPrefsTable=env=>{
+  if(!pushPrefsReady.has(env.DB))pushPrefsReady.set(env.DB,env.DB.prepare('CREATE TABLE IF NOT EXISTS push_prefs (owner_id TEXT PRIMARY KEY, prefs TEXT NOT NULL, updated_at TEXT NOT NULL)').run().catch(e=>{pushPrefsReady.delete(env.DB);throw e;}));
+  return pushPrefsReady.get(env.DB);
+};
 export async function pushPrefs(env,ownerId){
   const row=await env.DB.prepare('SELECT prefs FROM push_prefs WHERE owner_id=?').bind(ownerId).first().catch(()=>null);
   try{return cleanPrefs(row?JSON.parse(row.prefs):{});}catch{return {...PUSH_DEFAULTS};}
@@ -146,6 +152,7 @@ export async function pushRoute(request,url,env,user,findConnection){
     if(request.method!=='PUT')throw new HttpError(405,'Method not allowed.');
     const prefs=cleanPrefs(await readBody(request,2000));
     try{
+      await pushPrefsTable(env);
       await env.DB.prepare('INSERT INTO push_prefs(owner_id,prefs,updated_at) VALUES (?,?,?) ON CONFLICT(owner_id) DO UPDATE SET prefs=excluded.prefs,updated_at=excluded.updated_at')
         .bind(user.id,JSON.stringify(prefs),new Date().toISOString()).run();
     }catch{throw new HttpError(503,'Couldn’t save your notification choices yet. Try again in a little while.');}

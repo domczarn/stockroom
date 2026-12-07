@@ -59,4 +59,12 @@ assert.equal(eventCopy([{type: 'label', title: 'Jeans'}]).title, 'Shipping label
 assert.equal(eventCopy([{type: 'sold', title: 'A'}, {type: 'label', title: 'B'}, {type: 'label', title: 'C'}]).body, '1 sale, 2 labels.');
 assert.equal((await call('PUT', {cur: 'zł'})).data.cur, 'zł');
 assert.equal((await call('PUT', {cur: '<b>'})).data.cur, '£');
+// The live database never ran migration 0021: saving must still work when the table is missing.
+{
+  const bare = environment();
+  await bare.DB.prepare('DROP TABLE push_prefs').run();
+  const res = await app.fetch(new Request(origin + '/api/push/prefs', {method: 'PUT', headers: {'oai-authenticated-user-id': 'owner', 'oai-authenticated-user-email': ADMIN_EMAIL, 'content-type': 'application/json', origin}, body: JSON.stringify({sales: false})}), bare, {waitUntil() {}});
+  assert.equal(res.status, 200, 'switches save without the migration');
+  assert.equal((await res.json()).sales, false);
+}
 console.log('reminders ok');
