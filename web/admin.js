@@ -155,6 +155,16 @@ function admSettings() {
     '<label>Message<textarea id="admAnnouncement" rows="3" maxlength="280" placeholder="e.g. New: Pip can now write your Vinted listings.">' + esc(s.announcement) + '</textarea></label>' +
     '<label>Style<select id="admTone">' + [['info', 'Info (violet)'], ['success', 'Good news (green)'], ['warning', 'Warning (amber)']].map(([k, l]) => '<option value="' + k + '"' + (k === s.announcement_tone ? ' selected' : '') + '>' + l + '</option>').join('') + '</select></label>' +
     '<label class="adm-switch"><input type="checkbox" id="admAnnounceOn"' + (s.announcement_on === '1' ? ' checked' : '') + '><span></span><div><b>Show the banner</b><small>Members can dismiss it. A new message shows again.</small></div></label>' +
+    '</section>' +
+    '<section class="panel"><h2>Promotion</h2><p>A sale for anyone not paying: a banner on Home and Plan &amp; billing, a strip on the landing page, and the discount at checkout. It switches off by itself at the end date.</p>' +
+    '<label>Headline<input id="admPromoTitle" maxlength="80" value="' + esc(s.promo_title) + '" placeholder="e.g. Black Friday: 50% off Pro"></label>' +
+    '<label>Details<input id="admPromoText" maxlength="200" value="' + esc(s.promo_text) + '" placeholder="e.g. Half price for your first 3 months."></label>' +
+    '<div class="adm-row3"><label>Code<input id="admPromoCode" maxlength="30" value="' + esc(s.promo_code) + '" placeholder="BF50"></label>' +
+    '<label>% off<input type="number" id="admPromoPercent" min="0" max="100" step="1" inputmode="numeric" value="' + esc(s.promo_percent) + '"></label>' +
+    '<label>For months<input type="number" id="admPromoMonths" min="0" max="12" step="1" inputmode="numeric" value="' + esc(s.promo_months) + '" title="0 = first payment only"></label></div>' +
+    '<label>Ends<input type="datetime-local" id="admPromoEnds" value="' + esc((s.promo_ends || '').slice(0, 16)) + '"></label>' +
+    '<label class="adm-switch"><input type="checkbox" id="admPromoOn"' + (s.promo_on === '1' ? ' checked' : '') + '><span></span><div><b>Run the promotion</b><small>' + (s.promo_stripe ? 'Stripe code ready: applied at checkout by itself.' : 'Not in Stripe yet: people can still type the code at checkout once you create it.') + '</small></div></label>' +
+    '<button type="button" class="secondary" data-adm-promo-stripe>' + (s.promo_stripe ? 'Recreate the code in Stripe' : 'Create the code in Stripe') + '</button>' +
     '</section><button type="button" class="action" data-adm-save-settings>Save app settings</button>';
 }
 
@@ -257,13 +267,22 @@ document.addEventListener('click', async event => {
     } catch (error) { toast(error.message); button.disabled = false; }
     return;
   }
+  if (t.closest('[data-adm-promo-stripe]')) {
+    const button = t.closest('[data-adm-promo-stripe]'); button.disabled = true;
+    try {
+      await api('/api/admin/settings', {method: 'PUT', body: JSON.stringify(admPromoFields())});
+      const {settings} = await api('/api/admin/promo/stripe', {method: 'POST', body: '{}'});
+      adminData.settings = settings; toast('Code created in Stripe. Checkout applies it while the promotion runs.'); await loadAdmin(); render();
+    } catch (error) { toast(error.message); button.disabled = false; }
+    return;
+  }
   if (t.closest('[data-adm-save-settings]')) {
     const button = t.closest('[data-adm-save-settings]'); button.disabled = true;
     try {
       const {settings} = await api('/api/admin/settings', {method: 'PUT', body: JSON.stringify({
         signups_open: document.getElementById('admSignups').checked, free_limit: Number(document.getElementById('admFreeLimit').value), trial_days: Number(document.getElementById('admTrialDays').value),
         announcement: document.getElementById('admAnnouncement').value, announcement_tone: document.getElementById('admTone').value, announcement_on: document.getElementById('admAnnounceOn').checked,
-        gmail_cap: Number(document.getElementById('admGmailCap').value), gmail_public: document.getElementById('admGmailPublic').checked, company_number: document.getElementById('admCompanyNumber').value, company_address: document.getElementById('admCompanyAddress').value})});
+        gmail_cap: Number(document.getElementById('admGmailCap').value), gmail_public: document.getElementById('admGmailPublic').checked, company_number: document.getElementById('admCompanyNumber').value, company_address: document.getElementById('admCompanyAddress').value, ...admPromoFields()})});
       adminData.settings = settings; account.announcement = settings.announcement_on === '1' && settings.announcement ? {text: settings.announcement, tone: settings.announcement_tone} : null;
       toast('App settings saved.'); await loadAdmin(); render();
     } catch (error) { toast(error.message); button.disabled = false; }
@@ -275,3 +294,10 @@ document.addEventListener('input', event => {
 });
 document.addEventListener('change', event => { if (event.target.id === 'admSort') { adminSort = event.target.value; render(); } });
 
+
+function admPromoFields() {
+  const v = id => document.getElementById(id)?.value ?? '';
+  const ends = v('admPromoEnds');
+  return {promo_title: v('admPromoTitle'), promo_text: v('admPromoText'), promo_code: v('admPromoCode'), promo_percent: Number(v('admPromoPercent')) || 0,
+    promo_months: Number(v('admPromoMonths')) || 0, promo_ends: ends ? new Date(ends).toISOString() : '', promo_on: Boolean(document.getElementById('admPromoOn')?.checked)};
+}

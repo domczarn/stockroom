@@ -110,40 +110,42 @@ function maybeTour() {
 // Add "App tour" to the ☰ menu next to Help.
 (() => { const help = document.querySelector('.menu-links .menu-help'); if (help && !document.querySelector('[data-tour-open]')) help.insertAdjacentHTML('beforebegin', '<button type="button" data-tour-open><span><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.4 5.6L20 9l-4.3 3.9L17 19l-5-3-5 3 1.3-6.1L4 9l5.6-.4Z"/></svg></span>App tour</button>'); })();
 
-// First run: answer the doubts before asking for anything, then let them try it safely.
+// First run: one screen, one job. Get your stock in the fastest way your device allows, then everything else follows.
 function openWelcome() {
   if (tourEl || document.querySelector('.tut')) return;
   tourEl = document.createElement('div');
   tourEl.className = 'tour welcome-first'; tourEl.setAttribute('role', 'dialog'); tourEl.setAttribute('aria-modal', 'true'); tourEl.setAttribute('aria-label', 'Welcome to Stockroom');
-  const point = (icon, title, body) => '<li><span class="wf-ico" aria-hidden="true">' + uiIcon(icon, 18) + '</span><span><b>' + title + '</b><small>' + body + '</small></span></li>';
+  const desk = onComputer();
+  const way = (attr, icon, title, body, primary) => '<button type="button" class="wf-way' + (primary ? ' primary' : '') + '" ' + attr + '><span class="wf-ico" aria-hidden="true">' + uiIcon(icon, 20) + '</span><span><b>' + title + '</b><small>' + body + '</small></span><span class="wf-arrow" aria-hidden="true">→</span></button>';
+  const shots = way('data-wf-shots', 'camera', 'Screenshot your Vinted orders', 'Every order you’ve bought or sold comes in at once. Also works for eBay and Depop.', !desk);
+  const chrome = '<a class="wf-way' + (desk ? ' primary' : '') + '" href="' + CHROME_STORE_URL + '" target="_blank" rel="noopener" data-wf-chrome><span class="wf-ico" aria-hidden="true">' + (typeof chromeIcon === 'function' ? chromeIcon(20) : uiIcon('tag', 20)) + '</span><span><b>Add to Chrome</b><small>' + (desk ? 'Stockroom sits next to Vinted, eBay and Depop. One tap adds any listing or all your orders.' : 'On a computer? Stockroom sits next to Vinted, eBay and Depop.') + '</small></span><span class="wf-arrow" aria-hidden="true">↗</span></a>';
+  const one = way('data-wf-add', 'plus', 'Add one piece', 'Photos, brand, size and what you paid. Pip fills in the rest.', false);
   tourEl.innerHTML = '<div class="tour-bg"></div><div class="tour-card wf-card">' +
-    '<div class="tour-orb wf-orb"><img src="/pip-orb.svg" alt="" width="120" height="120"></div>' +
-    '<span class="tour-eyebrow">Booked &amp; Paid Stockroom</span><h2>Welcome' + (tourName() ? ', ' + esc(tourName()) : '') + '</h2>' +
-    '<p class="wf-lead">Your Vinted reselling in one place: stock, sales, postage, profit and tax.</p>' +
-    '<ul class="wf-points">' +
-      point('chat', 'Never touches your Vinted account', 'No Vinted password, no bots, nothing posted for you. Sales come from the emails Vinted already sends you, and only if you choose to connect them.') +
-      point('tag', 'Free to start', 'No card needed. Add your first pieces and see if it suits you.') +
-      point('receipt', 'Your data stays yours', 'Export everything any time. Delete your account from Settings in one tap.') +
-    '</ul>' +
-    '<label class="wf-country"><span>Where do you sell on Vinted?</span><select data-wf-country>' + regionOptions(db?.business?.country || regionGuess()) + '</select></label>' +
-    '<button type="button" class="tour-next wf-go" data-wf-practice>Try a 2-minute practice run</button>' +
-    '<button type="button" class="wf-alt" data-wf-add>Skip it, add my first piece</button>' +
-    '<button type="button" class="tour-explore" data-wf-explore>I’ll look around first</button></div>';
+    '<div class="tour-orb wf-orb"><img src="/pip-orb.svg" alt="" width="96" height="96"></div>' +
+    '<h2>Welcome' + (tourName() ? ', ' + esc(tourName()) : '') + '. Let’s get your stock in.</h2>' +
+    '<p class="wf-lead">Free to start · No Vinted password · Export or delete any time</p>' +
+    '<div class="wf-ways">' + (desk ? chrome + shots : shots + chrome) + one + '</div>' +
+    '<label class="wf-country"><span>Where do you sell?</span><select data-wf-country>' + regionOptions(db?.business?.country || regionGuess()) + '</select></label>' +
+    '<div class="wf-more"><button type="button" class="tour-explore" data-wf-practice>Try a 2-minute practice run</button><button type="button" class="tour-explore" data-wf-explore>I’ll look around first</button></div></div>';
   document.body.appendChild(tourEl);
   document.body.classList.add('tour-open');
   requestAnimationFrame(() => tourEl.classList.add('open'));
-  setTimeout(() => tourEl?.querySelector('[data-wf-practice]')?.focus(), 300);
+  setTimeout(() => tourEl?.querySelector('.wf-way.primary')?.focus(), 300);
 }
 document.addEventListener('click', event => {
   const t = event.target;
   if (!tourEl || !t.closest('.welcome-first')) return;
-  const go = t.closest('[data-wf-practice], [data-wf-add], [data-wf-explore]');
+  const go = t.closest('[data-wf-practice], [data-wf-add], [data-wf-explore], [data-wf-shots], [data-wf-chrome]');
   if (!go) return;
   const pick = tourEl.querySelector('[data-wf-country]')?.value;
+  // The photo picker must open inside the tap itself (iPhone blocks it a moment later).
+  if (go.matches('[data-wf-shots]') && typeof srPick === 'function') srPick();
   // Save the country first, so prices and help are right from the first screen.
   void (async () => {
     if (pick && (pick !== regionCode() || !db?.business?.country) && !isReadOnly()) { try { await setRegion(pick); } catch {} }
     if (go.matches('[data-wf-practice]')) { closeTour(false); setTimeout(() => { if (typeof tutOpen === 'function') { tutOpen(); tutStart(); } }, 350); }
+    else if (go.matches('[data-wf-shots]')) closeTour(false);
+    else if (go.matches('[data-wf-chrome]')) closeTour(false);   // the store opens in a new tab; Stockroom waits here
     else closeTour(go.matches('[data-wf-add]'));
   })();
 });

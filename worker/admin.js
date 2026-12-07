@@ -4,9 +4,10 @@ import {HttpError, readBody, audit, adminOnly, ADMIN_EMAIL} from './security.js'
 import {aiStatus} from './llm.js';
 import {loadWorkspace} from './workspace-store.js';
 import {recentErrors} from './alerts.js';
-import {trialEndsAt, TRIAL_DAYS} from './billing.js';
+import {trialEndsAt, TRIAL_DAYS, stripeCall} from './billing.js';
+import {cleanPromoSettings, createStripePromo, promoFrom} from './growth.js';
 
-const DEFAULTS = {signups_open: '1', free_limit: '20', gmail_cap: '90', gmail_public: '0', trial_days: '21', company_number: '', company_address: '', announcement: '', announcement_on: '0', announcement_tone: 'info'};
+const DEFAULTS = {signups_open: '1', free_limit: '20', gmail_cap: '90', gmail_public: '0', trial_days: '21', company_number: '', company_address: '', announcement: '', announcement_on: '0', announcement_tone: 'info', promo_on: '0', promo_title: '', promo_text: '', promo_code: '', promo_percent: '0', promo_months: '0', promo_ends: '', promo_stripe: ''};
 const validEmail = email => email.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email);
 const month = () => new Date().toISOString().slice(0, 7);
 const now = () => new Date().toISOString();
@@ -232,6 +233,12 @@ export async function adminRoute(request, url, env, user) {
     return {events: rows.map(r => ({action: r.action, at: r.created_at, target: r.target, actor: r.actor === ADMIN_EMAIL ? 'You' : r.actor}))};
   }
 
+  if (path === '/promo/stripe' && method === 'POST') {
+    const id = await createStripePromo(env, stripeCall, await appSettings(env));
+    await env.DB.prepare("INSERT INTO app_settings (key, value, updated_at) VALUES ('promo_stripe', ?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at").bind(id, now()).run();
+    await audit(env, user, 'app', 'admin_promo_stripe');
+    return {settings: await appSettings(env)};
+  }
   if (path === '/settings') {
     if (method === 'GET') return {settings: await appSettings(env)};
     if (method === 'PUT') {
@@ -247,6 +254,11 @@ export async function adminRoute(request, url, env, user) {
       if ('company_number' in body) next.company_number = String(body.company_number || '').replace(/[^A-Za-z0-9 ]/g, '').trim().slice(0, 12);
       if ('company_address' in body) next.company_address = String(body.company_address || '').replace(/\s+/g, ' ').trim().slice(0, 200);
       if ('announcement_tone' in body) next.announcement_tone = ['info', 'success', 'warning'].includes(body.announcement_tone) ? body.announcement_tone : 'info';
+      Object.assign(next, cleanPromoSettings(body));
+      { // A changed code or discount needs a new Stripe code.
+        const was = await appSettings(env);
+        if (['promo_code', 'promo_percent', 'promo_months'].some(k => k in next && next[k] !== was[k])) next.promo_stripe = '';
+      }
       for (const [key, value] of Object.entries(next)) await env.DB.prepare('INSERT INTO app_settings (key, value, updated_at) VALUES (?, ?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at').bind(key, value, now()).run();
       if (Object.keys(next).length) await audit(env, user, 'app', 'admin_settings_' + Object.keys(next).join('_'));
       return {settings: await appSettings(env)};

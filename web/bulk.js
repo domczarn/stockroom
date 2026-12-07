@@ -34,6 +34,41 @@ function selectionTotals(items, linkedExpenses = []) {
   return summary;
 }
 
+// One tap for the everyday jobs on many pieces at once.
+const bulkToPost = items => items.filter(item => { if (item.status !== 'Sold') return false; const t = lastTrade(db, item.id); return t && !t.postedAt && !t.completedAt && !t.paidAt; });
+function bulkQuickButtons(items) {
+  if (isReadOnly()) return '';
+  const n = (list, label, act) => list.length ? '<button type="button" class="secondary" data-bulk="' + act + '">' + label + ' (' + list.length + ')</button>' : '';
+  const priced = items.filter(i => i.status === 'In Stock' && Number(i.price) > 0);
+  return n(priced, 'Drop price 10%', 'drop10') + n(items.filter(i => stockWorkflow(i) === 'arriving'), 'Mark arrived', 'arrived') +
+    n(items.filter(i => ['ready', 'photos'].includes(stockWorkflow(i))), 'Mark listed', 'listed') + n(bulkToPost(items), 'Mark posted', 'posted');
+}
+async function bulkQuick(action, items) {
+  const today = todayUK();
+  let next = cloneWorkspace(db), count = 0;
+  const row = id => next.items.find(i => i.id === id);
+  for (const item of items) {
+    if (action === 'drop10' && item.status === 'In Stock' && Number(item.price) > 0) {
+      const price = Math.max(1, Math.round(Number(item.price) * 0.9 * 2) / 2);   // to the nearest 50p
+      if (price < item.price) { Object.assign(row(item.id), askingPriceFields(item, price)); count++; }
+    } else if (action === 'arrived' && stockWorkflow(item) === 'arriving') {
+      Object.assign(row(item.id), {receivedAt: today, stage: item.photos?.some(photoUrl) ? 'Ready to list' : 'Ready to photograph'}); count++;
+    } else if (action === 'listed' && ['ready', 'photos'].includes(stockWorkflow(item))) {
+      Object.assign(row(item.id), {stage: 'Listed', listedAt: item.listedAt || today}); count++;
+    } else if (action === 'posted' && bulkToPost([item]).length) {
+      const t = lastTrade(next, item.id);
+      try { next = advanceOrder(next, item.id, 'Posted', today < t.soldAt ? t.soldAt : today); row(item.id).shipPostedAt = today; count++; } catch {}
+    }
+  }
+  if (!count) return;
+  const before = db;
+  await persist(next);
+  selectedStock.clear(); render();
+  const words = {drop10: ['Price dropped on', 'Change it on Vinted too.'], arrived: ['Marked arrived:', ''], listed: ['Marked listed:', ''], posted: ['Marked posted:', '']}[action];
+  const msg = words[0] + ' ' + count + (count === 1 ? ' piece.' : ' pieces.') + (words[1] ? ' ' + words[1] : '');
+  if (typeof undoToast === 'function') undoToast(msg, async () => { await persist(before); render(); }); else toast(msg);
+}
+
 function selectionPanel() {
   return '<section id="stockSelection" class="selection-panel" '+(selectingStock?'':'hidden')+'></section>';
 }
@@ -62,7 +97,7 @@ function refreshStockSelection() {
       '<div class="selection-actions"><button type="button" class="secondary" data-bulk="csv">Export selected CSV</button>'+
       (!isReadOnly()?'<button type="button" class="secondary" data-bulk="labels">Print selected labels</button>':'')+
       (!isReadOnly()&&available.length?'<button type="button" class="secondary" data-bulk="edit">Update available items</button>':'')+
-      (!isReadOnly()&&available.length>=2?'<button type="button" class="secondary" data-bulk="sell">Sell selected as bundle</button>':'')+'</div>':
+      (!isReadOnly()&&available.length>=2?'<button type="button" class="secondary" data-bulk="sell">Sell selected as bundle</button>':'')+bulkQuickButtons(items)+'</div>':
       '<p class="footnote">Tick the items you want to total or update.</p>');
   for(const checkbox of document.querySelectorAll('[data-select-stock]')){
     checkbox.checked=selectedStock.has(checkbox.dataset.selectStock);
@@ -120,6 +155,7 @@ function initialiseBulk() {
     if(action==='csv'){exportSelection(items);return;}
     if(isReadOnly())return;
     if(action==='labels'&&items.length){stockLabel(items);return;}
+    if(['drop10','arrived','listed','posted'].includes(action)){void bulkQuick(action,items);return;}
     const available=items.filter(item=>item.status==='In Stock');
     if(action==='sell'&&available.length>=2){
       tradeEditor('bundleSell');

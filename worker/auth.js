@@ -1,5 +1,6 @@
 // Stockroom's own sign-in: 6-digit email codes, passwords and passkeys (Face ID / Touch ID / fingerprint).
 // Sessions are random tokens in an HttpOnly cookie; only their SHA-256 hash is stored.
+import {attachReferral, readRefCookie} from './growth.js';
 import {generateRegistrationOptions, verifyRegistrationResponse, generateAuthenticationOptions, verifyAuthenticationResponse} from '@simplewebauthn/server';
 import {HttpError, readBody, ADMIN_EMAIL} from './security.js';
 import {appSettings} from './admin.js';
@@ -39,8 +40,9 @@ async function accountFor(env, email) {
   // The owner never had a members row under Cloudflare Access: reuse the owner's existing id so their workspace carries over.
   const owner = !member && email === ADMIN_EMAIL ? await env.DB.prepare('SELECT p.user_id FROM profiles p JOIN workspaces w ON w.owner_id = p.user_id WHERE p.owner = 1 ORDER BY w.updated_at DESC LIMIT 1').first().catch(() => null) : null;
   const id = member?.user_id || owner?.user_id || crypto.randomUUID();
-  await env.DB.prepare('INSERT OR IGNORE INTO accounts (id, email, created_at) VALUES (?, ?, ?)').bind(id, email, new Date().toISOString()).run();
-  return env.DB.prepare('SELECT * FROM accounts WHERE email = ?').bind(email).first();
+  const made = await env.DB.prepare('INSERT OR IGNORE INTO accounts (id, email, created_at) VALUES (?, ?, ?)').bind(id, email, new Date().toISOString()).run();
+  const row = await env.DB.prepare('SELECT * FROM accounts WHERE email = ?').bind(email).first();
+  return made.meta.changes && !member && !owner ? {...row, fresh: true} : row;
 }
 
 async function startSession(env, accountId, request) {
@@ -167,6 +169,8 @@ export async function authRoute(request, url, env) {
     }
     await env.DB.prepare('DELETE FROM login_codes WHERE email = ?').bind(email).run();
     const account = await accountFor(env, email);
+    // Came through a friend's invite link: an extra month of Pro for the new account.
+    if (account.fresh) await attachReferral(env, account.id, readRefCookie(request)).catch(() => {});
     const passkeys = await env.DB.prepare('SELECT COUNT(*) AS n FROM passkeys WHERE account_id = ?').bind(account.id).first();
     return json({ok: true, hasPasskey: passkeys.n > 0, hasPassword: await hasPassword(env, account.id)}, 200, {'set-cookie': await startSession(env, account.id, request)});
   }

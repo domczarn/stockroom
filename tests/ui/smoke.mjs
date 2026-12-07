@@ -204,6 +204,58 @@ for (const viewport of [{width: 390, height: 844}, {width: 1440, height: 900}]) 
     assert.ok(out.received, 'eBay delivered email marks it arrived');
     assert.ok(out.gone, 'bell entry cleared');
   });
+  await check('growth: Chrome card on a computer, promo banner, invite friends, menu link', viewport, async page => {
+    await page.route('**/api/referrals', route => route.fulfill({status: 200, contentType: 'application/json', body: JSON.stringify({code: 'abcd2345', link: 'https://stockroom.bookednpaid.com/?ref=abcd2345', joined: 3, paid: 1, months: 1, bonusUntil: null, days: 30})}));
+    await page.evaluate(() => { try { localStorage.removeItem('sr-ext-card-hidden'); localStorage.removeItem('sr-has-ext'); } catch {}
+      account.promo = {title: 'Black Friday', text: 'Half price Pro for 3 months.', code: 'BF50', percent: 50, months: 3, ends: new Date(Date.now() + 3 * 864e5).toISOString(), auto: false};
+      account.__plan = account.plan; account.plan = 'free'; navigate('Dashboard'); render(); });
+    await page.waitForSelector('.promo-card');
+    assert.match(await page.textContent('.promo-card'), /Ends in 3 days[\s\S]*Black Friday[\s\S]*BF50/);
+    const desk = viewport.width >= 900;
+    assert.equal(!!(await page.$('.ext-card')), desk, 'Chrome card only on a computer');
+    if (desk) {
+      assert.match(await page.getAttribute('.ext-card .ext-go', 'href'), /chromewebstore/);
+      await page.click('.ext-card [data-ext-hide]');
+      await page.evaluate(() => render());
+      assert.equal(await page.$('.ext-card'), null, 'stays hidden');
+    }
+    await page.click('.promo-card [data-promo-hide]');
+    await page.evaluate(() => render());
+    assert.equal(await page.$('.promo-card'), null);
+    assert.ok(await page.$('.menu-links [data-menu-ext]'), 'menu link');
+    await page.evaluate(() => { settingsSection = 'invite'; navigate('Account'); render(); });
+    await page.waitForSelector('#refBox .ref-link input');
+    assert.match(await page.inputValue('#refBox .ref-link input'), /\?ref=abcd2345$/);
+    assert.match(await page.textContent('#refBox .ref-stats'), /3\s*joined/);
+    await page.evaluate(() => { account.plan = account.__plan; delete account.promo; navigate('Dashboard'); render(); });
+  });
+  await check('bulk: drop price, mark arrived, listed and posted in one tap each, with undo', viewport, async page => {
+    const out = await page.evaluate(async () => {
+      const day = todayUK();
+      const next = cloneWorkspace(db), base = Math.max(0, ...next.items.map(i => Number(i.id) || 0)) + 1, id = n => String(base + n).padStart(4, '0');
+      next.items.push({id: id(0), name: 'Bulk A', cost: 4, price: 20, status: 'In Stock', photos: [], stage: 'Listed', listedAt: day, purchasedAt: day},
+        {id: id(1), name: 'Bulk B', cost: 4, price: 15, status: 'In Stock', photos: [], stage: 'Awaiting delivery', purchasedAt: day},
+        {id: id(2), name: 'Bulk C', cost: 4, price: 12, status: 'In Stock', photos: [], stage: 'Ready to photograph', receivedAt: day, purchasedAt: day});
+      await persist(next);
+      let after = recordSale(cloneWorkspace(db), id(2), 18, day); await persist(after);
+      const sold = [id(2)];
+      selectingStock = true; selectedStock.clear(); [id(0), id(1)].forEach(x => selectedStock.add(x)); navigate('Stock'); render(); refreshStockSelection();
+      const buttons = [...document.querySelectorAll('#stockSelection [data-bulk]')].map(b => b.dataset.bulk);
+      await bulkQuick('drop10', selectedItems());
+      const dropped = db.items.find(i => i.id === id(0)).price;
+      selectedStock.add(id(1)); await bulkQuick('arrived', selectedItems());
+      const arrived = !!db.items.find(i => i.id === id(1)).receivedAt;
+      selectedStock.add(sold[0]); await bulkQuick('posted', selectedItems());
+      const posted = !!lastTrade(db, sold[0]).postedAt;
+      document.querySelector('.undo-toast button')?.click(); await new Promise(r => setTimeout(r, 300));
+      const undone = !lastTrade(db, sold[0]).postedAt;
+      selectingStock = false; selectedStock.clear(); render();
+      return {buttons, dropped, arrived, posted, undone};
+    });
+    assert.ok(out.buttons.includes('drop10') && out.buttons.includes('arrived'), out.buttons.join());
+    assert.equal(out.dropped, 18);
+    assert.ok(out.arrived); assert.ok(out.posted); assert.ok(out.undone, 'undo puts it back');
+  });
   await check('Vinted bump invoices land in expenses once', viewport, async page => {
     const out = await page.evaluate(async w => {
       const day = todayUK(), before = db.expenses.length;
@@ -715,10 +767,14 @@ for (const viewport of [{width: 390, height: 844}, {width: 1440, height: 900}]) 
     await page.click('.tut-bubble [data-tut-exit]:not([data-tut-add])');
     await page.waitForFunction(() => !document.querySelector('.tut'));
   });
-  await check('first run: welcome answers doubts and offers practice', viewport, async page => {
+  await check('first run: one screen to get stock in, best way first for the device', viewport, async page => {
     await page.evaluate(() => openWelcome());
-    await page.waitForSelector('.welcome-first.open .wf-points li');
-    assert.equal(await page.$$eval('.wf-points li', l => l.length), 3);
+    await page.waitForSelector('.welcome-first.open .wf-way');
+    assert.equal(await page.$$eval('.wf-way', l => l.length), 3);
+    const first = await page.$eval('.wf-way.primary', el => el.matches('[data-wf-chrome]') ? 'chrome' : el.matches('[data-wf-shots]') ? 'shots' : '?');
+    assert.equal(first, viewport.width >= 900 ? 'chrome' : 'shots');
+    assert.match(await page.getAttribute('[data-wf-chrome]', 'href'), /chromewebstore\.google\.com/);
+    assert.ok(await page.$('[data-wf-practice]'));
     await page.click('[data-wf-explore]');
     await page.waitForFunction(() => !document.querySelector('.welcome-first'));
   });

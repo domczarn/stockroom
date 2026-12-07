@@ -177,10 +177,18 @@ function profit(item) {
 function photoUrl(value) {
   return typeof value === 'string' && (/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(value) || /^\/api\/media\/[^/]+\/[a-f0-9-]{36}$/.test(value)) ? value : '';
 }
+// The Chrome extension's store page: every Add to Chrome button in the app points here.
+const CHROME_STORE_URL = 'https://chromewebstore.google.com/detail/stockroom-for-vinted/dlplpifenmeceeojofehfmalkgikeapp';
+const onComputer = () => matchMedia('(pointer: fine)').matches && innerWidth >= 900;
+// Called hundreds of times per render: one formatter, and the answer is reused for 20 seconds.
+const ukDayFormat = new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/London',year:'numeric',month:'2-digit',day:'2-digit'});
+let ukDayCache = {at: 0, value: ''};
 function todayUK() {
-  const parts = new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/London',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());
-  const values = Object.fromEntries(parts.map(({type,value})=>[type,value]));
-  return values.year+'-'+values.month+'-'+values.day;
+  const now = Date.now();
+  if (now - ukDayCache.at < 20000 && ukDayCache.value) return ukDayCache.value;
+  const values = Object.fromEntries(ukDayFormat.formatToParts(new Date(now)).map(({type,value})=>[type,value]));
+  ukDayCache = {at: now, value: values.year+'-'+values.month+'-'+values.day};
+  return ukDayCache.value;
 }
 function daysUnsold(item, asOf = todayUK()) {
   if (item.status !== 'In Stock' || !/^\d{4}-\d{2}-\d{2}$/.test(item.purchasedAt || '')) return null;

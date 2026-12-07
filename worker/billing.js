@@ -3,7 +3,8 @@ import {iapConfig, iapSyncRoute} from './iap.js';
 // Free: 20 new stock items a month. Pro (£7/month or £60/year): unlimited items, Gmail auto-updates and Pip AI.
 // No webhook needed: the plan is confirmed when checkout returns, and re-checked with Stripe when the paid period ends.
 import {HttpError, readBody} from './security.js';
-import {freeLimit} from './admin.js';
+import {freeLimit, appSettings} from './admin.js';
+import {referredBonusDays, proBonusUntil, rewardReferrer, promoFrom} from './growth.js';
 
 export const FREE_ITEMS_PER_MONTH = 20;
 const PRICES = {
@@ -24,6 +25,7 @@ function form(data, prefix = '', out = new URLSearchParams()) {
   }
   return out;
 }
+export async function stripeCall(env, method, path, data, version) { return stripe(env, method, path, data, version); }
 async function stripe(env, method, path, data, version) {
   if (!env.STRIPE_SECRET_KEY) throw new HttpError(503, 'Payments are not set up yet.');
   const body = data && method !== 'GET' ? form(data) : undefined;
@@ -110,6 +112,11 @@ export function trialEndsAt(createdAt, days) {
   return Number.isFinite(t) && days > 0 ? t + days * 864e5 : 0;
 }
 
+// A running sale with its Stripe code: applied at checkout by itself. Otherwise people can type any code.
+async function promoDiscount(env) {
+  try { const s = await appSettings(env), promo = promoFrom(s); if (promo && s.promo_stripe) return {discounts: [{promotion_code: s.promo_stripe}]}; } catch {}
+  return {allow_promotion_codes: true};
+}
 // The single source of truth for what someone can use.
 export async function planFor(env, user) {
   if (!user) return {plan: 'free'};
@@ -125,8 +132,11 @@ export async function planFor(env, user) {
   }
   if (row?.plan === 'paused') return {plan: 'free', paused: true, customer: Boolean(row.stripe_customer)};
   if (!row || row.plan !== 'pro') {
-    const days = await trialDays(env), end = trialEndsAt(row?.created_at, days);
+    // Invited by a friend: an extra month of trial. Invited a friend who subscribed: a month of Pro.
+    const days = (await trialDays(env)) + (row ? await referredBonusDays(env, row.id) : 0), end = trialEndsAt(row?.created_at, days);
     if (end > Date.now()) return {plan: 'pro', trial: true, until: new Date(end).toISOString(), trialDays: days, customer: Boolean(row?.stripe_customer)};
+    const bonus = row ? await proBonusUntil(env, row.id) : 0;
+    if (bonus) return {plan: 'pro', bonus: true, until: new Date(bonus).toISOString(), customer: Boolean(row?.stripe_customer)};
     return {plan: 'free', customer: Boolean(row?.stripe_customer), ...(end ? {trialEnded: new Date(end).toISOString()} : {})};
   }
   if (row.plan_until && Date.parse(row.plan_until) > Date.now()) return {plan: 'pro', until: row.plan_until, customer: Boolean(row.stripe_customer)};
@@ -207,7 +217,7 @@ export async function billingRoute(request, url, env, user) {
     { const p = await planFor(env, user); if (p.plan === 'pro' && !p.trial) throw new HttpError(409, 'You’re already on Pro. Use Manage billing to switch.'); if (p.paused) throw new HttpError(409, 'Your Pro is paused. Resume it in Settings → Plan & billing.'); }
     const row = await account(env, user);
     const params = {
-      mode: 'subscription', client_reference_id: user.id, allow_promotion_codes: true,
+      mode: 'subscription', client_reference_id: user.id, ...(await promoDiscount(env)),
       line_items: [{price: (await prices(env))[interval], quantity: 1}],
       ...(row.stripe_customer ? {customer: row.stripe_customer} : {customer_email: row.email}),
       subscription_data: {metadata: {account_id: user.id}},
@@ -238,6 +248,7 @@ export async function billingRoute(request, url, env, user) {
     await account(env, user);
     await env.DB.prepare('UPDATE accounts SET stripe_customer = ? WHERE id = ?').bind(String(session.customer), user.id).run();
     await applySubscription(env, user.id, session.subscription);
+    await rewardReferrer(env, stripe, user.id).catch(error => console.error('Referral reward failed', String(error?.message || error).slice(0, 120)));
     return planFor(env, user);
   }
   if (url.pathname === '/api/billing/portal') {

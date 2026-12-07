@@ -1,3 +1,4 @@
+import {promoFrom, promoStrip, refCookie, referralsRoute} from './growth.js';
 import {marketResearchRoute} from './market-research.js';
 import {isStockroomService} from './service-auth.js';
 import {emailSyncState,syncStatusRoute} from './import-status.js';
@@ -48,11 +49,16 @@ function loginPage(request,env={}){
   const key=/^[0-9A-Za-z_-]{10,80}$/.test(env.TURNSTILE_SITE_KEY||'')?env.TURNSTILE_SITE_KEY:'';
   const html=key?assets['/login.html'].replace('data-sitekey=""','data-sitekey="'+key+'"').replace('</body>','<script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=onTurnstileLoad" async defer></script></body>'):assets['/login.html'];
   const ts=key?' https://challenges.cloudflare.com':'';
-  return new Response(request.method==='HEAD'?null:html,{status:200,headers:{'content-type':'text/html; charset=utf-8','cache-control':'private, no-store','x-content-type-options':'nosniff','referrer-policy':key?'strict-origin':'same-origin',
+  const ref=refCookie(new URL(request.url));
+  return new Response(request.method==='HEAD'?null:html,{status:200,headers:{...(ref?{'set-cookie':ref}:{}),'content-type':'text/html; charset=utf-8','cache-control':'private, no-store','x-content-type-options':'nosniff','referrer-policy':key?'strict-origin':'same-origin',
     'content-security-policy':"default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'"+ts+"; frame-src 'self'"+ts+"; connect-src 'self'"+ts+"; font-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"}});
 }
-function landingPage(request){
-  return new Response(request.method==='HEAD'?null:assets['/welcome.html'],{status:200,headers:{'content-type':'text/html; charset=utf-8','cache-control':'private, no-store','x-content-type-options':'nosniff','referrer-policy':'strict-origin-when-cross-origin',
+async function landingPage(request,env,url){
+  // A running sale shows as a strip at the top; ?ref=<code> remembers who invited this visitor for 30 days.
+  let html=assets['/welcome.html'];
+  try{html=html.replace('<!--promo-->',promoStrip(promoFrom(await appSettings(env))));}catch{}
+  const ref=refCookie(url);
+  return new Response(request.method==='HEAD'?null:html,{status:200,headers:{...(ref?{'set-cookie':ref}:{}),'content-type':'text/html; charset=utf-8','cache-control':'private, no-store','x-content-type-options':'nosniff','referrer-policy':'strict-origin-when-cross-origin',
     'content-security-policy':"default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; font-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"}});
 }
 function welcomePage(request,suspended=false){
@@ -159,7 +165,7 @@ export default {
       const rawUser=identity(request);
       const importRoute = ['/api/purchases','/api/sync-status','/api/sale-imports','/api/market-research'].includes(url.pathname) || /^\/api\/photos\//.test(url.pathname);
       if((url.pathname==='/'||url.pathname==='/index.html')&&['GET','HEAD'].includes(request.method)){
-        if(!rawUser)return url.searchParams.get('panel')==='1'?panelSignIn(request,env):landingPage(request);
+        if(!rawUser)return url.searchParams.get('panel')==='1'?panelSignIn(request,env):landingPage(request,env,url);
         try{await authorize(request,env);}
         catch(error){if(error instanceof HttpError&&error.status===403)return welcomePage(request,true);throw error;}
       }
@@ -244,7 +250,8 @@ export default {
         const result=await socialRoute(request,url,env,user,context);
         if(result)return json(result);
       }
-      if (url.pathname === '/api/me' && request.method === 'GET') return json({user:{id:user.id,email:user.email,role:user.admin?'admin':'member'},profile:await ownProfile(env,user),...(p=>({plan:p.plan,...(p.trial?{trialUntil:p.until}:{}),...(p.trialEnded?{trialEnded:p.trialEnded}:{})}))(await planFor(env,user)),announcement:await (async()=>{const a=await appSettings(env);return a.announcement_on==='1'&&a.announcement?{text:a.announcement,tone:a.announcement_tone}:null;})(),sessionManagedBy:'Stockroom'});
+      if (url.pathname === '/api/referrals') return json(await referralsRoute(request,env,user,url.origin));
+      if (url.pathname === '/api/me' && request.method === 'GET') return json({user:{id:user.id,email:user.email,role:user.admin?'admin':'member'},profile:await ownProfile(env,user),...(p=>({plan:p.plan,...(p.trial?{trialUntil:p.until}:{}),...(p.trialEnded?{trialEnded:p.trialEnded}:{})}))(await planFor(env,user)),...await (async()=>{const a=await appSettings(env);return {announcement:a.announcement_on==='1'&&a.announcement?{text:a.announcement,tone:a.announcement_tone}:null,promo:promoFrom(a)};})(),sessionManagedBy:'Stockroom'});
       if (url.pathname === '/api/feeds') return await feedsApi(request,url,env,user.id);
       if (url.pathname === '/api/workspace') {
         const owner=url.searchParams.get('owner')||user.id;
