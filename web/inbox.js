@@ -164,30 +164,45 @@ function ibEntries() {
 // What the bell counts: anything urgent, plus anything you haven’t seen yet.
 const ibCounted = e => !e.snoozed && (e.tone === 'urgent' || e.unreadKeys.length > 0);
 
+// Each kind of entry gets its own colour, like app icons on iPhone notifications.
+const IB_TINT = {package: '#FF9F0A', truck: '#64D2FF', down: '#0A84FF', camera: '#BF5AF2', tag: '#30D158', pound: '#30D158', calendar: '#FF453A',
+  trophy: '#FFD60A', chart: '#5E5CE6', return: '#FF9F0A', mail: '#0A84FF', people: '#32D74B', receipt: '#30D158', check: '#30D158', moon: '#8E8E93'};
+const IB_FILTERS = [['all', 'All'], ['todo', 'To do'], ['updates', 'Updates']];
+let ibFilter = 'all';
+const ibIsTodo = e => e.group !== 'good' && e.group !== 'updates';
+function ibFlag(e) {
+  if (/^Overdue/.test(e.title)) return '<span class="ib-flag bad">Overdue</span>';
+  if (e.tone === 'urgent') return '<span class="ib-flag bad">Today</span>';
+  if (e.tone === 'soon') return '<span class="ib-flag warn">Soon</span>';
+  return '';
+}
 function ibRow(e) {
   const unread = e.unreadKeys.length > 0;
-  const lead = e.thumb ? '<img class="ib-thumb" src="' + esc(e.thumb) + '" alt="" loading="lazy">' : '<span class="ib-chip">' + ibIcon(e.icon) + '</span>';
+  const lead = '<span class="ib-lead">' + (e.thumb ? '<img class="ib-thumb" src="' + esc(e.thumb) + '" alt="" loading="lazy">' : '<span class="ib-chip" style="--tint:' + (e.tone === 'urgent' ? '#FF453A' : IB_TINT[e.icon] || '#8E8E93') + '">' + ibIcon(e.icon, 17) + '</span>') + (unread ? '<i class="ib-dot" role="img" aria-label="New"></i>' : '') + '</span>';
   const open = e.base ? 'data-notification-entry="' + esc(e.id) + '"' : 'data-ib-open="' + esc(e.id) + '"';
   const acts = (e.actions || []).map((a, i) => '<button type="button" class="ib-act' + (a.primary ? ' primary' : '') + '" data-ib-act="' + esc(e.id) + '" data-ib-i="' + i + '">' + esc(a.label) + '</button>').join('');
-  const later = e.base ? '' : '<button type="button" class="ib-later" data-ib-snooze="' + esc(e.id) + '" aria-label="Snooze until tomorrow" title="Snooze until tomorrow">' + ibIcon('moon', 15) + '</button>';
+  const later = e.base || e.snoozed ? '' : '<button type="button" class="ib-later" data-ib-snooze="' + esc(e.id) + '" title="Hide until tomorrow">Later</button>';
   return '<article class="ib-row tone-' + e.tone + (unread ? ' unread' : '') + (e.snoozed ? ' snoozed' : '') + '">' +
-    '<button type="button" class="ib-main" ' + open + '>' + lead + '<span class="ib-text"><b>' + (unread ? '<i class="ib-dot" role="img" aria-label="New"></i>' : '') + esc(e.title) + '</b><small>' + esc(e.text) + '</small></span>' +
-    '</button>' + later + (acts ? '<div class="ib-acts">' + acts + '</div>' : '') + '</article>';
+    '<button type="button" class="ib-main" ' + open + '>' + lead + '<span class="ib-text"><span class="ib-title"><b>' + esc(e.title) + '</b>' + ibFlag(e) + '</span><small>' + esc(e.text) + '</small></span>' +
+    (e.open || e.base ? '<span class="ib-chev" aria-hidden="true"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg></span>' : '') +
+    '</button>' + (acts || later ? '<div class="ib-acts">' + acts + later + '</div>' : '') + '</article>';
 }
 
 function ibMarkup(entries) {
   const live = entries.filter(e => !e.snoozed), sleeping = entries.length - live.length;
-  const urgent = live.filter(e => e.tone === 'urgent').length, todo = live.filter(e => e.group !== 'good' && e.group !== 'updates').length;
-  const head = '<div class="ib-summary' + (urgent ? ' hot' : '') + '"><span class="ib-sum-ico">' + ibIcon(urgent ? 'package' : todo ? 'check' : 'check', 20) + '</span><span><b>' +
-    (urgent ? ibPlural(urgent, 'thing needs', 'things need') + ' you today' : todo ? 'Nothing urgent' : 'All clear') + '</b><small>' +
-    (urgent ? 'Start at the top. Each one can be done from here.' : todo ? ibPlural(todo, 'thing is', 'things are') + ' worth a look when you have a minute.' : 'Pip will tell you when a parcel’s due or something sells.') + '</small></span></div>';
-  const shown = ibShowSnoozed ? entries : live;
+  const urgent = live.filter(e => e.tone === 'urgent').length;
+  const counts = {all: live.length, todo: live.filter(ibIsTodo).length, updates: live.filter(e => !ibIsTodo(e)).length};
+  const tabs = '<div class="ib-tabs" role="tablist">' + IB_FILTERS.map(([id, label]) => '<button type="button" role="tab" data-ib-filter="' + id + '" aria-selected="' + (ibFilter === id) + '">' + label + (counts[id] ? ' <span>' + counts[id] + '</span>' : '') + '</button>').join('') + '</div>';
+  const alert = urgent ? '<div class="ib-alert" role="status">' + ibIcon('package', 16) + '<b>' + ibPlural(urgent, 'thing needs', 'things need') + ' you today.</b> Start at the top.</div>' : '';
+  const pick = e => ibFilter === 'all' || (ibFilter === 'todo' ? ibIsTodo(e) : !ibIsTodo(e));
+  const shown = (ibShowSnoozed ? entries : live).filter(pick);
   const body = IB_GROUPS.map(([id, label]) => {
     const rows = shown.filter(e => e.group === id);
-    return rows.length ? '<h3 class="ib-sec">' + label + ' <span>' + rows.length + '</span></h3>' + rows.map(ibRow).join('') : '';
+    return rows.length ? '<h3 class="ib-sec">' + label + '</h3><div class="ib-group">' + rows.map(ibRow).join('') + '</div>' : '';
   }).join('');
-  const snoozeLink = sleeping ? '<button type="button" class="ib-snoozed-link" data-ib-show-snoozed>' + (ibShowSnoozed ? 'Hide snoozed' : ibPlural(sleeping, 'snoozed item', 'snoozed items') + ' · show') + '</button>' : '';
-  return '<div class="ib">' + head + body + snoozeLink + '</div>';
+  const empty = !shown.length ? '<div class="ib-empty"><span class="ib-empty-ico">' + ibIcon('check', 26) + '</span><b>' + (ibFilter === 'updates' ? 'No updates' : 'All clear') + '</b><small>' + (ibFilter === 'updates' ? 'Sales, messages and email imports show up here.' : 'Pip will tell you when a parcel’s due or something sells.') + '</small></div>' : '';
+  const snoozeLink = sleeping ? '<button type="button" class="ib-snoozed-link" data-ib-show-snoozed>' + (ibShowSnoozed ? 'Hide the ones for later' : ibPlural(sleeping, 'item', 'items') + ' hidden until tomorrow · show') + '</button>' : '';
+  return '<div class="ib">' + tabs + alert + body + empty + snoozeLink + '</div>';
 }
 
 function ibRender() {
@@ -263,8 +278,10 @@ document.addEventListener('click', event => {
   const find = id => ibCache.find(e => e.id === id);
   const read = e => e?.unreadKeys.length && markNotificationKeys(e.unreadKeys).catch(() => {});
   const snooze = event.target.closest('[data-ib-snooze]');
-  if (snooze) { ibSnooze(snooze.dataset.ibSnooze); read(find(snooze.dataset.ibSnooze)); ibRender(); toast('Snoozed until tomorrow.'); return; }
+  if (snooze) { ibSnooze(snooze.dataset.ibSnooze); read(find(snooze.dataset.ibSnooze)); ibRender(); toast('Hidden until tomorrow.'); return; }
   if (event.target.closest('[data-ib-show-snoozed]')) { ibShowSnoozed = !ibShowSnoozed; ibRender(); return; }
+  const filter = event.target.closest('[data-ib-filter]');
+  if (filter) { ibFilter = filter.dataset.ibFilter; ibRender(); return; }
   const act = event.target.closest('[data-ib-act]');
   if (act) { const e = find(act.dataset.ibAct), a = e?.actions?.[Number(act.dataset.ibI)]; if (!a) return; read(e); ibAct(e, a).catch(error => toast(error.message)); return; }
   const open = event.target.closest('[data-ib-open]');

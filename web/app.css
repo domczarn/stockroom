@@ -4582,3 +4582,63 @@ body.st-page #view .np-device .st-card.st-pad{padding:18px!important}
 body.st-page #view #pushChoices .st-row:has(input:disabled){opacity:.55}
 body.st-page #view [data-settings-panel="notifications"] .st-row .st-right{display:flex;align-items:center;gap:10px}
 body.st-page #view [data-settings-panel="notifications"] .st-row .st-ico svg{width:17px;height:17px}
+
+/* ================= Notifications inbox, iOS-style (Dec 2026) ================= */
+html body #notificationsDialog{background:rgba(28,28,32,.86)!important;backdrop-filter:blur(30px) saturate(1.5);-webkit-backdrop-filter:blur(30px) saturate(1.5);border:1px solid rgba(255,255,255,.09)!important}
+html body #notificationsDialog .ib-head{display:flex!important;align-items:center!important;justify-content:space-between;gap:10px;margin:0 0 14px!important;padding:0!important}
+html body #notificationsDialog .ib-head h2{margin:0!important;font-size:28px!important;font-weight:700!important;letter-spacing:-.03em}
+.ib-head-acts{display:flex;align-items:center;gap:6px}
+html body #notificationsDialog .ib-textbtn{all:unset;cursor:pointer;padding:8px 10px;border-radius:10px;font-size:15px;font-weight:500;color:#0A84FF}
+html body #notificationsDialog .ib-textbtn:hover{background:rgba(10,132,255,.12)}
+html body #notificationsDialog .ib-textbtn[hidden]{display:none}
+html body #notificationsDialog .ib-iconbtn,html body #notificationsDialog .ib-head .close-panel{all:unset;cursor:pointer;display:grid;place-items:center;width:36px;height:36px;border-radius:50%;background:rgba(118,118,128,.24);color:rgba(235,235,245,.8);font-size:20px;line-height:1}
+html body #notificationsDialog .ib-iconbtn:hover,html body #notificationsDialog .ib-head .close-panel:hover{background:rgba(118,118,128,.36);color:#fff}
+html body #notificationsDialog :is(.ib-textbtn,.ib-iconbtn,.close-panel,.ib-tabs button,.ib-act,.ib-later):focus-visible{outline:2px solid #0A84FF;outline-offset:2px}
+/* Filters */
+.ib-tabs{display:flex;gap:4px;padding:3px;margin:0 0 14px;border-radius:12px;background:rgba(118,118,128,.2)}
+html body #notificationsDialog .ib-tabs button{all:unset;cursor:pointer;flex:1;text-align:center;height:32px;line-height:32px;border-radius:9px;font-size:14px;font-weight:500;color:rgba(235,235,245,.75)}
+html body #notificationsDialog .ib-tabs button span{color:rgba(235,235,245,.45);font-weight:500}
+html body #notificationsDialog .ib-tabs button[aria-selected="true"]{background:rgba(255,255,255,.16);color:#fff;font-weight:600;box-shadow:0 2px 8px rgba(0,0,0,.25)}
+/* Urgent strip */
+.ib-alert{display:flex;align-items:center;gap:8px;margin:0 0 6px;padding:11px 14px;border-radius:14px;background:rgba(255,69,58,.14);color:#FF9F9A;font-size:14px}
+.ib-alert b{color:#fff;font-weight:600}
+/* Sections are grouped glass lists */
+html body #notificationsDialog .ib-sec{margin:18px 14px 7px!important;font-family:inherit!important;font-size:13px!important;font-weight:500!important;letter-spacing:0!important;text-transform:none!important;color:rgba(235,235,245,.6)!important}
+.ib-group{border-radius:18px;overflow:hidden;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.08)}
+html body #notificationsDialog .ib-row{border:0!important;border-radius:0!important;background:none!important;margin:0!important;padding:0!important}
+html body #notificationsDialog .ib-row::before{display:none!important}
+html body #notificationsDialog .ib-row+.ib-row{box-shadow:0 -1px 0 rgba(84,84,88,.55)}
+html body #notificationsDialog .ib-row.snoozed{opacity:.5}
+html body #notificationsDialog .ib-main{display:grid!important;grid-template-columns:38px minmax(0,1fr) auto!important;gap:12px!important;align-items:start!important;padding:13px 14px!important;cursor:pointer}
+html body #notificationsDialog .ib-main:hover{background:rgba(255,255,255,.04)}
+.ib-lead{position:relative;display:block;width:38px;height:38px}
+html body #notificationsDialog .ib-chip{width:38px!important;height:38px!important;border-radius:10px!important;background:var(--tint)!important;color:#fff!important;box-shadow:0 1px 0 rgba(255,255,255,.25) inset}
+html body #notificationsDialog .ib-thumb{width:38px!important;height:38px!important;border-radius:10px!important}
+html body #notificationsDialog .ib-dot{position:absolute;top:-3px;left:-3px;width:11px;height:11px;margin:0!important;border-radius:50%;background:#0A84FF;border:2px solid #222226;display:block}
+.ib-title{display:flex;align-items:baseline;gap:8px;min-width:0}
+html body #notificationsDialog .ib-title b{flex:1;min-width:0;font-size:15px!important;font-weight:600!important;line-height:1.3!important;color:#fff;-webkit-line-clamp:2}
+html body #notificationsDialog .ib-row:not(.unread) .ib-title b{font-weight:500!important;color:rgba(255,255,255,.88)}
+html body #notificationsDialog .ib-text small{font-size:13.5px!important;line-height:1.38!important;color:rgba(235,235,245,.62)!important;margin-top:2px!important}
+.ib-flag{flex:none;padding:2px 7px;border-radius:999px;font-size:11.5px;font-weight:600}
+.ib-flag.bad{background:rgba(255,69,58,.18);color:#FF6961}
+.ib-flag.warn{background:rgba(255,159,10,.16);color:#FFB340}
+.ib-chev{align-self:center;color:rgba(235,235,245,.3);display:grid}
+html body #notificationsDialog .ib-acts{display:flex!important;flex-wrap:wrap;gap:8px!important;padding:0 14px 13px 64px!important;margin:-4px 0 0!important}
+html body #notificationsDialog .ib-act{height:32px!important;min-height:32px!important;padding:0 14px!important;border-radius:999px!important;border:0!important;background:rgba(118,118,128,.26)!important;color:#fff!important;font-size:13.5px!important;font-weight:600!important}
+html body #notificationsDialog .ib-act.primary{background:#0A84FF!important;color:#fff!important}
+html body #notificationsDialog .ib-later{position:static!important;width:auto!important;height:32px!important;min-height:32px!important;padding:0 10px!important;margin-left:auto;border:0!important;border-radius:999px!important;background:none!important;color:rgba(235,235,245,.55)!important;font-size:13.5px!important;font-weight:500}
+html body #notificationsDialog .ib-later:hover{color:#fff!important;background:rgba(118,118,128,.2)!important}
+html body #notificationsDialog .ib-snoozed-link{display:block;margin:16px auto 4px;background:none!important;border:0!important;color:#0A84FF!important;font-size:14px}
+.ib-empty{display:grid;justify-items:center;gap:4px;text-align:center;padding:40px 20px}
+.ib-empty-ico{display:grid;place-items:center;width:56px;height:56px;border-radius:50%;background:rgba(48,209,88,.16);color:#30D158;margin-bottom:8px}
+.ib-empty b{font-size:17px}.ib-empty small{font-size:14px;color:rgba(235,235,245,.6);max-width:280px}
+@media (prefers-reduced-transparency:reduce){html body #notificationsDialog{background:#1c1c1e!important;backdrop-filter:none!important}}
+html body #notificationsDialog .ib-textbtn{white-space:nowrap;font-size:14.5px;padding:8px}
+html body #notificationsDialog .ib-head-acts>*{margin:0!important;position:static!important;flex:none}
+html body #notificationsDialog .ib-head .close-panel,html body #notificationsDialog .ib-iconbtn{width:34px!important;height:34px!important;min-height:34px!important}
+html body #notificationsDialog .ib-later{margin-left:auto!important}
+html body #notificationsDialog #notificationList{margin-top:0!important;padding-top:0!important}
+html body #notificationsDialog .ib .ib-sec:first-of-type{margin-top:12px!important}
+html body #notificationsDialog .ib-tabs{margin-bottom:4px}
+@media (max-width:420px){html body #notificationsDialog .ib-head h2{font-size:24px!important}}
+html body #notificationsDialog .ib-head .close-panel{padding:0!important;min-width:0!important;max-width:34px!important;border:0!important}

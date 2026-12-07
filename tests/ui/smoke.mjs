@@ -849,9 +849,13 @@ for (const viewport of [{width: 390, height: 844}, {width: 1440, height: 900}]) 
     await page.waitForFunction(() => !document.getElementById('notificationCount').hidden);
     await page.click('#notificationBell');
     await page.waitForSelector('#notificationsDialog[open] .ib-row');
-    assert.ok(await page.$('.ib-summary'));
+    assert.ok(await page.$('.ib-tabs [data-ib-filter="todo"]'));
     const first = await page.$eval('.ib-row', r => r.textContent);
     assert.match(first, /Post /, 'parcels to post come first');
+    await page.click('[data-ib-filter="updates"]');
+    assert.equal(await page.$$eval('#notificationList .ib-row', r => r.filter(x => /^Post /.test(x.querySelector('b')?.textContent || '')).length), 0, 'updates filter hides parcels');
+    await page.click('[data-ib-filter="all"]');
+    await page.waitForSelector('#notificationList .ib-row [data-ib-snooze]');
     const live = await page.$$eval('.ib-row:not(.snoozed)', r => r.length);
     await page.click('.ib-row [data-ib-snooze]');
     await page.waitForFunction(n => document.querySelectorAll('#notificationList .ib-row').length === n - 1, live);
