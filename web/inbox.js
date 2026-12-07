@@ -300,18 +300,18 @@ onHook('afterRender', () => {
 
 // ---------- Settings → Notifications: what Pip pushes, and quiet hours ----------
 const IB_PUSH_CHOICES = [
-  ['post', 'package', 'Parcels to post', '8am if something’s due today or tomorrow, and 6pm if it still isn’t posted on its last day.'],
-  ['sales', 'receipt', 'Sales and email updates', 'When a sale, purchase or label arrives from your Vinted, eBay or Depop emails.'],
+  ['post', 'package', 'Parcels to post', '8am when something’s due, and 6pm if it’s still not posted on its last day.'],
+  ['sales', 'receipt', 'Sales and labels', 'The moment a sale, purchase or label lands from Vinted, eBay or Depop.'],
   ['messages', 'people', 'Messages and friends', 'Chats and friend requests.'],
-  ['pip', 'chart', 'Pip’s tips', 'The odd nudge when stock has been sitting still.'],
-  ['quiet', 'moon', 'Quiet hours', 'Nothing between 10pm and 8am. Anything missed waits in your inbox.'],
+  ['pip', 'chart', 'Pip’s tips', 'The odd nudge when stock has sat still too long.'],
+  ['quiet', 'moon', 'Quiet hours', 'Nothing between 10pm and 8am your time. Anything missed waits under the bell.'],
 ];
 let ibPrefs = null, ibPrefsLoading = null;
 function ibPrefsGroup() {
   const p = ibPrefs || {post: true, sales: true, messages: true, pip: true, quiet: true};
-  return '<div class="st-group" id="pushChoices"><h3 class="st-title">What Pip pushes</h3><div class="st-card">' + IB_PUSH_CHOICES.map(([id, icon, label, help]) =>
+  return '<div class="st-group" id="pushChoices"><h3 class="st-title">What Pip sends you</h3><div class="st-card">' + IB_PUSH_CHOICES.map(([id, icon, label, help]) =>
     '<label class="st-row st-toggle"><i class="st-ico" aria-hidden="true">' + ibIcon(icon, 18) + '</i><span class="st-text"><b>' + label + '</b><small>' + help + '</small></span><span class="st-right"><span class="st-switch"><input type="checkbox" data-push-pref="' + id + '"' + (p[id] ? ' checked' : '') + (ibPrefs ? '' : ' disabled') + '><span></span></span></span></label>').join('') +
-    '</div><p class="st-foot">Applies to every device with push turned on. Your inbox always shows everything.</p></div>';
+    '</div><p class="st-foot">Covers every device with push on. The bell in the app always shows everything.</p></div>';
 }
 function ibSyncPrefBoxes() {
   for (const box of document.querySelectorAll('[data-push-pref]')) { box.checked = Boolean(ibPrefs?.[box.dataset.pushPref]); box.disabled = !ibPrefs; }
@@ -325,7 +325,7 @@ if (typeof stNotificationsBody === 'function') {
   const ibBaseNotificationsBody = stNotificationsBody;
   stNotificationsBody = function () {
     const html = ibBaseNotificationsBody();
-    return html + ibPrefsGroup();
+    return html.includes('<!--push-prefs-->') ? html.replace('<!--push-prefs-->', ibPrefsGroup()) : html + ibPrefsGroup();
   };
 }
 onHook('afterRender', () => { if (document.querySelector('[data-push-pref]')) { ibSyncPrefBoxes(); if (!ibPrefs) ibLoadPrefs(); } });

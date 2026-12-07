@@ -20,12 +20,14 @@ function stAccountBody(){
     '<p class="st-links"><a href="/privacy.html" target="_blank">Privacy policy</a> · <a href="/terms.html" target="_blank">Terms of use</a> · <a href="mailto:info@bookednpaid.com">info@bookednpaid.com</a></p>';
 }
 function stNotificationsBody(){
-  return stGroup('Email',
-      '<label class="st-row st-toggle" id="weeklyBox">'+stIcon('mail')+'<span class="st-text"><b>Pip emails</b><small>Monday report with last week’s sales and profit, plus a nudge if your stock goes quiet.</small></span><span class="st-right"><span class="st-switch"><input type="checkbox" id="weeklyToggle" checked><span></span></span></span></label>'+
+  const sw=(attrs,on)=>'<span class="st-switch"><input type="checkbox" '+attrs+(on?' checked':'')+'><span></span></span>';
+  return '<div class="st-group np-device"><h3 class="st-title">This device</h3><div class="st-card st-pad" id="settingsNotificationsHost"></div></div>'+
+    '<!--push-prefs-->'+
+    stGroup('Email',
+      '<label class="st-row st-toggle" id="weeklyBox">'+stIcon('mail')+'<span class="st-text"><b>Monday report from Pip</b><small>Last week’s sales and profit, plus a nudge if your stock goes quiet.</small></span><span class="st-right">'+sw('id="weeklyToggle" aria-label="Monday report from Pip"',true)+'</span></label>'+
       stRow('','Send this week’s report now','Goes to '+esc(account.email||'your inbox'),'<button type="button" class="st-btn" id="weeklyPreview">Send</button>'))+
-    stGroup('In the app',
-      stRow('sound','Pip notification sound','Plays when stock or Vinted updates arrive while Stockroom is open.','<button type="button" class="st-btn" data-sound-test>Play</button><button type="button" class="st-btn" data-sound-toggle aria-pressed="'+(soundOn()?'true':'false')+'">'+(soundOn()?'On':'Off')+'</button>','sound-row'))+
-    '<div class="st-group"><h3 class="st-title">This device</h3><div class="st-card st-pad" id="settingsNotificationsHost"></div></div>';
+    stGroup('While Stockroom is open',
+      '<label class="st-row st-toggle sound-row">'+stIcon('sound')+'<span class="st-text"><b>Pip sound</b><small>A short chime when new stock, a sale or a Vinted update arrives.</small></span><span class="st-right"><button type="button" class="st-btn" data-sound-test>Play</button>'+sw('data-sound-switch aria-label="Pip sound"',soundOn())+'</span></label>');
 }
 function stDataBody(){
   const admin=account.role==='admin';
@@ -59,7 +61,7 @@ function organisedSettings(){
  settingsPanel('advanced','Advanced','Occasional tools, kept away from everyday settings.',stAdvancedBody())+'</div></div>';
 }
 function connectSettings(){if(tab!=='Account')return;if(settingsSection==='account'&&securityKeys===null)setTimeout(()=>loadPasskeys(),0);if(settingsSection==='plan')void loadBilling();if(settingsSection==='notifications')void loadWeekly();if(settingsSection==='data'&&typeof loadFeeds==='function')void loadFeeds();const node=$('deviceNotificationPreferences');if(node)$('settingsNotificationsHost').append(node);renderNotifications();if(settingsSection==='connections')void loadGmail().catch(error=>{if($('gmailCheckMessage'))$('gmailCheckMessage').textContent=error.message;});if(settingsSection==='notifications')refreshSettingsNotifications();}
-function refreshSettingsNotifications(){const apple=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1),installed=matchMedia('(display-mode: standalone)').matches||navigator.standalone;$('notificationDeviceHelp').textContent=apple&&!installed?'On iPhone or iPad, add Stockroom to your Home Screen and open it there to enable push.':'Push preferences apply to this device. Enable alerts here, then send a test to check delivery.';void preparePush().then(renderNotifications).catch(()=>{$('notificationStatus').textContent='Push could not start on this browser.';});}
+function refreshSettingsNotifications(){const apple=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1),installed=matchMedia('(display-mode: standalone)').matches||navigator.standalone;const state=typeof pushState==='function'?pushState():'off';$('notificationDeviceHelp').textContent=apple&&!installed?'On iPhone or iPad: Share → Add to Home Screen, open Stockroom from the new icon, then turn push on here.':state==='blocked'?'Your browser is blocking Stockroom. Allow notifications for this site in the browser’s settings, then come back.':state==='unsupported'?'Push can’t run here. Open Stockroom in a normal browser tab or the installed app.':'Alerts land on this phone or computer even when Stockroom is closed. Turn it on for each device you use.';void preparePush().then(renderNotifications).catch(()=>{$('notificationStatus').textContent='Push could not start on this browser.';});}
 document.addEventListener('click',event=>{const b=event.target.closest('[data-settings-section]');if(!b)return;const section=b.dataset.settingsSection;if(!settingsSections.some(([id])=>id===section))return;settingsSection=section;if($('notificationsDialog')?.open)$('notificationsDialog').close();if(tab!=='Account')navigate('Account');else{for(const panel of document.querySelectorAll('[data-settings-panel]'))panel.hidden=panel.dataset.settingsPanel!==section;for(const button of document.querySelectorAll('.settings-navigation [data-settings-section]')){if(button.dataset.settingsSection===section)button.setAttribute('aria-current','page');else button.removeAttribute('aria-current');}connectSettings();}const heading=$('settingsHeading-'+section);if(heading){heading.tabIndex=-1;heading.focus({preventScroll:true});}});
 
 // Sign-in & security: passkeys (Face ID / Touch ID / fingerprint) and signing out.
@@ -121,7 +123,7 @@ document.addEventListener('click',event=>{if(event.target.closest('[data-setting
 
 // Weekly Pip report preference and preview.
 async function loadWeekly(){try{const r=await api('/api/pip/weekly');const t=$('weeklyToggle');if(t)t.checked=r.weekly;}catch{}}
-document.addEventListener('change',async event=>{if(event.target.id!=='weeklyToggle')return;try{await api('/api/pip/weekly',{method:'PUT',body:JSON.stringify({weekly:event.target.checked})});toast(event.target.checked?'Pip emails switched on.':'Pip emails switched off.');}catch(error){toast(error.message);event.target.checked=!event.target.checked;}});
+document.addEventListener('change',async event=>{if(event.target.id!=='weeklyToggle')return;try{await api('/api/pip/weekly',{method:'PUT',body:JSON.stringify({weekly:event.target.checked})});toast(event.target.checked?'Monday report on.':'Monday report off.');}catch(error){toast(error.message);event.target.checked=!event.target.checked;}});
 document.addEventListener('click',async event=>{const b=event.target.closest('#weeklyPreview');if(!b)return;b.disabled=true;try{await api('/api/pip/weekly/preview',{method:'POST',body:'{}'});toast('Sent. Check your inbox.');}catch(error){toast(error.message);}finally{b.disabled=false;}});
 document.addEventListener('click',event=>{if(event.target.closest('[data-settings-section="notifications"]'))setTimeout(()=>loadWeekly(),0);});
 

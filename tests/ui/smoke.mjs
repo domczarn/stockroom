@@ -1409,6 +1409,25 @@ for (const viewport of [{width: 390, height: 844}, {width: 1440, height: 900}]) 
     const widths = await page.evaluate(() => [Math.max(...[...document.querySelectorAll('.ship-way-row, .ship-way-panel, .ship-way-text small')].map(e => e.getBoundingClientRect().right)), document.querySelector('main').getBoundingClientRect().right]);
     assert.ok(widths[0] <= widths[1] + 1, 'On the way row sticks out past the page: ' + widths.join(','));
   });
+  await check('notifications panel: order and switches', viewport, async page => {
+    await page.evaluate(() => { settingsSection = 'notifications'; navigate('Account'); render(); });
+    const panel = '[data-settings-panel="notifications"]';
+    await page.waitForSelector(panel + ' #deviceNotificationPreferences');
+    const titles = await page.$$eval(panel + ' .st-title', els => els.map(e => e.textContent));
+    assert.deepEqual(titles, ['This device', 'What Pip sends you', 'Email', 'While Stockroom is open']);
+    assert.ok(['On', 'Off', 'Blocked', 'Not here'].includes(await page.textContent('#notificationPill')));
+    await page.waitForFunction(() => !document.querySelector('[data-push-pref]')?.disabled);
+    const before = await page.isChecked('[data-push-pref="pip"]');
+    await page.click('#pushChoices .st-row:has([data-push-pref="pip"]) .st-switch'); await page.waitForTimeout(500);
+    await page.evaluate(() => render()); await page.waitForTimeout(300);
+    assert.equal(await page.isChecked('[data-push-pref="pip"]'), !before, 'push choice saved');
+    await page.click('#pushChoices .st-row:has([data-push-pref="pip"]) .st-switch');
+    await page.waitForFunction(b => ibPrefs && ibPrefs.pip === b, before);
+    const sound = await page.evaluate(() => soundOn());
+    await page.click('.sound-row .st-switch'); await page.waitForTimeout(200);
+    assert.equal(await page.evaluate(() => soundOn()), !sound, 'sound switch saved');
+    await page.click('.sound-row .st-switch');
+  });
   await check('settings list: grouped, searchable', viewport, async page => {
     const phone = viewport.width < 500;
     if (phone) await go(page, 'Profile'); else await page.evaluate(() => { settingsSection = 'account'; navigate('Account'); render(); });

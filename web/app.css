@@ -4558,3 +4558,27 @@ html body .me-hub .sti .sti-row,html body .me-hub .sti .sti-me{display:flex!impo
 /* Phone: an open section shows only that section, back arrow returns to the list */
 body.nav-phone #view .settings-navigation:has(.sti){display:none!important}
 html body #view .sti [hidden][hidden],html body .me-hub .sti [hidden][hidden]{display:none!important}
+
+/* ================= Notifications: push status card (Dec 2026) ================= */
+#deviceNotificationPreferences .np-head{display:flex;align-items:center;gap:14px}
+#deviceNotificationPreferences .np-ico{flex:none;display:grid;place-items:center;width:44px;height:44px;border-radius:12px;background:#FF453A;color:#fff;box-shadow:0 1px 0 rgba(255,255,255,.25) inset,0 8px 20px -8px #FF453A}
+#deviceNotificationPreferences .np-copy{flex:1;min-width:0}
+html body #deviceNotificationPreferences .np-copy h3{margin:0;font-size:17px;font-weight:600;letter-spacing:-.01em}
+html body #deviceNotificationPreferences .np-copy .footnote{margin:3px 0 0;font-size:13.5px;line-height:1.4;color:rgba(235,235,245,.62)}
+.np-pill{flex:none;align-self:flex-start;padding:4px 10px;border-radius:999px;font-size:12.5px;font-weight:600;background:rgba(118,118,128,.26);color:rgba(235,235,245,.75)}
+.np-pill[data-state="on"]{background:rgba(48,209,88,.18);color:#30D158}
+.np-pill[data-state="blocked"]{background:rgba(255,69,58,.18);color:#FF6961}
+.np-pill[data-state="unsupported"]{background:rgba(255,159,10,.16);color:#FFB340}
+html body #deviceNotificationPreferences .selection-actions{display:flex;flex-wrap:wrap;gap:10px;margin:16px 0 0;padding:0;border:0}
+html body #deviceNotificationPreferences .selection-actions button{flex:1 1 140px;min-height:44px;border-radius:999px!important;border:0!important;background:rgba(118,118,128,.26)!important;color:#fff!important;font-weight:600;font-size:15px}
+html body #deviceNotificationPreferences .selection-actions button.np-primary{background:#0A84FF!important;box-shadow:0 8px 22px -10px #0A84FF}
+html body #deviceNotificationPreferences .selection-actions button:disabled{opacity:.55}
+html body #deviceNotificationPreferences #notificationTestTarget:not([hidden]){display:flex;align-items:center;justify-content:space-between;gap:12px;margin:12px 0 0;font-size:14px;color:rgba(235,235,245,.62)}
+html body #deviceNotificationPreferences #notificationTestChat{width:auto;max-width:60%;min-height:36px;padding:0 12px;border-radius:10px;background:rgba(118,118,128,.2);border:1px solid rgba(255,255,255,.08);color:#fff}
+html body #deviceNotificationPreferences #notificationStatus:not(:empty){margin:12px 0 0;padding:10px 12px;border-radius:12px;background:rgba(10,132,255,.12);color:#cfe4ff;font-size:13.5px;line-height:1.4}
+html body #deviceNotificationPreferences #notificationStatus:empty{display:none}
+/* Settings: card padding, and the choices dim while they load */
+body.st-page #view .np-device .st-card.st-pad{padding:18px!important}
+body.st-page #view #pushChoices .st-row:has(input:disabled){opacity:.55}
+body.st-page #view [data-settings-panel="notifications"] .st-row .st-right{display:flex;align-items:center;gap:10px}
+body.st-page #view [data-settings-panel="notifications"] .st-row .st-ico svg{width:17px;height:17px}

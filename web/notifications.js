@@ -107,9 +107,20 @@ function renderNotifications(){
     if(accepted.some(row=>row.id===previous))select.value=previous;
   }
   if(!button.disabled){
-    button.textContent=deviceSubscription?'Turn off on this device':'Enable push on this device';
+    button.textContent=deviceSubscription?'Turn off':'Turn on push';
+    button.classList.toggle('np-primary',!deviceSubscription&&pushState()!=='blocked');
     test.hidden=!deviceSubscription;
   }
+  const pill=$('notificationPill');
+  if(pill){const state=pushState();pill.dataset.state=state;pill.textContent={on:'On',off:'Off',blocked:'Blocked',unsupported:'Not here'}[state];}
+}
+// on / off / blocked (the browser said no) / unsupported (no push in this browser or app shell)
+function pushState(){
+  if(deviceSubscription)return 'on';
+  if(typeof inPanel!=='undefined'&&inPanel)return 'unsupported';
+  if(!supportsPush())return 'unsupported';
+  if(typeof Notification!=='undefined'&&Notification.permission==='denied')return 'blocked';
+  return 'off';
 }
 function storedPushOwner(){
   try{return localStorage.getItem(pushOwnerKey);}catch{return null;}

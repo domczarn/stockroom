@@ -276,8 +276,15 @@ navigator.serviceWorker?.addEventListener('message', event => {
 
 document.addEventListener('click', event => {
   if (event.target.closest('[data-sound-test]')) { unlockAudio(); const was = soundOn(); if (!was) try { localStorage.removeItem('stockroom-sound'); } catch {} ; pipNotify({title:'This is Pip', body:'You’ll hear this when new stock or Vinted updates land.', tone:'go'}); if (!was) try { localStorage.setItem('stockroom-sound','off'); } catch {} }
+  if (event.target.closest('[data-sound-test]')) event.preventDefault();
   const toggle = event.target.closest('[data-sound-toggle]');
   if (toggle) { try { localStorage.setItem('stockroom-sound', soundOn() ? 'off' : 'on'); } catch {} toggle.textContent = soundOn() ? 'On' : 'Off'; toggle.setAttribute('aria-pressed', String(soundOn())); }
+});
+
+document.addEventListener('change', event => {
+  const box = event.target.closest('[data-sound-switch]'); if (!box) return;
+  try { localStorage.setItem('stockroom-sound', box.checked ? 'on' : 'off'); } catch {}
+  toast(box.checked ? 'Pip sound on.' : 'Pip sound off.');
 });
 
 // Card/list "⋯" menus float above the page so cards and tables can't clip them.
