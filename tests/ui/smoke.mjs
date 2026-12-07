@@ -173,6 +173,37 @@ for (const viewport of [{width: 390, height: 844}, {width: 1440, height: 900}]) 
     }, viewport.width);
     assert.match(out.split(' dbg ')[0], /^Sold\|JJD0002212128\d{6}\|true\|true$/, out);
   });
+  await check('eBay and Depop emails: Depop sale brings its label, eBay purchase asks in the bell, delivery marks it arrived', viewport, async page => {
+    const out = await page.evaluate(async w => {
+      const item = db.items.find(i => i.status === 'In Stock' && !i.deletedAt && !i.shipTracking);
+      const day = todayUK(), media = n => '/api/media/' + encodeURIComponent(account.id) + '/' + n + '23e4567-e89b-12d3-a456-426614174000';
+      const order = '05-15486-' + String(70000 + w).slice(-5);
+      personalGmail = {connection: {receipts: [
+        {id: 'dp' + w, receivedAt: day + 'T10:00:00.000Z', event: {type: 'sold', title: item.name + ' #' + item.id, amount: 21, platform: 'Depop', buyer: 'ponte290', date: day, labelMedia: media(4), qrMedia: media(5), tracking: 'H01AB2345678901' + w}},
+        {id: 'eb' + w, receivedAt: day + 'T09:00:00.000Z', category: 'Purchase', event: {type: 'bought', title: 'Ralph Lauren cable knit jumper navy L', amount: 18.5, orderId: order, seller: 'eagle.16', platform: 'eBay', date: day, listingUrl: 'https://www.ebay.co.uk/itm/168884836529'}}]}};
+      auDone.clear(); auSignature = '';
+      await auRun();
+      document.getElementById('pipUpdates')?.remove();
+      const sold = db.items.find(i => i.id === item.id);
+      const entry = ibEntries().find(e => e.id === 'bought:eb' + w);
+      const stillThere = !!entry && !db.items.some(i => i.sourceOrderId === order);
+      await auBoughtAdd('eb' + w);
+      const added = db.items.find(i => i.sourceOrderId === order);
+      const arriving = stockWorkflow(added);
+      personalGmail.connection.receipts.unshift({id: 'ebd' + w, receivedAt: day + 'T12:00:00.000Z', event: {type: 'delivered', title: '32GB', orderId: order, platform: 'eBay', date: day}});
+      auSignature = '';
+      await auRun();
+      document.getElementById('pipUpdates')?.remove();
+      return {sold: [sold.status, lastTrade(db, sold.id).platform, !!sold.shipLabel, !!sold.shipQr, sold.shipCarrier].join('|'), entry: entry?.title, stillThere,
+        added: [added.name, added.cost, added.boughtOn, arriving].join('|'), received: !!db.items.find(i => i.id === added.id).receivedAt, gone: !ibEntries().some(e => e.id === 'bought:eb' + w)};
+    }, viewport.width);
+    assert.equal(out.sold, 'Sold|Depop|true|true|Evri');
+    assert.equal(out.entry, 'Bought on eBay: Ralph Lauren cable knit jumper navy L');
+    assert.ok(out.stillThere, 'nothing added until you say so');
+    assert.equal(out.added, 'Ralph Lauren cable knit jumper navy L|18.5|eBay|arriving');
+    assert.ok(out.received, 'eBay delivered email marks it arrived');
+    assert.ok(out.gone, 'bell entry cleared');
+  });
   await check('Vinted bump invoices land in expenses once', viewport, async page => {
     const out = await page.evaluate(async w => {
       const day = todayUK(), before = db.expenses.length;

@@ -52,7 +52,7 @@ import {rateLimit} from '../worker/security.js';
   assert.equal(calls,2);
   console.log('edge rate limit ok');
 }
-import {platformSaleEvent,receiptUpdate,verifiedSender} from '../worker/gmail.js';
+import {platformSaleEvent,platformBuyEvent,receiptUpdate,verifiedSender} from '../worker/gmail.js';
 {
   const auth = d => 'mx.google.com; dkim=pass; spf=pass; dmarc=pass (p=REJECT) header.from=' + d;
   assert.equal(verifiedSender('eBay <ebay@ebay.com>', auth('ebay.com')), 'ebay.com');
@@ -72,6 +72,39 @@ import {platformSaleEvent,receiptUpdate,verifiedSender} from '../worker/gmail.js
   assert.equal(d.platformSale.buyer, 'ponte290');
   const depop = platformSaleEvent(d.platformSale, ' Order details\n\n Item\n:\nBlack north face puffer jacket\nWomen’s\nSize M\n...\n Item price\n:\n£65.00\n\n Payment details', '2026-11-20T09:13:00Z');
   assert.deepEqual([depop.title, depop.amount, depop.platform], ['Black north face puffer jacket', 65, 'Depop']);
+  // eBay purchases, from real eBay UK emails (Nov 2026): "Order confirmed" and "PACKAGE DELIVERED".
+  const now = Date.parse('2026-11-21T00:00:00Z');
+  const oc = receiptUpdate(msg('eBay <ebay@ebay.com>', 'ebay.com', 'Order confirmed: 32GB Memory Crucial ...'), 30, now);
+  assert.equal(oc.category, 'Purchase'); assert.deepEqual(oc.platformBuy, {platform: 'eBay', kind: 'bought', title: '32GB Memory Crucial'}); assert.ok(oc.needsBody);
+  const confirmedText = `# Thanks for shopping. Your order is confirmed.
+| ## Your order details |
+We'll let you know when your order has been dispatched.
+[ ### 32GB Memory Crucial (2x16GB DDR4 2Rx8 PC4-25600 3200AA 288 -Pin) For PC ](https://www.ebay.co.uk/itm/168884836529?mkevt=1&emsid=x)
+[ ](https://www.ebay.co.uk/itm/168884836529?mkevt=1)
+| #### Price: *£115.10* incl. £5.10 [Buyer Protection fee](https://pages.ebay.co.uk/buyerprotection/) | *£115.10* incl. £5.10 |
+| #### Item ID: 168884836529 | 168884836529 |
+| #### Order number: 05-15486-72539 | 05-15486-72539 |
+| #### Seller: [eagle.16](https://www.ebay.co.uk/ulk/usr/eagle.16?mkevt=1) | [eagle.16](https://x) |
+### Order total:
+| Subtotal | £115.10 |
+|---|---|
+| Postage | £3.92 |
+|---|---|
+| Total charged to | £119.02 |`;
+  const b = platformBuyEvent(oc.platformBuy, confirmedText, '', '2026-11-25T12:53:38Z');
+  assert.deepEqual(b, {type: 'bought', title: '32GB Memory Crucial (2x16GB DDR4 2Rx8 PC4-25600 3200AA 288 -Pin) For PC', amount: 119.02, orderId: '05-15486-72539', itemId: '168884836529',
+    seller: 'eagle.16', platform: 'eBay', date: '2026-11-25', listingUrl: 'https://www.ebay.co.uk/itm/168884836529'});
+  // The same email as HTML (what a forwarded email often has): title from the /itm/ link, money from the stripped text.
+  const html = '<h1>Your order is confirmed.</h1><a href="https://www.ebay.co.uk/itm/168884836529?x=1"><img src="a.jpg"></a><a href="https://www.ebay.co.uk/itm/168884836529?x=2"><h3>32GB Memory Crucial &amp; Co For PC</h3></a>';
+  const hb = platformBuyEvent(oc.platformBuy, 'Price: £115.10 incl. £5.10 Buyer Protection fee Item ID: 168884836529 Order number: 05-15486-72539 Seller: eagle.16 Subtotal £115.10 Postage Free Total charged to Visa £115.10', html, '2026-11-25T12:53:38Z');
+  assert.equal(hb.title, '32GB Memory Crucial & Co For PC'); assert.equal(hb.amount, 115.1);
+  const del = receiptUpdate(msg('eBay <ebay@ebay.com>', 'ebay.com', '📦PACKAGE DELIVERED: 32GB Memory Crucial ...'), 30, now);
+  assert.equal(del.platformBuy.kind, 'delivered');
+  const de = platformBuyEvent(del.platformBuy, '## Your package is here. [ ### 32GB Memory Crucial (2x16GB DDR4) For PC ](https://www.ebay.co.uk/itm/168884836529?a) | #### Order number: 05-15486-72539 | 05-15486-72539 |', '', '2026-11-28T12:00:57Z');
+  assert.deepEqual([de.type, de.orderId, de.date], ['delivered', '05-15486-72539', '2026-11-28']);
+  assert.equal(receiptUpdate(msg('eBay <ebay@ebay.com>', 'ebay.com', '📦Order delivered: RUBBER PAD FOR HYUNDAI'), 30, now).platformBuy.kind, 'delivered');
+  for (const quiet of ['Dominik, share feedback on your recent purchase!', 'Your package is now with its courier.', 'A new device is using your account', '🚚 Order update: 32GB Memory'])
+    assert.equal(receiptUpdate(msg('eBay <ebay@ebay.com>', 'ebay.com', quiet), 30, now), null, quiet);
   console.log('eBay and Depop sale emails ok');
 }
 import {vintedFormatAlert} from '../worker/alerts.js';

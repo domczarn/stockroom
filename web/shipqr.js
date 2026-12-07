@@ -188,7 +188,7 @@ function dropOff() {
   const first = awaitingPost().find(r => r.item.shipQr);
   if (first) { showQr(first.item.id); return true; }
   navigate('Stock'); render();
-  toast(awaitingPost().length ? 'No QR codes yet. They attach when Vinted emails your label.' : 'Nothing to post right now.');
+  toast(awaitingPost().length ? 'No QR codes yet. They attach when Vinted or Depop emails your label.' : 'Nothing to post right now.');
   return false;
 }
 const dropOffSaved = new Set();

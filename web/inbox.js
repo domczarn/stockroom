@@ -72,6 +72,7 @@ function ibSmartEntries() {
   if (typeof xlInboxEntries === 'function') out.push(...xlInboxEntries());
   if (typeof trialInboxEntries === 'function') out.push(...trialInboxEntries());
   if (typeof costInboxEntries === 'function') out.push(...costInboxEntries());
+  if (typeof auBoughtEntries === 'function') out.push(...auBoughtEntries());
   // Bought but not arrived after a week.
   for (const item of items) {
     if (typeof stockWorkflow !== 'function' || stockWorkflow(item) !== 'arriving') continue;
@@ -221,6 +222,8 @@ async function ibAct(entry, action) {
     return;
   }
   if (action.ib === 'cost-fill') { if (typeof costFillOpen === 'function') costFillOpen(); return; }
+  if (action.ib === 'bought-add') { await auBoughtAdd(action.key); return; }
+  if (action.ib === 'bought-skip') { auBoughtSkip(action.key); return; }
   if (action.ib === 'go-pro') { if (typeof openUpgrade === 'function') openUpgrade('Keep Pip, haul mode and unlimited stock.'); return; }
   if (action.href) { window.open(action.href, '_blank', 'noopener'); return; }
   if (action.ib === 'delist') {
@@ -298,7 +301,7 @@ onHook('afterRender', () => {
 // ---------- Settings → Notifications: what Pip pushes, and quiet hours ----------
 const IB_PUSH_CHOICES = [
   ['post', 'package', 'Parcels to post', '8am if something’s due today or tomorrow, and 6pm if it still isn’t posted on its last day.'],
-  ['sales', 'receipt', 'Sales and Vinted updates', 'When a sale, purchase or label arrives from your Vinted emails.'],
+  ['sales', 'receipt', 'Sales and email updates', 'When a sale, purchase or label arrives from your Vinted, eBay or Depop emails.'],
   ['messages', 'people', 'Messages and friends', 'Chats and friend requests.'],
   ['pip', 'chart', 'Pip’s tips', 'The odd nudge when stock has been sitting still.'],
   ['quiet', 'moon', 'Quiet hours', 'Nothing between 10pm and 8am. Anything missed waits in your inbox.'],

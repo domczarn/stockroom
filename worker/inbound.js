@@ -86,7 +86,7 @@ export async function inboundEmail(message, env, context) {
   if (VINTED_DOMAINS.includes(sender)) await countVintedMail(env, [{subject: email.subject, receipt}]);
   if (!receipt) return;
   const files = (email.attachments || []).map(a => ({name: a.filename || 'attachment', type: a.mimeType, size: a.content?.byteLength || 0, bytes: new Uint8Array(a.content || new ArrayBuffer(0))}));
-  if (receipt.needsBody || receipt.courier || receipt.platformSale || (receipt.event?.type === 'label' && !receipt.event.tracking))
+  if (receipt.needsBody || receipt.courier || receipt.platformSale || receipt.platformBuy || (receipt.event?.type === 'label' && !receipt.event.tracking))
     receipt = {...(await enrichFromParts(env, row.owner_id, {...receipt, needsBody: true}, {text, files, html: email.html || ''}, async f => f.bytes)), read: 2};
   return saveReceipts(env, context, row, [receipt]);
 }
@@ -130,7 +130,7 @@ export async function emailSetupSteps(env, user, row) {
     '4. Settings → Filters and Blocked Addresses → Create a new filter → paste this into "From":', '', filter, '',
     '   → Create filter → tick "Forward it to" → choose your Stockroom address → Create filter.', '',
     'OUTLOOK / HOTMAIL',
-    'Settings → Mail → Rules → Add new rule → From: no-reply@vinted.co.uk or no-reply@vinted.ie (plus your couriers) → Redirect to: your Stockroom address → Save.', '',
+    'Settings → Mail → Rules → Add new rule → From: paste the same list of senders as above (Vinted, eBay, Depop and couriers) → Redirect to: your Stockroom address → Save.', '',
     'Only the emails your rule sends reach Stockroom.', '', 'Pip'].join('\n');
   const res = await (env.RESEND_FETCH || fetch)('https://api.resend.com/emails', {method: 'POST', signal: AbortSignal.timeout(10000),
     headers: {authorization: 'Bearer ' + env.RESEND_API_KEY, 'content-type': 'application/json'},

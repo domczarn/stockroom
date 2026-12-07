@@ -13,7 +13,7 @@ const messageId=/^[a-f0-9]{10,40}$/;
 const dayMs=86400000;
 const BACKFILL_DAYS=45;
 // Label and courier emails need one full read; older saved ones that already have a tracking number count as read.
-const needsFullRead=r=>(!r.read&&(r.courier||r.platformSale||(r.event?.type==='label'&&!r.event.tracking)))||(r.event?.type==='label'&&(r.read||0)<2&&!r.event.qrMedia);
+const needsFullRead=r=>(!r.read&&(r.courier||r.platformSale||r.platformBuy||(r.event?.type==='label'&&!r.event.tracking)))||(r.event?.type==='label'&&(r.read||0)<2&&!r.event.qrMedia);
 const b64=bytes=>btoa(String.fromCharCode(...bytes));
 const b64url=bytes=>b64(bytes).replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'');
 const decode=value=>Uint8Array.from(atob(value),c=>c.charCodeAt(0));
@@ -139,6 +139,11 @@ export function receiptUpdate(message,days,now=Date.now()){
     const platform=PLATFORM_NAMES[sender];
     const ebay=platform==='eBay'&&subject.match(/^you made the sale for (.+)$/i);
     const depop=platform==='Depop'&&subject.match(/sale confirmation for @([\w.-]+)/i);
+    // eBay purchases: "Order confirmed: <title>" (offered as stock on its way) and "PACKAGE DELIVERED / Order delivered: <title>".
+    const bought=platform==='eBay'&&subject.match(/^order confirmed:\s*(.+)$/i);
+    const arrived=platform==='eBay'&&subject.match(/^\W*(?:package delivered|order delivered)\s*:\s*(.+)$/i);
+    if(bought||arrived)return {id:message.id,subject,category:bought?'Purchase':'Delivery',receivedAt:new Date(received).toISOString(),
+      platformBuy:{platform,kind:bought?'bought':'delivered',title:title((bought||arrived)[1]).replace(/\s*\.{3}$/,'')},needsBody:true};
     if(!ebay&&!depop)return null;
     return {id:message.id,subject,category:'Sale',receivedAt:new Date(received).toISOString(),platformSale:{platform,title:ebay?title(ebay[1]):'',buyer:depop?depop[1].replace(/\.$/,'').slice(0,60):''},needsBody:true};
   }
@@ -301,7 +306,16 @@ async function enrichReceipt(env,owner,access_token,receipt){
 }
 // Turn a full email (text + attachments) into its update. Shared by Gmail sync and forwarded mail.
 export async function enrichFromParts(env,owner,receipt,{text,files,html},load){
-  if(receipt.platformSale){const event=platformSaleEvent(receipt.platformSale,text,receipt.receivedAt);return {...receipt,needsBody:undefined,...(event?{event}:{})};}
+  if(receipt.platformSale){
+    const event=platformSaleEvent(receipt.platformSale,text,receipt.receivedAt);
+    // Depop sends the shipping label with the sale ("Your Evri shipping label and sale confirmation"), and so may eBay:
+    // the PDF and its scan code go straight onto the sold piece.
+    const pdf=event&&files.find(f=>f.type==='application/pdf');
+    if(pdf){let qrMedia='';const labelMedia=await saveAttachment(env,owner,pdf,load,path=>{qrMedia=path;});
+      Object.assign(event,labelMedia?{labelMedia}:{},qrMedia?{qrMedia}:{});const tracking=trackingFrom(text);if(tracking)event.tracking=tracking;}
+    return {...receipt,needsBody:undefined,...(event?{event}:{})};
+  }
+  if(receipt.platformBuy){const event=platformBuyEvent(receipt.platformBuy,text,html,receipt.receivedAt);return {...receipt,needsBody:undefined,...(event?{event}:{})};}
   if(receipt.courier){
     const event=courierEvent(receipt.subject,text,receipt.receivedAt,receipt.courier);
     if(event?.type==='qr'||event?.type==='collect'){const qr=files.find(f=>/^image\//.test(f.type)&&/qr/i.test(f.name))||(event.type==='qr'?files.find(f=>/^image\//.test(f.type)):null);event.qrMedia=qr?await saveAttachment(env,owner,qr,load):'';}
@@ -338,6 +352,29 @@ export function platformSaleEvent(sale,text,receivedAt){
   }
   if(!(amount>0)||!name)return null;
   return {type:'sold',title:title(name),amount,buyer:String(buyer).slice(0,60),platform:sale.platform,date:ukDate(receivedAt)};
+}
+// eBay purchase emails. The full title is the link to the listing (/itm/<id>); the subject cuts it short.
+// "Price: £115.10 incl. £5.10 Buyer Protection fee" + "Postage | £3.92" = what you paid; "Order number: 05-15486-72539".
+export function platformBuyEvent(buy,text,html,receivedAt){
+  const t=String(text||'').replace(/\u00ad|\u034f/g,'').replace(/[ \t]+/g,' ');
+  const money=v=>v==null?null:Number(String(v).replace(/,/g,''));
+  const strip=s=>String(s||'').replace(/<[^>]+>/g,' ').replace(/&amp;/g,'&').replace(/&#39;|&apos;/g,"'").replace(/&quot;/g,'"').replace(/&nbsp;/g,' ').replace(/[#*\[\]]/g,' ').replace(/\s+/g,' ').trim();
+  let name='';
+  for(const m of String(html||'').matchAll(/<a\b[^>]*href="https?:\/\/(?:www\.)?ebay\.[a-z.]+\/itm\/\d+[^"]*"[^>]*>([\s\S]*?)<\/a>/gi)){const s=strip(m[1]);if(s.length>=3){name=s;break;}}
+  if(!name)name=strip((t.match(/\[\s*#*\s*([^\]]{3,200}?)\s*\]\(https?:\/\/(?:www\.)?ebay\.[a-z.]+\/itm\//i)||[])[1]);
+  if(!name)name=buy.title||'';
+  const orderId=(t.match(/Order number:?\s*\|?\s*\**\s*(\d{2}-\d{4,6}-\d{4,6})/i)||[])[1]||'';
+  const itemId=(t.match(/Item ID:?\s*\|?\s*\**\s*(\d{9,14})/i)||[])[1]||'';
+  const seller=((t.match(/Seller:?\s*\|?\s*\[?\s*([\w.-]{2,40})/i)||[])[1]||'').slice(0,60);
+  const date=ukDate(receivedAt);
+  if(buy.kind==='delivered')return name||orderId?{type:'delivered',title:title(name),orderId,platform:buy.platform,date}:null;
+  const price=money((t.match(/Price:?\s*\**\s*[£€]\s?([\d,]+(?:\.\d{1,2})?)/i)||[])[1]);
+  const postage=/Postage\s*\|?\s*\**\s*free/i.test(t)?0:money((t.match(/Postage\s*\|?\s*\**\s*[£€]\s?([\d,]+(?:\.\d{1,2})?)/i)||[])[1]);
+  const total=money((t.match(/Total charged to[^£€\d]{0,60}[£€]\s?([\d,]+(?:\.\d{1,2})?)/i)||[])[1]);
+  const amount=price>0?Math.round((price+(postage||0))*100)/100:total;
+  if(!(amount>0)||!name)return null;
+  return {type:'bought',title:title(name),amount,orderId,itemId,seller,platform:buy.platform,date,
+    ...(itemId?{listingUrl:'https://www.ebay.co.uk/itm/'+itemId}:{})};
 }
 // Vinted's English-language senders: UK and Ireland. Other countries' emails are in their own language and need their own reader.
 export const VINTED_DOMAINS=['vinted.co.uk','vinted.ie'];
@@ -445,7 +482,7 @@ export async function check(env,user,context,row){
     }
     for(let i=results.length-1;i>=0;i--)if(!results[i])results.splice(i,1);
     if(user.admin){
-      const bought=await importPurchases(env,access_token,results.filter(receipt=>receipt.category==='Purchase'));
+      const bought=await importPurchases(env,access_token,results.filter(receipt=>receipt.category==='Purchase'&&!receipt.platformBuy));
       if(bought.length)notifyAccount(context,env,user.id,'purchase',null,bought.length===1
         ?'Added to stock: '+bought[0].name+' · £'+bought[0].cost.toFixed(2)
         :bought.length+' purchases added to stock: '+bought.map(item=>item.name).join(', ').slice(0,140));

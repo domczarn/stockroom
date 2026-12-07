@@ -53,7 +53,7 @@ function organisedSettings(){
  settingsPanel('business','Business','How you trade, so your books and tax estimates fit.',typeof businessPanel==='function'?businessPanel():'')+
  settingsPanel('plan','Plan & billing','New accounts get 21 days of Pro free. Free covers 20 new items a month; Pro is unlimited, with every sale tracked and Pip AI.',billingPanel())+
  settingsPanel('privacy','Profile & privacy','How you appear and what you share with the community.',profileSettingsForm())+
- settingsPanel('connections','Connections','The inbox that receives your Vinted emails.',(typeof region==='function'&&!region().email?'<p class="st-note-box">Stockroom reads UK and Irish Vinted emails so far. '+esc(region().site)+' emails are in a different language and format, so sales there need adding by hand or telling Pip for now.</p>':'')+gmailView(true)+(account.role==='admin'?vintedEmailPanel():''))+
+ settingsPanel('connections','Connections','The inbox that receives your Vinted, eBay and Depop emails.',(typeof region==='function'&&!region().email?'<p class="st-note-box">Stockroom reads UK and Irish Vinted emails so far. '+esc(region().site)+' emails are in a different language and format, so sales there need adding by hand or telling Pip for now.</p>':'')+gmailView(true)+(account.role==='admin'?vintedEmailPanel():''))+
  settingsPanel('notifications','Notifications','Emails from Pip, sounds and push alerts.',stNotificationsBody())+
  settingsPanel('data','Data & backups','A live spreadsheet, a full backup, and deleting your account.',stDataBody())+
  settingsPanel('advanced','Advanced','Occasional tools, kept away from everyday settings.',stAdvancedBody())+'</div></div>';

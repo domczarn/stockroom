@@ -1,5 +1,5 @@
 'use strict';
-// Applies Vinted email updates (sold, completed, delivered, refund, label) to stock,
+// Applies Vinted, eBay and Depop email updates (sold, completed, delivered, refund, label) to stock,
 // then Pip shows a short summary. Unsure matches are skipped quietly, never guessed or asked about.
 
 const AU_DONE_KEY = 'stockroom-email-updates';
@@ -88,6 +88,11 @@ function auApply(event, item, data) {
       const next = recordSale(data, item.id, event.amount, date < (item.purchasedAt || '') ? item.purchasedAt : date, event.at ? {at: event.at} : undefined);
       const trade = next.trades.at(-1); trade.emailId = event.id;
       if (event.platform) { trade.platform = event.platform; const it = next.items.find(i => i.id === item.id); if (it && !it.platform) it.platform = event.platform; }
+      // Depop (and sometimes eBay) send the shipping label with the sale.
+      const sold = next.items.find(i => i.id === item.id);
+      if (event.labelMedia && !sold.shipLabel) sold.shipLabel = event.labelMedia;
+      if (event.qrMedia && !sold.shipQr) Object.assign(sold, {shipQr: event.qrMedia, shipQrAt: todayUK()});
+      if (event.tracking && !sold.shipTracking && !next.items.some(i => i.id !== item.id && i.shipTracking === event.tracking)) Object.assign(sold, {shipTracking: event.tracking, shipCarrier: auCarrier(event.tracking) || (event.platform === 'Depop' ? 'Evri' : '')});
       return {next, line: {icon: '£', tone: 'go', title: 'Sold' + (event.platform ? ' on ' + event.platform : '') + ' · ' + gbp(event.amount), body: '#' + item.id + ' ' + item.name + (event.buyer ? ' to ' + event.buyer : '')}};
     }
     case 'completed': {
@@ -208,6 +213,14 @@ async function auRun() {
         auDone.add(event.id);
         continue;
       }
+      // Bought on eBay: maybe stock, maybe not (people buy all sorts there). The bell asks; nothing is added by itself.
+      if (event.type === 'bought') continue;
+      // Delivered with an eBay order number we already know: exact match.
+      if (event.type === 'delivered' && event.orderId) {
+        const row = next.items.find(r => !r.deletedAt && r.sourceOrderId === event.orderId);
+        if (row) { if (!row.receivedAt) { const result = auApply(event, row, next); next = result.next; lines.push(result.line); applied.push(event); } auDone.add(event.id); continue; }
+        if (event.platform) { auDone.add(event.id); continue; }   // an eBay parcel that isn't stock
+      }
       if (auAlreadyDone(event, next)) { auDone.add(event.id); continue; }
       // A label for an item that already has its tracking number: just add the code from the PDF.
       if (event.type === 'label' && event.tracking && next.items.some(row => !row.deletedAt && row.shipTracking === event.tracking)) {
@@ -268,7 +281,7 @@ function auPanel(lines, undoFrom, events = [], skipped = 0) {
   panel.className = 'pip-updates summary';
   panel.setAttribute('role', 'status');
   panel.setAttribute('aria-label', 'Pip’s summary of your Vinted updates');
-  panel.innerHTML = '<header><span class="pu-pip" aria-hidden="true"></span><div><strong>' + (sold.length ? 'You made ' + gbp(money) + '!' : 'Pip updated your stock') + '</strong><small>From your latest Vinted emails</small></div>' +
+  panel.innerHTML = '<header><span class="pu-pip" aria-hidden="true"></span><div><strong>' + (sold.length ? 'You made ' + gbp(money) + '!' : 'Pip updated your stock') + '</strong><small>From your latest emails</small></div>' +
       '<button type="button" class="pu-x" data-pu-close aria-label="Close">✕</button></header>' +
     '<div class="pu-stats">' + stats.map(([label, value, sub]) => '<div><span>' + label + '</span><b>' + esc(value) + '</b><small>' + esc(sub) + '</small></div>').join('') + '</div>' +
     '<details class="pu-more"><summary>See what changed</summary><ul class="pu-lines">' + lines.map(l => '<li class="' + l.tone + '"><i>' + l.icon + '</i><div><strong>' + esc(l.title) + '</strong><small>' + esc(l.body) + '</small></div></li>').join('') + '</ul></details>' +
@@ -302,3 +315,32 @@ async function auRefreshGmail() {
 }
 setInterval(() => { void auLoadServerDone().then(auRefreshGmail).then(auRun); }, 4000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { auFetched = 0; void auRefreshGmail().then(auRun); } });
+
+// ---------- Bought on eBay: "Add to stock?" in the bell ----------
+function auBoughtEvents() {
+  const receipts = (typeof personalGmail !== 'undefined' ? personalGmail?.connection?.receipts : null) || [];
+  return receipts.filter(r => r.event?.type === 'bought' && !auDone.has(r.id) && !(db?.items || []).some(i => i.sourceOrderId && i.sourceOrderId === r.event.orderId)
+    && auDays(r.event.date || r.receivedAt, todayUK()) <= 45).map(r => ({...r.event, key: r.id}));
+}
+function auBoughtEntries() {
+  if (!account || !db || isReadOnly()) return [];
+  return auBoughtEvents().slice(0, 6).map(e => ({id: 'bought:' + e.key, group: 'soon', tone: 'info', icon: 'package', rank: 6,
+    title: 'Bought on ' + e.platform + ': ' + e.title.slice(0, 70), text: gbp(e.amount) + (e.seller ? ' from ' + e.seller : '') + '. Is it stock to resell?',
+    keys: ['bought:' + e.key], actions: [{label: 'Add to stock', ib: 'bought-add', key: e.key, primary: true}, {label: 'Not stock', ib: 'bought-skip', key: e.key}]}));
+}
+async function auBoughtAdd(key) {
+  const e = auBoughtEvents().find(x => x.key === key);
+  if (!e || isReadOnly()) return;
+  const next = cloneWorkspace(db);
+  const id = String(Math.max(0, ...next.items.map(i => Number(i.id) || 0)) + 1).padStart(4, '0');
+  next.items.push({id, name: e.title.slice(0, 120), brand: '', cost: e.amount, price: null, status: 'In Stock', photos: [], stage: 'Awaiting delivery',
+    purchasedAt: e.date, boughtOn: e.platform, sourceOrderId: e.orderId || '', boughtListing: e.listingUrl || '', seller: typeof sellerDefault === 'function' ? sellerDefault() : ''});
+  // Already delivered (the delivery email came before you added it)? Then it's here.
+  const receipts = (typeof personalGmail !== 'undefined' ? personalGmail?.connection?.receipts : null) || [];
+  const here = e.orderId && receipts.find(r => r.event?.type === 'delivered' && r.event.orderId === e.orderId);
+  if (here) Object.assign(next.items.at(-1), {receivedAt: here.event.date || todayUK(), stage: 'Ready to photograph'});
+  await persist(next);
+  auDone.add(key); auSaveDone(); render();
+  toast('#' + id + (here ? ' added. It’s already been delivered, so it’s ready to photograph.' : ' added as arriving. It’s marked received when ' + e.platform + ' says it’s delivered.'));
+}
+function auBoughtSkip(key) { auDone.add(key); auSaveDone(); render(); toast('Got it. Pip won’t ask about that one again.'); }
