@@ -4458,3 +4458,103 @@ html body .st-panel .ref-link .st-btn{height:44px;min-height:44px!important}
 .adm-sub{font-size:13px;margin:14px 0 4px;color:var(--ink-2,#c9c9d1)}
 .adm-bc-count{margin:-4px 0 10px;font-size:13.5px;color:var(--ink-2,#c9c9d1)}
 .adm-broadcast textarea{min-height:180px}
+
+/* ================= Settings, Apple-style (Dec 2026) ================= */
+/* Lighter page: soft colour behind frosted glass */
+html:has(body.st-page){background:#17171c!important}body.st-page{background:transparent!important}
+body.st-page::before{content:"";position:fixed;inset:-10%;z-index:-1;pointer-events:none;
+  background:radial-gradient(40% 35% at 12% 8%,rgba(10,132,255,.20),transparent 70%),radial-gradient(38% 32% at 88% 12%,rgba(191,90,242,.18),transparent 70%),
+  radial-gradient(45% 40% at 70% 92%,rgba(48,209,88,.10),transparent 70%),radial-gradient(35% 30% at 18% 78%,rgba(255,159,10,.08),transparent 70%)}
+body.st-page .panel,body.st-page .st-card,body.st-page .sti-group{--glass:rgba(255,255,255,.072)}
+/* The list */
+.sti{display:grid;gap:0;width:100%}
+.sti-search{display:flex;align-items:center;gap:8px;height:40px;padding:0 12px;margin:0 0 18px;border-radius:12px;background:rgba(118,118,128,.24);color:rgba(235,235,245,.6);cursor:text}
+.sti-search input{all:unset;flex:1;min-width:0;font-size:16px;color:#fff}
+.sti-search input::placeholder{color:rgba(235,235,245,.6)}
+.sti-search:focus-within{box-shadow:0 0 0 2px rgba(10,132,255,.55)}
+.sti-title{margin:22px 16px 7px;font-size:13px;font-weight:500;letter-spacing:0;color:rgba(235,235,245,.6);text-transform:none}
+.sti-group{border-radius:18px;overflow:hidden;background:rgba(255,255,255,.075);backdrop-filter:blur(28px) saturate(1.5);-webkit-backdrop-filter:blur(28px) saturate(1.5);
+  border:1px solid rgba(255,255,255,.085);box-shadow:0 1px 0 rgba(255,255,255,.06) inset,0 14px 34px -18px rgba(0,0,0,.6)}
+.sti-group-me{margin-top:2px}.sti-group-out{margin-top:26px}
+.sti-row,.sti-me{all:unset;box-sizing:border-box;position:relative;display:flex;align-items:center;gap:13px;width:100%;min-height:50px;padding:9px 14px 9px 14px;cursor:pointer;color:#fff;-webkit-tap-highlight-color:transparent;transition:background .12s}
+.sti-row+.sti-row::before{content:"";position:absolute;top:0;left:58px;right:0;height:1px;background:rgba(84,84,88,.55)}
+.sti-row:hover,.sti-me:hover{background:rgba(255,255,255,.05)}
+.sti-row:active,.sti-me:active{background:rgba(255,255,255,.1)}
+.sti-row:focus-visible,.sti-me:focus-visible{outline:2px solid #0A84FF;outline-offset:-2px;border-radius:12px}
+.sti-row[aria-current],.sti-me[aria-current]{background:rgba(10,132,255,.22)}
+.sti-row[hidden]{display:none}
+.sti-ico{flex:none;display:grid;place-items:center;width:30px;height:30px;border-radius:8px;background:var(--tint);color:#fff;box-shadow:0 1px 0 rgba(255,255,255,.25) inset,0 1px 2px rgba(0,0,0,.25)}
+.sti-text{flex:1 0 auto;min-width:0;max-width:72%}.sti-text b{display:block;font-size:16px;font-weight:450;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sti-detail{flex:0 1 auto;min-width:0;margin-left:auto;font-size:15px;color:rgba(235,235,245,.6);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sti-chev{flex:none;color:rgba(235,235,245,.3);display:grid}
+.sti-badge{min-width:22px;height:22px;padding:0 6px;border-radius:11px;background:#FF453A;color:#fff;font-size:13px;font-weight:600;display:grid;place-items:center}
+.sti-me{gap:14px;min-height:78px;padding:12px 14px}
+.sti-avatar{flex:none;width:58px;height:58px;border-radius:50%;overflow:hidden;display:grid;place-items:center;background:linear-gradient(135deg,#5E5CE6,#BF5AF2);font-size:24px;font-weight:600;color:#fff}
+.sti-avatar img{width:100%;height:100%;object-fit:cover;border-radius:50%}
+.sti-me-text{flex:1;min-width:0;display:grid;gap:1px}
+.sti-me-text b{font-size:20px;font-weight:600;letter-spacing:-.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sti-me-text small{font-size:13px;color:rgba(235,235,245,.6);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sti-signout{justify-content:center}.sti-signout b{color:#FF453A;font-weight:500;text-align:center}
+.sti-empty{text-align:center;color:rgba(235,235,245,.6);font-size:15px;margin:24px 0}
+.sti-foot{text-align:center;font-size:12px;color:rgba(235,235,245,.35);margin:22px 0 8px}
+
+/* Desktop: a frosted sidebar of sections beside the open one, like System Settings */
+#view .settings-navigation:has(.sti){display:block!important;padding:0!important;border:0!important;background:none!important;box-shadow:none!important;position:sticky;top:18px;max-height:calc(100vh - 36px);overflow:auto;scrollbar-width:none}
+#view .settings-navigation:has(.sti)::-webkit-scrollbar{display:none}
+#view .settings-navigation .sti-row,#view .settings-navigation .sti-me{border:0!important;border-radius:0!important;background:transparent;min-height:44px}
+#view .settings-navigation .sti-row::after,#view .settings-navigation .sti-me::after{content:none!important}
+#view .settings-navigation .sti-row[aria-current],#view .settings-navigation .sti-me[aria-current]{background:rgba(10,132,255,.85)!important}
+#view .settings-navigation .sti-row[aria-current] *,#view .settings-navigation .sti-me[aria-current] *{color:#fff!important}
+#view .settings-navigation .sti-text b{font-size:14.5px}
+#view .settings-navigation .sti-detail{display:none}
+#view .settings-navigation .sti-me{min-height:64px}#view .settings-navigation .sti-avatar{width:42px;height:42px;font-size:18px}
+#view .settings-navigation .sti-me-text b{font-size:16px}#view .settings-navigation .sti-me-text small:last-child{display:none}
+#view .settings-navigation .sti-ico{width:26px;height:26px;border-radius:7px}
+#view .settings-navigation .sti-row+.sti-row::before{left:52px}
+#view .settings-navigation .sti-title{margin:18px 12px 6px}
+@media (min-width:801px){#view .st-layout{grid-template-columns:300px minmax(0,1fr)!important;gap:28px!important;align-items:start}}
+
+/* The open section: same glass, its own colour */
+[data-settings-panel]{--tint:#0A84FF}
+[data-settings-panel="business"]{--tint:#5E5CE6}[data-settings-panel="accounts"]{--tint:#64D2FF}[data-settings-panel="connections"]{--tint:#30D158}
+[data-settings-panel="autopilot"]{--tint:#BF5AF2}[data-settings-panel="plan"]{--tint:#FF9F0A}[data-settings-panel="invite"]{--tint:#FF375F}
+[data-settings-panel="notifications"]{--tint:#FF453A}[data-settings-panel="privacy"]{--tint:#40C8E0}[data-settings-panel="data"],[data-settings-panel="advanced"]{--tint:#8E8E93}
+body.st-page #view .st-panel{background:none!important;border:0!important;box-shadow:none!important;padding:0!important}
+body.st-page #view .settings-panel-heading .st-ico{width:44px;height:44px;border-radius:12px;background:var(--tint)!important;color:#fff!important;box-shadow:0 1px 0 rgba(255,255,255,.25) inset,0 8px 20px -8px var(--tint)}
+body.st-page #view .settings-panel-heading h2{font-size:26px!important;letter-spacing:-.03em}
+body.st-page #view .settings-panel-heading p{color:rgba(235,235,245,.62)!important}
+body.st-page #view .st-title{font-size:13px!important;font-weight:500!important;color:rgba(235,235,245,.6)!important;text-transform:none!important;letter-spacing:0!important;margin:20px 16px 7px!important}
+body.st-page #view .st-card{background:rgba(255,255,255,.075)!important;backdrop-filter:blur(28px) saturate(1.5);-webkit-backdrop-filter:blur(28px) saturate(1.5);border:1px solid rgba(255,255,255,.085)!important;border-radius:18px!important;box-shadow:0 1px 0 rgba(255,255,255,.06) inset,0 14px 34px -18px rgba(0,0,0,.6)!important}
+body.st-page #view .st-row{min-height:52px;border-color:rgba(84,84,88,.55)!important}
+body.st-page #view .st-row b{font-weight:500;color:#fff}
+body.st-page #view .st-row small,body.st-page #view .st-foot{color:rgba(235,235,245,.6)!important}
+body.st-page #view .st-row .st-ico{width:30px;height:30px;border-radius:8px;background:var(--tint)!important;color:#fff!important;border:0!important}
+body.st-page #view .st-btn{border-radius:999px!important;background:rgba(118,118,128,.26)!important;border:0!important;color:#fff!important;font-weight:600}
+body.st-page #view .st-btn.primary{background:#0A84FF!important;color:#fff!important}
+body.st-page #view .st-switch input:checked+span{background:#30D158}
+body.st-page #view .st-value{color:rgba(235,235,245,.6)}
+body.st-page #view .st-signout b{color:#FF453A!important}
+body.st-page #view .st-signout .st-ico{background:#FF453A!important}
+body.st-page #view .st-panel input:not([type=checkbox]):not([type=radio]),body.st-page #view .st-panel select,body.st-page #view .st-panel textarea{background:rgba(118,118,128,.18)!important;border:1px solid rgba(255,255,255,.08)!important;border-radius:12px!important}
+
+/* Phone Profile tab: the profile header on glass, then the list */
+body.tab-profile .me-hub .sti{margin-top:18px}
+body.tab-profile .ig-buttons button{background:rgba(118,118,128,.24)!important;border:0!important;border-radius:12px!important}
+@media (prefers-reduced-transparency:reduce){.sti-group,body.st-page #view .st-card{backdrop-filter:none!important;background:#2c2c2e!important}}
+/* Beat the older settings-navigation button rules */
+html body #view .settings-navigation .sti .sti-row,html body #view .settings-navigation .sti .sti-me{display:flex!important;flex-wrap:nowrap!important;grid-template-columns:none!important;align-items:center!important;gap:12px!important;padding:8px 12px!important;border:0!important;border-radius:0!important;min-width:0;width:100%!important;text-align:left;box-shadow:none!important;color:#fff!important}
+html body #view .settings-navigation .sti .sti-row:not([aria-current]):not(:hover),html body #view .settings-navigation .sti .sti-me:not([aria-current]):not(:hover){background:transparent!important}
+html body #view .settings-navigation .sti .sti-row:hover:not([aria-current]),html body #view .settings-navigation .sti .sti-me:hover:not([aria-current]){background:rgba(255,255,255,.05)!important}
+html body #view .settings-navigation .sti .sti-row[aria-current],html body #view .settings-navigation .sti .sti-me[aria-current]{background:#0A84FF!important}
+html body #view .settings-navigation .sti .sti-row::after,html body #view .settings-navigation .sti .sti-me::after{content:none!important;display:none!important}
+html body #view .settings-navigation .sti .sti-row[aria-current] .sti-chev{color:rgba(255,255,255,.7)!important}
+html body #view .settings-navigation .sti .sti-me-text small{display:block!important;font-size:12px!important;margin:0!important}
+html body #view .settings-navigation .sti .sti-text b{color:inherit!important}
+html body #view .settings-navigation .sti .sti-signout{justify-content:center!important}
+html body #view .settings-navigation .sti .sti-signout b{color:#FF453A!important}
+html body .sti-search input,html body #view .sti-search input{all:unset!important;flex:1!important;min-width:0!important;font-size:16px!important;color:#fff!important;height:100%!important}
+html body #view .sti-search{border:0!important}
+html body .me-hub .sti .sti-row,html body .me-hub .sti .sti-me{display:flex!important;flex-wrap:nowrap!important}
+/* Phone: an open section shows only that section, back arrow returns to the list */
+body.nav-phone #view .settings-navigation:has(.sti){display:none!important}
+html body #view .sti [hidden][hidden],html body .me-hub .sti [hidden][hidden]{display:none!important}

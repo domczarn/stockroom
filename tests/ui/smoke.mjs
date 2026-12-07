@@ -1409,6 +1409,25 @@ for (const viewport of [{width: 390, height: 844}, {width: 1440, height: 900}]) 
     const widths = await page.evaluate(() => [Math.max(...[...document.querySelectorAll('.ship-way-row, .ship-way-panel, .ship-way-text small')].map(e => e.getBoundingClientRect().right)), document.querySelector('main').getBoundingClientRect().right]);
     assert.ok(widths[0] <= widths[1] + 1, 'On the way row sticks out past the page: ' + widths.join(','));
   });
+  await check('settings list: grouped, searchable', viewport, async page => {
+    const phone = viewport.width < 500;
+    if (phone) await go(page, 'Profile'); else await page.evaluate(() => { settingsSection = 'account'; navigate('Account'); render(); });
+    const root = phone ? '.me-hub .sti' : '.settings-navigation .sti';
+    await page.waitForSelector(root + ' .sti-row');
+    const titles = await page.$$eval(root + ' .sti-title', els => els.map(e => e.textContent));
+    for (const t of ['Selling', 'Plan', 'App', 'Help']) assert.ok(titles.includes(t), 'group ' + t);
+    assert.ok(await page.isVisible(root + ' .sti-signout'), 'sign out at the bottom');
+    await page.fill(root + ' [data-sti-filter]', 'invite');
+    const shown = await page.$$eval(root + ' .sti-row', els => els.filter(e => e.offsetParent).map(e => e.textContent.trim()));
+    assert.equal(shown.length, 1, 'search leaves one row: ' + shown.join(' | '));
+    assert.ok(shown[0].includes('Invite friends'));
+    await page.fill(root + ' [data-sti-filter]', 'zzzz');
+    assert.ok(await page.isVisible(root + ' .sti-empty'), 'empty message');
+    await page.fill(root + ' [data-sti-filter]', '');
+    await page.click(root + ' .sti-row[data-settings-section="plan"]'); await page.waitForTimeout(400);
+    assert.equal(await page.evaluate(() => tab + ':' + settingsSection), 'Account:plan');
+    if (!phone) assert.ok(await page.isVisible('.settings-navigation .sti-row[data-settings-section="plan"][aria-current]'), 'active row marked');
+  });
   await check('label viewer + back', viewport, async page => {
     // Only this item awaits posting, so it's always on screen however many earlier tests ran.
     const lid = await page.evaluate(() => { const id = db.items.find(i => i.status === 'In Stock').id; let d = recordSale(db, id, 30, todayUK()); for (const t of d.trades) if (t.itemId !== id && !t.postedAt && tradeStatus(t) === 'Sold') t.postedAt = t.soldAt; d.items.find(i => i.id === id).shipLabel = '/favicon.svg'; db = d; render(); return id; });
@@ -1432,9 +1451,9 @@ for (const viewport of [{width: 390, height: 844}, {width: 1440, height: 900}]) 
     assert.equal(await page.evaluate(() => tab), 'Stock');
     if (viewport.width < 500) {
       await go(page, 'Profile');
-      await page.waitForSelector('.me-hub .me-row');
+      await page.waitForSelector('.me-hub .sti-row');
       assert.ok(!(await page.isVisible('#accountMenu')), 'no ☰ menu on phone');
-      await page.click('.me-row[data-settings-section="account"]'); await page.waitForTimeout(400);
+      await page.click('.me-hub .sti-me[data-settings-section="account"]'); await page.waitForTimeout(400);
       assert.equal(await page.evaluate(() => tab), 'Account');
       assert.ok(await page.isVisible('#screenBack'), 'back button on Settings');
       await page.click('#screenBack'); await page.waitForTimeout(400);

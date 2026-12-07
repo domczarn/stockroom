@@ -22,7 +22,7 @@ function featureOn(key) {
 
 // Menus: hide the links to tools that aren't useful yet (never the page you're on).
 function simpleApply() {
-  for (const el of document.querySelectorAll('.sidebar [data-tab], .me-hub .me-row[data-tab], .aura-btn[data-tab], nav [data-tab]')) {
+  for (const el of document.querySelectorAll('.sidebar [data-tab], .me-hub .me-row[data-tab], .sti .sti-row[data-tab], .aura-btn[data-tab], nav [data-tab]')) {
     const key = SIMPLE_TABS[el.dataset.tab];
     if (!key || el.closest('.subnav')) continue;
     const show = featureOn(key) || el.dataset.tab === tab;

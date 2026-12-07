@@ -154,27 +154,8 @@ function meHubHtml() {
     '<div class="ig-name"><b>' + esc(name) + '</b><span class="ig-plan">' + plan + '</span></div>' +
     (p.instagram ? '<a class="ig-handle" href="https://instagram.com/' + encodeURIComponent(p.instagram) + '" target="_blank" rel="noopener">Instagram · @' + esc(p.instagram) + '</a>' : '<button type="button" class="ig-handle add" data-settings-section="privacy">＋ Add your Instagram</button>') +
     '<div class="ig-buttons"><button type="button" data-settings-section="privacy">Edit profile</button><button type="button" data-me-share>Share profile</button></div>' +
-    group('Your account',
-      row('data-settings-section="account"', 'user', 'Account & sign-in', esc(account?.email || '')) +
-      row('data-settings-section="business"', 'briefcase', 'Business', (typeof business === 'function' && business().structure === 'ltd') ? 'Limited company' : 'Sole trader') +
-      row('data-settings-section="plan"', 'star', 'Plan & billing', plan) +
-      (typeof apSettings === 'function' ? row('data-settings-section="autopilot"', 'spark', 'Pip autopilot', (() => { const on = Object.values(apSettings()).filter(Boolean).length; return on ? on + ' of 3 jobs on' : 'Off'; })()) : '') +
-      row('data-settings-section="notifications"', 'bell', 'Notifications') +
-      row('data-settings-section="connections"', 'link', 'Connections', 'Email forwarding') +
-      row('data-settings-section="data"', 'box', 'Data & backups')) +
-    group('Community',
-      row('data-me-friends', 'people', 'Friends & messages', '', unread ? '<span class="me-badge">' + unread + '</span>' : '') +
-      row('data-tab="Leaderboard"', 'trophy', 'Leaderboard')) +
-    group('Tools',
-      row('data-tab="Customer care"', 'chat', 'Customer care') +
-      row('data-tab="Studio"', 'camera', 'Photo studio') +
-      row('data-tour-open', 'spark', 'App tour')) +
-    group('More',
-      '<a class="me-row" href="mailto:info@bookednpaid.com?subject=Stockroom%20help"><i>' + svg(I.help) + '</i><span><b>Help</b><small>info@bookednpaid.com</small></span><em aria-hidden="true">›</em></a>' +
-      row('data-settings-section="advanced"', 'tools', 'Advanced') +
-      (admin ? row('data-tab="Admin"', 'shield', 'Admin console') : '') +
-      '<button type="button" class="me-row me-signout" data-sign-out><i>' + svg(I.out) + '</i><span><b>Sign out</b></span></button>') +
-    '<p class="me-foot">Booked &amp; Paid Stockroom</p></section>';
+    (typeof stIndexHtml === 'function' ? stIndexHtml('phone') : '') +
+    '</section>';
 }
 document.addEventListener('click', event => {
   const sec = event.target.closest('[data-settings-section]');
