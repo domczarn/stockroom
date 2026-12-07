@@ -374,7 +374,7 @@ async function openScannedStock() {
 function labelElement(item) {
   const label = document.createElement('div');
   label.className = 'stock-print-label stock-qr-label';
-  label.innerHTML = '<div class="stock-label-copy"><small>DOMCZARN · STOCKROOM</small><strong>'+esc(item.id)+'</strong><span>'+esc(item.name)+'</span>'+
+  label.innerHTML = '<div class="stock-label-copy"><small>BOOKED &amp; PAID</small><strong>'+esc(item.id)+'</strong><span>'+esc(item.name)+'</span>'+
     (item.location?'<span class="label-location">'+esc(item.location)+'</span>':'')+'</div>';
   const matrix = window.stockroomQrMatrix(stockLabelUrl(item.id,labelScope));
   const quiet = 4;
