@@ -6,7 +6,10 @@ export function identity(request) {
   const email = request.headers.get('oai-authenticated-user-email')?.trim().toLowerCase();
   return id && id.length <= 200 && email ? {id,email,admin:email===ADMIN_EMAIL} : null;
 }
-export class HttpError extends Error { constructor(status,message){super(message);this.status=status;} }
+export class HttpError extends Error {
+  /** @param {number} status @param {string} message */
+  constructor(status,message){super(message);this.status=status;/** @type {number|undefined} */this.stripeStatus=undefined;}
+}
 export async function authorize(request,env) {
   const user=identity(request);
   if(!user) throw new HttpError(401,'Sign in again to continue.');

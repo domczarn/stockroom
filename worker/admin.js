@@ -6,8 +6,9 @@ import {loadWorkspace} from './workspace-store.js';
 import {recentErrors} from './alerts.js';
 import {trialEndsAt, TRIAL_DAYS, stripeCall} from './billing.js';
 import {cleanPromoSettings, createStripePromo, promoFrom} from './growth.js';
+import {dashboard, broadcastRoute} from './admindash.js';
 
-const DEFAULTS = {signups_open: '1', free_limit: '20', gmail_cap: '90', gmail_public: '0', trial_days: '21', company_number: '', company_address: '', announcement: '', announcement_on: '0', announcement_tone: 'info', promo_on: '0', promo_title: '', promo_text: '', promo_code: '', promo_percent: '0', promo_months: '0', promo_ends: '', promo_stripe: ''};
+const DEFAULTS = {signups_open: '1', free_limit: '20', gmail_cap: '90', gmail_public: '0', trial_days: '21', company_number: '', company_address: '', announcement: '', announcement_on: '0', announcement_tone: 'info', promo_on: '0', promo_title: '', promo_text: '', promo_code: '', promo_percent: '0', promo_months: '0', promo_ends: '', promo_stripe: '', pip_off: '0', ai_price_in: '1', ai_price_out: '5'};
 const validEmail = email => email.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email);
 const month = () => new Date().toISOString().slice(0, 7);
 const now = () => new Date().toISOString();
@@ -138,6 +139,15 @@ export async function adminRoute(request, url, env, user) {
   const method = request.method;
 
   if (path === '/overview' && method === 'GET') return overview(env);
+  if (path === '/dashboard' && method === 'GET') {
+    const days = [7, 30, 90].includes(Number(url.searchParams.get('days'))) ? Number(url.searchParams.get('days')) : 30;
+    const rows = (await env.DB.prepare(MEMBER_SQL).bind(Date.now(), month()).all()).results.map(shape);
+    return dashboard(env, rows, await appSettings(env), days);
+  }
+  if (path === '/broadcast' && method === 'POST') {
+    const rows = (await env.DB.prepare(MEMBER_SQL).bind(Date.now(), month()).all()).results.map(shape);
+    return broadcastRoute(request, env, user, rows, url.origin, audit);
+  }
   if (path === '/ai-status' && method === 'GET') return aiStatus(env);
 
   if (path === '/people' && method === 'GET') {
@@ -184,6 +194,21 @@ export async function adminRoute(request, url, env, user) {
         if (row.stripe_subscription) throw new HttpError(409, 'This is a paid Stripe subscription. Cancel it in Stripe instead.');
         await env.DB.prepare("UPDATE accounts SET plan = 'free', plan_until = NULL WHERE id = ?").bind(id).run();
         await audit(env, user, id, 'admin_removed_pro');
+      } else if (action === 'gift_days') {
+        // Pro for N days on top of anything they already have, without touching Stripe (same as a referral month).
+        const days = Number(body.days);
+        if (!Number.isInteger(days) || days < 1 || days > 365) throw new HttpError(400, 'Choose 1 to 365 days.');
+        await env.DB.prepare('CREATE TABLE IF NOT EXISTS pro_bonus (account_id TEXT PRIMARY KEY, until TEXT NOT NULL)').run();
+        const have = await env.DB.prepare('SELECT until FROM pro_bonus WHERE account_id = ?').bind(id).first();
+        const from = Math.max(Date.now(), Date.parse(have?.until || '') || 0);
+        await env.DB.prepare('INSERT INTO pro_bonus (account_id, until) VALUES (?, ?) ON CONFLICT(account_id) DO UPDATE SET until = excluded.until').bind(id, new Date(from + days * 864e5).toISOString()).run();
+        await audit(env, user, id, 'admin_gifted_pro_' + days + 'd');
+      } else if (action === 'clear_password') {
+        await env.DB.prepare('DELETE FROM passwords WHERE account_id = ?').bind(id).run().catch(() => {});
+        await audit(env, user, id, 'admin_cleared_password');
+      } else if (action === 'clear_passkeys') {
+        await env.DB.prepare('DELETE FROM passkeys WHERE account_id = ?').bind(id).run();
+        await audit(env, user, id, 'admin_cleared_passkeys');
       } else if (action === 'reset_allowance') {
         await env.DB.prepare('DELETE FROM item_adds WHERE owner_id = ? AND month = ?').bind(id, month()).run();
         await audit(env, user, id, 'admin_reset_allowance');
@@ -248,6 +273,8 @@ export async function adminRoute(request, url, env, user) {
       if ('free_limit' in body) { const n = Number(body.free_limit); if (!Number.isInteger(n) || n < 0 || n > 10000) throw new HttpError(400, 'Free limit must be a whole number.'); next.free_limit = String(n); }
       if ('announcement' in body) next.announcement = String(body.announcement || '').slice(0, 280);
       if ('announcement_on' in body) next.announcement_on = body.announcement_on ? '1' : '0';
+      if ('pip_off' in body) next.pip_off = body.pip_off ? '1' : '0';
+      for (const k of ['ai_price_in', 'ai_price_out']) if (k in body) { const n = Number(body[k]); if (!(n >= 0 && n <= 200)) throw new HttpError(400, 'AI prices are $ per million tokens, 0 to 200.'); next[k] = String(n); }
       if ('trial_days' in body) { const n = Number(body.trial_days); if (!Number.isInteger(n) || n < 0 || n > 90) throw new HttpError(400, 'Trial length must be 0 to 90 days.'); next.trial_days = String(n); }
       if ('gmail_public' in body) next.gmail_public = body.gmail_public ? '1' : '0';
       if ('gmail_cap' in body) { const n = Number(body.gmail_cap); if (!Number.isInteger(n) || n < 0 || n > 100000) throw new HttpError(400, 'Gmail spaces must be a whole number.'); next.gmail_cap = String(n); }

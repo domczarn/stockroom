@@ -36,7 +36,7 @@ async function iapPaywall(reason) {
     '<button type="button" class="secondary rv-done" data-iap-close>Not now</button>';
   el._packages = packages;
   document.body.appendChild(el);
-  el.showModal?.() || el.setAttribute('open', '');
+  if (el.showModal) el.showModal(); else el.setAttribute('open', '');
   return true;
 }
 document.addEventListener('click', async event => {

@@ -288,7 +288,7 @@ export function pdfCodeImage(bytes){
     if(!best||w*h>best.w*best.h)best={w,h,bits:num('BitsPerComponent'),data:bytes.slice(start,start+len)};
   }
   if(!best)return null;
-  const crcTable=pdfCodeImage.table||=Array.from({length:256},(_,n)=>{let c=n;for(let k=0;k<8;k++)c=c&1?0xedb88320^(c>>>1):c>>>1;return c>>>0;});
+  const crcTable=/** @type {any} */(pdfCodeImage).table||=Array.from({length:256},(_,n)=>{let c=n;for(let k=0;k<8;k++)c=c&1?0xedb88320^(c>>>1):c>>>1;return c>>>0;});
   const crc=buf=>{let c=0xffffffff;for(const b of buf)c=crcTable[(c^b)&255]^(c>>>8);return (c^0xffffffff)>>>0;};
   const chunk=(type,data)=>{const out=new Uint8Array(12+data.length),dv=new DataView(out.buffer);dv.setUint32(0,data.length);const t=new TextEncoder().encode(type);out.set(t,4);out.set(data,8);dv.setUint32(8+data.length,crc(out.subarray(4,8+data.length)));return out;};
   const ihdr=new Uint8Array(13),dv=new DataView(ihdr.buffer);dv.setUint32(0,best.w);dv.setUint32(4,best.h);ihdr.set([best.bits,0,0,0,0],8);
@@ -317,7 +317,7 @@ export async function enrichFromParts(env,owner,receipt,{text,files,html},load){
   }
   if(receipt.platformBuy){const event=platformBuyEvent(receipt.platformBuy,text,html,receipt.receivedAt);return {...receipt,needsBody:undefined,...(event?{event}:{})};}
   if(receipt.courier){
-    const event=courierEvent(receipt.subject,text,receipt.receivedAt,receipt.courier);
+    const event=/** @type {any} */(courierEvent(receipt.subject,text,receipt.receivedAt,receipt.courier));
     if(event?.type==='qr'||event?.type==='collect'){const qr=files.find(f=>/^image\//.test(f.type)&&/qr/i.test(f.name))||(event.type==='qr'?files.find(f=>/^image\//.test(f.type)):null);event.qrMedia=qr?await saveAttachment(env,owner,qr,load):'';}
     if(event?.type==='collect'&&!event.qrMedia)event.qrMedia=await saveRemoteQr(env,owner,html).catch(()=>'');
     return {...receipt,needsBody:undefined,...(event?{event}:{})};

@@ -31,6 +31,7 @@ function srSample(path, n = 90) {
 }
 const srEase = t => 1 - Math.pow(1 - t, 3);
 // host: element whose inner HTML is replaced. line/area: selectors inside it. numbers: selectors whose text counts up.
+/** @param {any} host @param {string} html @param {{line?: string, area?: string, numbers?: string[], ms?: number}} [options] */
 function srSwap(host, html, {line, area, numbers = [], ms = 520} = {}) {
   if (!host) return;
   const oldLine = line && host.querySelector(line), from = oldLine && srSample(oldLine);
@@ -76,6 +77,7 @@ function loadScript(src) {
   });
 }
 // The waiting animation. lines: one label, or several that take turns. ghost: faint rows of the screen to come.
+/** @param {string|string[]} [lines] @param {{small?: boolean, ghost?: boolean}} [options] */
 function srWait(lines = 'Getting it ready…', {small = false, ghost = true} = {}) {
   const list = (Array.isArray(lines) ? lines : [lines]).slice(0, 3).map(l => '<span>' + String(l).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c])) + '</span>').join('');
   return '<div class="sr-wait' + (small ? ' small' : '') + '" role="status" aria-busy="true"><div class="sr-wait-stage"><span class="sr-wait-ring"></span><span class="sr-wait-shadow"></span>' +
@@ -93,9 +95,7 @@ function runHooks(name, ...args) {
 }
 
 // Workspace data is JSON. Older WebViews can use the same data model without native cloning.
-function cloneWorkspace(value) {
-  return typeof structuredClone==='function'?structuredClone(value):JSON.parse(JSON.stringify(value));
-}
+// cloneWorkspace lives in modules/core.js.
 if(typeof HTMLDialogElement==='undefined'||typeof HTMLDialogElement.prototype.showModal!=='function'){
   // Only very old browsers need the <dialog> polyfill, so only they download it.
   document.documentElement.classList.add('dialog-fallback');

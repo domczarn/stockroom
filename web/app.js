@@ -1,5 +1,5 @@
 'use strict';
-const $=id=>document.getElementById(id), gbp=n=>n==null?'—':(typeof regionMoney==='function'?regionMoney(n):new Intl.NumberFormat('en-GB',{style:'currency',currency:'GBP'}).format(n)).replace(/([.,])00(?=\D*$)/,''); // one rule everywhere: £16, £6.02, never £16.00
+const $=/** @type {(id: string) => any} */(id=>document.getElementById(id)), gbp=n=>n==null?'—':(typeof regionMoney==='function'?regionMoney(n):new Intl.NumberFormat('en-GB',{style:'currency',currency:'GBP'}).format(n)).replace(/([.,])00(?=\D*$)/,''); // one rule everywhere: £16, £6.02, never £16.00
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const key='domczarn.stock.v1';let db,tab=pushTabs.includes(new URLSearchParams(location.search).get('open'))?new URLSearchParams(location.search).get('open'):'Dashboard',filter='All',query='',edit=null;
 let syncBusy = false;
@@ -180,16 +180,7 @@ function photoUrl(value) {
 // The Chrome extension's store page: every Add to Chrome button in the app points here.
 const CHROME_STORE_URL = 'https://chromewebstore.google.com/detail/stockroom-for-vinted/dlplpifenmeceeojofehfmalkgikeapp';
 const onComputer = () => matchMedia('(pointer: fine)').matches && innerWidth >= 900;
-// Called hundreds of times per render: one formatter, and the answer is reused for 20 seconds.
-const ukDayFormat = new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/London',year:'numeric',month:'2-digit',day:'2-digit'});
-let ukDayCache = {at: 0, value: ''};
-function todayUK() {
-  const now = Date.now();
-  if (now - ukDayCache.at < 20000 && ukDayCache.value) return ukDayCache.value;
-  const values = Object.fromEntries(ukDayFormat.formatToParts(new Date(now)).map(({type,value})=>[type,value]));
-  ukDayCache = {at: now, value: values.year+'-'+values.month+'-'+values.day};
-  return ukDayCache.value;
-}
+// todayUK lives in modules/core.js.
 function daysUnsold(item, asOf = todayUK()) {
   if (item.status !== 'In Stock' || !/^\d{4}-\d{2}-\d{2}$/.test(item.purchasedAt || '')) return null;
   const start = Date.parse(item.purchasedAt+'T00:00:00Z');
@@ -450,7 +441,7 @@ function renderView() {
   const headerAction = page => page==='Expenses'?'<button class="action" id="add" data-ledger="expense">＋ Add expense</button>':
     page==='Activity'?'<button class="action" id="add" data-ledger="sale">＋ Add sale</button>':'<button class="action" id="add">＋ Add stock</button>';
   const titles = {Repricing:'Not selling',Sourcing:'Where I buy',Orders:'Bulk buys',Resources:'Reseller resources','Customer care':'Customer care',Dashboard: 'Business overview', Stock: 'Stock collection', Activity: 'Transactions', Expenses:'Business expenses',Account:'Settings',Profile:'Community',Admin:'Admin console',Studio:'Photo studio', 'Buying research': 'Buying research',Reports:'Reports','Buying insights':'Performance','Sale receipts':'Sale receipts','Vinted updates':'Vinted updates',Leaderboard:'Revenue leaderboard'};
-  const subtitles = {Repricing:'What to drop, refresh or clear, and how much cash it’s holding.',Sourcing:'Which shops, boots and suppliers actually make you money per hour.',Orders:'Every supplier, every batch, from purchase to your stockroom.',Resources:'Your directory of suppliers, auction sellers and useful tools.','Customer care':'Thoughtful updates for every customer, from purchase to delivery.',Dashboard:'Your resale business at a glance.',Stock:'See what’s in, what’s selling and what needs your attention.',Activity:'Track sales, expenses and completed returns.',Account:'Your account, connections and preferences, in one place.',Profile:'Your profile, connections and messages.',Admin:'Members, plans, invites and app settings.',Studio:'Clean, square listing photos on pro backdrops, in one tap.',Expenses:'Record and review the costs of running your resale business.','Buying research':'UK market data and comparable asking prices.',Reports:'Review your numbers by month or across all time.','Buying insights':'See what sells, what earns and what to buy more of.','Sale receipts':'Review and match imported Vinted orders.','Vinted updates':'Every email Stockroom has picked up, and what it did with it.',Leaderboard:'See how the Stockroom community ranks by recorded sales revenue.'};
+  const subtitles = {Repricing:'What to drop, refresh or clear, and how much cash it’s holding.',Sourcing:'Which shops, boots and suppliers actually make you money per hour.',Orders:'Every supplier, every batch, from purchase to your stockroom.',Resources:'Your directory of suppliers, auction sellers and useful tools.','Customer care':'Thoughtful updates for every customer, from purchase to delivery.',Dashboard:'Your resale business at a glance.',Stock:'See what’s in, what’s selling and what needs your attention.',Activity:'Track sales, expenses and completed returns.',Account:'Your account, connections and preferences, in one place.',Profile:'Your profile, connections and messages.',Admin:'Money, members, Pip costs, operations, email and app settings.',Studio:'Clean, square listing photos on pro backdrops, in one tap.',Expenses:'Record and review the costs of running your resale business.','Buying research':'UK market data and comparable asking prices.',Reports:'Review your numbers by month or across all time.','Buying insights':'See what sells, what earns and what to buy more of.','Sale receipts':'Review and match imported Vinted orders.','Vinted updates':'Every email Stockroom has picked up, and what it did with it.',Leaderboard:'See how the Stockroom community ranks by recorded sales revenue.'};
   const phoneDash = tab==='Dashboard' && typeof phoneHome==='function' && phoneHome();
   let html = tab==='Dashboard'?(phoneDash?mobileHome():welcome()):(tab==='Stock'&&typeof s2On==='function'&&s2On())||tab==='Finance'||tab==='Activity'||tab==='Expenses'||tab==='Reports'?'':'<section class="top'+(tab==='Stock'?' stock-page-heading':'')+'"><div>'+
     (tab==='Stock'?'':'<div class="eyebrow">'+esc(tab.toUpperCase())+'</div>')+

@@ -1,9 +1,8 @@
-'use strict';
 // Every UK tax rate and threshold Stockroom uses, in one place, keyed by tax year (6 April to 5 April).
 // Update this file when HMRC changes a figure, bump RATES_UPDATED, and add the next year before 6 April.
 // Rest-of-UK income tax bands; Scotland differs (the app says so wherever income tax is estimated).
-const RATES_UPDATED = '2026-11-28';
-const TAX_RATES = {
+export const RATES_UPDATED = '2026-11-28';
+export const TAX_RATES = {
   '2026-27': {
     personalAllowance: 12570, allowanceTaperFrom: 100000,
     basicRateLimit: 50270, higherRateLimit: 125140,           // total-income band tops
@@ -36,14 +35,13 @@ const TAX_RATES = {
   },
 };
 // Tax year label for a start year, e.g. 2026 -> '2026-27'.
-const taxYearKey = start => start + '-' + String((start + 1) % 100).padStart(2, '0');
+export const taxYearKey = start => start + '-' + String((start + 1) % 100).padStart(2, '0');
 // Rates for the tax year that starts in `start`; falls back to the nearest year we have.
-function ratesFor(start) {
+export function ratesFor(start) {
   const key = taxYearKey(start);
   if (TAX_RATES[key]) return TAX_RATES[key];
   const keys = Object.keys(TAX_RATES).sort();
   return TAX_RATES[key < keys[0] ? keys[0] : keys.at(-1)];
 }
 // Rates for the tax year a date (YYYY-MM-DD) falls in.
-function ratesOn(day) { const y = Number(day.slice(0, 4)); return ratesFor(day.slice(5) >= '04-06' ? y : y - 1); }
-if (typeof module !== 'undefined') module.exports = {TAX_RATES, RATES_UPDATED, ratesFor, ratesOn, taxYearKey};
+export function ratesOn(day) { const y = Number(day.slice(0, 4)); return ratesFor(day.slice(5) >= '04-06' ? y : y - 1); }

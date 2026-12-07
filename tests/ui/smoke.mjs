@@ -473,6 +473,28 @@ for (const viewport of [{width: 390, height: 844}, {width: 1440, height: 900}]) 
     });
     assert.equal(out, '1:ok 7:ok 30:ok 90:ok', out);
   });
+  await check('admin dashboard: every tab renders, range switches, broadcast counts people', viewport, async page => {
+    await page.evaluate(async () => { navigate('Admin'); render(); });
+    await page.waitForFunction(() => typeof adminData !== 'undefined' && adminData.overview && adminData.dash, null, {timeout: 20000});
+    for (const t of ['overview', 'money', 'members', 'pip', 'ops', 'broadcast', 'invite', 'activity', 'settings']) {
+      await page.click('[data-adm-tab="' + t + '"]');
+      await page.waitForFunction(k => adminTab === k && document.querySelector('.adm-body'), t);
+      const text = await page.textContent('.adm-body');
+      assert.ok(text.trim().length > (t === 'activity' ? 0 : 40), t + ' is empty');
+      assert.ok(!/undefined|NaN|\[object/.test(text), t + ' shows a broken value: ' + (text.match(/.{0,30}(undefined|NaN|\[object).{0,30}/) || [''])[0]);
+    }
+    await page.click('[data-adm-tab="money"]');
+    await page.click('[data-adm-days="7"]');
+    await page.waitForFunction(() => adminData.dash?.days === 7 && document.querySelector('[data-adm-days="7"][aria-pressed="true"]'));
+    assert.ok(await page.$('.adm-chart svg rect'));
+    await page.click('[data-adm-tab="broadcast"]');
+    await page.waitForFunction(() => /\d+\s+(people|person)/.test(document.querySelector('.adm-bc-count')?.textContent || ''));
+    await page.selectOption('#admBcSegment', 'pro');
+    await page.waitForFunction(() => /\d+\s+(people|person)/.test(document.querySelector('.adm-bc-count')?.textContent || '') && adminBroadcast.segment === 'pro');
+    const wide = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+    assert.ok(wide <= 1, 'no sideways scroll: ' + wide);
+    await page.evaluate(() => { navigate('Dashboard'); render(); });
+  });
   await check('admin and studio load on first open; hooks keep typing focus', viewport, async page => {
     // (The admin console preloads in the background for admins only; members never download it.)
     assert.equal(await page.evaluate(() => typeof studioView), 'undefined');

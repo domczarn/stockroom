@@ -244,6 +244,7 @@ function pipChime() {
 }
 
 let pipStack = null;
+/** @param {{title: string, body: string, tab?: string, tone?: string}} note */
 function pipNotify({title, body, tab, tone = 'info'}) {
   if (!title) return;
   pipStack ||= Object.assign(document.createElement('div'), {className:'pip-toasts', role:'status'});

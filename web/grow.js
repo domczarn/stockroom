@@ -297,7 +297,8 @@ function mountCrosslist() {
   box.className = 'listing-details crosslist'; box.id = 'crosslist';
   box.innerHTML = '<summary>Also selling on Depop or eBay?</summary><p class="footnote">Pip rewrites this listing in each platform’s style: short and tagged for Depop, keyword-rich with item specifics for eBay.</p>' +
     '<button type="button" class="action" id="crosslistGo"><span class="pw-spark" aria-hidden="true"></span>Write Depop &amp; eBay versions</button><p class="footnote" id="crosslistNote" role="status"></p><div id="crosslistOut"></div>';
-  pane.querySelector('.listing-actions')?.after(box) || pane.appendChild(box);
+  const actions = pane.querySelector('.listing-actions');
+  if (actions) actions.after(box); else pane.appendChild(box);
   box.querySelector('#crosslistGo').onclick = async () => {
     if (account?.plan !== 'pro') { openUpgrade('Depop and eBay listings are part of Stockroom Pro.'); return; }
     const note = box.querySelector('#crosslistNote'), btn = box.querySelector('#crosslistGo');

@@ -45,6 +45,7 @@ function auScore(title, item) {
   }
   return best;
 }
+/** @param {string} title @param {any[]} items @param {(item: any) => number} [bonus] */
 function auRank(title, items, bonus = () => 0) {
   // A stock number in the Vinted title (from our listings, e.g. "#0012") is an exact match.
   const tag = (String(title || '').match(/#([A-Za-z0-9]{2,12})\s*$/) || [])[1];

@@ -184,7 +184,7 @@ document.addEventListener('input', e => {
   else { p[f] = t.value; p.edited.add(f); }
 });
 // Costs change as you type: update the placeholders in place so the field you're typing in keeps focus.
-function haulRepaintCosts() {
+function haulRepaintCosts(/** @type {any} */ _from) {
   const costs = haulSplit(haul.total, haul.pieces);
   haul.pieces.forEach((p, i) => { const input = document.querySelector('[data-haul-key="' + p.key + '"] [data-haul-f="cost"]'); if (input) input.placeholder = gbp(costs[i]); });
   haulPaintFoot();

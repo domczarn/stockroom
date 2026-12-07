@@ -2,7 +2,7 @@
 // Practice run: a hands-on tutorial inside the real app. The user taps the real buttons on a practice
 // workspace that lives only in memory: nothing is sent to the server, and their own data is put back at the end.
 
-let tutOn = false, tutStep = 0, tutEl = null, tutTimer = 0, tutReal = null, tutPrevS2 = null, tutPrevTab = 'Dashboard';
+let tutOn = false, tutStep = /** @type {number|string} */ (0), tutEl = null, tutTimer = 0, tutReal = null, tutPrevS2 = null, tutPrevTab = 'Dashboard';
 const TUT_ID = 'P001';
 
 function tutSampleQr() {

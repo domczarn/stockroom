@@ -2,8 +2,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {feedCsv} from '../worker/feeds.js';
 import {validateWorkspace} from '../worker/security.js';
-// taxrates.js is a browser script: run it and pick out what it defines.
-const {ratesFor, ratesOn, TAX_RATES} = new Function(readFileSync(new URL('../web/taxrates.js', import.meta.url), 'utf8') + ';return {ratesFor, ratesOn, TAX_RATES};')();
+import {ratesFor, ratesOn, TAX_RATES} from '../web/modules/taxrates.js';
 
 // Rates: one file, keyed by tax year.
 assert.equal(ratesFor(2026).tradingAllowance, 1000);

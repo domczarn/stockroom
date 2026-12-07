@@ -12,6 +12,7 @@ import {loadWorkspace} from './workspace-store.js';
 // individual prices can be read back out.
 export const MIN_SALES = 5, MIN_SELLERS = 3;
 const REBUILD_MS = 6 * 3600 * 1000;
+/** @type {[RegExp, string][]} */
 const TYPES = [
   [/q(?:uarter)?[ -]?zip|qzip|1\/4 zip/i, 'Quarter zip'], [/hood(?:ie|y)/i, 'Hoodie'], [/sweat(?:shirt|er)?|crew ?neck|jumper|knit/i, 'Jumper'],
   [/fleece/i, 'Fleece'], [/gilet|vest\b/i, 'Gilet'], [/windbreaker|windrunner|anorak|cagoule/i, 'Windbreaker'], [/puffer|down jacket/i, 'Puffer'],

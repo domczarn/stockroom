@@ -24,6 +24,22 @@ export async function aiAllowance(env, user) {
   if (row.count > DAILY_AI_LIMIT) throw new HttpError(429, 'Pip has done a lot today. Try again tomorrow.');
 }
 
+// Every Anthropic call adds its tokens to ai_usage (day × feature × model), and the person's call count, so
+// Admin → Pip & costs shows real spend. Best-effort: a failed write never stops Pip answering.
+async function recordAiUse(env, body, model) {
+  try {
+    if (!env.DB) return;
+    const day = new Date().toISOString().slice(0, 10), feature = String(env.AI_FEATURE || 'other').slice(0, 40);
+    const tin = Number(body?.usage?.input_tokens) || 0, tout = Number(body?.usage?.output_tokens) || 0;
+    await env.DB.prepare('CREATE TABLE IF NOT EXISTS ai_usage (day TEXT NOT NULL, feature TEXT NOT NULL, model TEXT NOT NULL, calls INTEGER NOT NULL DEFAULT 0, tokens_in INTEGER NOT NULL DEFAULT 0, tokens_out INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (day, feature, model))').run();
+    await env.DB.prepare('INSERT INTO ai_usage (day, feature, model, calls, tokens_in, tokens_out) VALUES (?, ?, ?, 1, ?, ?) ON CONFLICT(day, feature, model) DO UPDATE SET calls = calls + 1, tokens_in = tokens_in + excluded.tokens_in, tokens_out = tokens_out + excluded.tokens_out')
+      .bind(day, feature, String(model).slice(0, 60), tin, tout).run();
+    if (env.AI_USER) {
+      await env.DB.prepare('CREATE TABLE IF NOT EXISTS ai_usage_people (day TEXT NOT NULL, account_id TEXT NOT NULL, calls INTEGER NOT NULL DEFAULT 0, tokens INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (day, account_id))').run();
+      await env.DB.prepare('INSERT INTO ai_usage_people (day, account_id, calls, tokens) VALUES (?, ?, 1, ?) ON CONFLICT(day, account_id) DO UPDATE SET calls = calls + 1, tokens = tokens + excluded.tokens').bind(day, env.AI_USER, tin + tout).run();
+    }
+  } catch {}
+}
 // ask(env, {system, prompt, image (Uint8Array), maxTokens, temperature}) → plain text reply.
 // vision: true uses ANTHROPIC_VISION_MODEL when it's set (a sharper model just for reading photos and screenshots).
 export async function ask(env, {system = '', prompt, image = null, maxTokens = 600, temperature = 0.3, history = [], vision = false}) {
@@ -44,6 +60,7 @@ export async function ask(env, {system = '', prompt, image = null, maxTokens = 6
     if (!r.ok && [0, 429, 500, 502, 503, 529].includes(r.status)) { await new Promise(x => setTimeout(x, 1200)); r = await call(Array.isArray(image) ? image.length > 0 : !!image); }
     if (!r.ok && (Array.isArray(image) ? image.length : image) && r.status === 400) r = await call(false); // photo rejected: write from the details alone
     if (r.ok) {
+      await recordAiUse(env, r.body, (vision && env.ANTHROPIC_VISION_MODEL) || env.ANTHROPIC_MODEL || 'claude-haiku-5-5');
       const text = (r.body.content || []).filter(b => b.type === 'text').map(b => b.text).join('').trim();
       if (!text || r.body.stop_reason === 'max_tokens') await env.DB?.prepare('INSERT INTO error_events (id, at, path, status, message) VALUES (?, ?, ?, ?, ?)')
         .bind(crypto.randomUUID(), new Date().toISOString(), '/ai/anthropic-reply', 200, ('stop=' + r.body.stop_reason + ' blocks=' + (r.body.content || []).map(b => b.type).join(',') + ' text=' + text.slice(0, 200))).run().catch(() => {});

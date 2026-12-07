@@ -1,3 +1,4 @@
+import {bridge} from './bridge.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
@@ -8,11 +9,11 @@ const plain = x => JSON.parse(JSON.stringify(x));
 const PHOTO = 'data:image/jpeg;base64,/9j/4AAQSkZJRg==';
 let n = 0;
 function load(db) {
-  const c = vm.createContext({document: {addEventListener() {}}, window: {addEventListener() {}}, cloneWorkspace: structuredClone, db, Date, Number, Math, String, JSON, Error,
+  const c = vm.createContext({...bridge, document: {addEventListener() {}}, window: {addEventListener() {}}, cloneWorkspace: structuredClone, db, Date, Number, Math, String, JSON, Error,
     todayUK: () => '2026-12-04', newId: () => '33333333-3333-4333-8333-' + String(++n).padStart(12, '0'), crypto: globalThis.crypto});
   // Just the pieces this needs from the app: sales from trading.js, title matching from autoupdate.js.
   const fn = (file, name) => { const src = readFileSync(file, 'utf8'), at = src.search(new RegExp('^(function ' + name + '\\b|const ' + name + ' )', 'm')); const end = src.indexOf('\n}\n', at); return src.slice(at, src.slice(at).startsWith('const') && src.indexOf(';\n', at) < end ? src.indexOf(';\n', at) + 1 : end + 2); };
-  for (const [f, names] of [['web/trading.js', ['lastTrade', 'setSaleCosts', 'recordSale']], ['web/autoupdate.js', ['AU_SYNONYMS', 'AU_STOP', 'auTokens', 'auScore', 'auRank', 'auConfident']]])
+  for (const [f, names] of [['web/autoupdate.js', ['AU_SYNONYMS', 'AU_STOP', 'auTokens', 'auScore', 'auRank', 'auConfident']]])
     vm.runInContext(names.map(x => fn(f, x)).join('\n'), c);
   vm.runInContext(readFileSync('web/vintedorders.js', 'utf8'), c);
   return c;

@@ -6,10 +6,11 @@
     "db:generate": "drizzle-kit generate",
     "dev": "node scripts/dev.mjs",
     "build": "node scripts/build.mjs",
-    "test": "node --test tests/*.test.mjs",
+    "test": "node scripts/typecheck.mjs && node --test tests/*.test.mjs",
     "deploy": "npm run build && wrangler deploy",
     "db:migrate": "wrangler d1 migrations apply stockroom --remote",
-    "test:ui": "node scripts/build.mjs && node tests/ui/smoke.mjs"
+    "test:ui": "node scripts/build.mjs && node tests/ui/smoke.mjs",
+    "typecheck": "node scripts/typecheck.mjs"
   },
   "dependencies": {
     "@block65/webcrypto-web-push": "^2.0.0",
@@ -27,6 +28,7 @@
     "esbuild": "^0.25.12",
     "geist": "^1.9.2",
     "playwright-core": "^1.65.1",
+    "typescript": "^5.9.3",
     "wrangler": "^4.0.0"
   }
 }

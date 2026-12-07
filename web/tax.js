@@ -1,7 +1,7 @@
 'use strict';
 // Self Assessment helper: UK tax year totals (6 April to 5 April) and a CSV of every line.
 
-// Rates come from taxrates.js (one file, keyed by tax year).
+// Rates come from modules/taxrates.js (one file, keyed by tax year).
 const taxAllowance = start => ratesFor(start).tradingAllowance;
 const taxPounds = n => '£' + n.toLocaleString('en-GB');
 let taxYear = null;

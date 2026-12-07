@@ -41,7 +41,7 @@ function revealOpen(f) {
     (!pro && !isNativeApp() ? '<div class="rv-pro"><b>Keep every sale tracking itself</b><span>Free tracks 20 sales a month. Pro tracks all of them, with labels and QR codes.</span><button type="button" class="secondary" data-rv-pro>See Pro</button></div>' : '') +
     '<button type="button" class="' + (f.unmatched.length ? 'secondary' : 'action') + ' rv-done" data-rv-done>' + (f.unmatched.length ? 'Not now' : 'Nice') + '</button>';
   document.body.appendChild(el);
-  el.showModal?.() || el.setAttribute('open', '');
+  if (el.showModal) el.showModal(); else el.setAttribute('open', '');
   el._findings = f;
   setTimeout(() => el.querySelectorAll('[data-rv-to]').forEach(n => { const to = n.dataset.rvTo; srCountTo(n, n.textContent, to, 1100); if (srCalm()) n.textContent = to; }), 250);
 }
@@ -98,7 +98,7 @@ onHook('afterRender', () => {
       '<h2>Nice, a sale! 🎉</h2><p class="rv-sub">Want the next one to track itself? Connect your email and Pip adds every sale, shipping label and QR code for you.</p>' +
       '<button type="button" class="action rv-add" data-first-sale-connect>Connect my email</button><button type="button" class="secondary rv-done" data-first-sale-close>Maybe later</button>';
     document.body.appendChild(el);
-    el.showModal?.() || el.setAttribute('open', '');
+    if (el.showModal) el.showModal(); else el.setAttribute('open', '');
   }, 700);
 });
 document.addEventListener('click', event => {

@@ -40,7 +40,7 @@ test('forwarding: private address, Gmail confirmation code, a forwarded Vinted s
   assert.equal(view.data.connection.state, 'connected');
   assert.deepEqual([r.category, r.event?.type, r.event?.amount, r.event?.title], ['Sale', 'sold', 24, 'Black Ralph Lauren Quarter Zip']);
   const counts = Object.fromEntries(((await env.DB.prepare("SELECT feature, count FROM usage_daily WHERE feature LIKE 'mail:%'").all()).results || []).map(r => [r.feature, r.count]));
-  assert.deepEqual(counts, {'mail:vinted-seen': 1, 'mail:vinted-understood': 1});
+  assert.deepEqual(counts, {'mail:vinted-seen': 1, 'mail:vinted-understood': 1, 'mail:in:Vinted': 1, 'mail:update:Vinted': 1});
   // Forwarding the same email twice doesn't count it twice.
   await inboundEmail(mail(address, vintedSold), env, {waitUntil() {}});
   assert.equal((await call(env, '/api/gmail')).data.connection.receipts.length, 1);

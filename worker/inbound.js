@@ -85,9 +85,14 @@ export async function inboundEmail(message, env, context) {
   let receipt = withInbox(receiptUpdate(fake, 30, now), header('to')[0] || email.to?.[0]?.address || '');
   if (VINTED_DOMAINS.includes(sender)) await countVintedMail(env, [{subject: email.subject, receipt}]);
   if (!receipt) return;
-  const files = (email.attachments || []).map(a => ({name: a.filename || 'attachment', type: a.mimeType, size: a.content?.byteLength || 0, bytes: new Uint8Array(a.content || new ArrayBuffer(0))}));
+  const files = (email.attachments || []).map(a => ({name: a.filename || 'attachment', type: a.mimeType, size: /** @type {ArrayBuffer} */(a.content)?.byteLength || 0, bytes: new Uint8Array(/** @type {ArrayBuffer} */(a.content) || new ArrayBuffer(0))}));
   if (receipt.needsBody || receipt.courier || receipt.platformSale || receipt.platformBuy || (receipt.event?.type === 'label' && !receipt.event.tracking))
     receipt = {...(await enrichFromParts(env, row.owner_id, {...receipt, needsBody: true}, {text, files, html: email.html || ''}, async f => f.bytes)), read: 2};
+  // Admin → Ops: forwarded emails per day, by source, and how many became an update.
+  const source = receipt.platformSale?.platform || receipt.platformBuy?.platform || (receipt.courier ? 'courier' : VINTED_DOMAINS.includes(sender) ? 'Vinted' : 'other');
+  const day = new Date(now).toISOString().slice(0, 10);
+  for (const feature of ['mail:in:' + source, ...(receipt.event ? ['mail:update:' + source] : [])])
+    await env.DB.prepare('INSERT INTO usage_daily (day, feature, count) VALUES (?, ?, 1) ON CONFLICT(day, feature) DO UPDATE SET count = count + 1').bind(day, feature).run().catch(() => {});
   return saveReceipts(env, context, row, [receipt]);
 }
 

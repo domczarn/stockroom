@@ -24,6 +24,7 @@ function edPart(form, pane, key) {
   const el = form.elements[key];
   return el ? (el.closest('label') || el) : null;
 }
+/** @param {{key: string, title: string, more?: boolean, fields?: string[], parts?: string[]}} card */
 function edCard({key, title, more}) {
   const card = document.createElement('section');
   card.className = 'ed-card ed-' + key + (more ? ' ed-more' : '');

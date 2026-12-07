@@ -217,7 +217,9 @@ export default {
       }
       // Pip and vision: one table says which handler runs and whether it needs Pro (checked on POST).
       const ai=AI_ROUTES[url.pathname];
-      if(ai){if(ai.pro&&request.method==='POST')await requirePro(env,user,'Pip AI');return json(await ai.run(request,env,user));}
+      // Each Pip call runs with its feature name attached, so its AI cost lands under that feature in Admin → Pip & costs.
+      if(ai&&!user.admin&&(await appSettings(env)).pip_off==='1')throw new HttpError(503,'Pip is taking a short break. Try again soon.');
+      if(ai){if(ai.pro&&request.method==='POST')await requirePro(env,user,'Pip AI');const scoped=Object.create(env);scoped.AI_FEATURE=url.pathname.replace(/^\/api\/(pip|vision)\//,'');scoped.AI_USER=user.id;return json(await ai.run(request,scoped,user));}
       if(url.pathname==='/api/price-index'&&request.method==='GET')return json(await priceIndexRoute(request,env,user));
       if(url.pathname.startsWith('/api/pip/weekly'))return json(await weeklyRoute(request,url,env,user));
       if(url.pathname==='/api/market-research')return json(await marketResearchRoute(request,env,user));
@@ -251,7 +253,7 @@ export default {
         if(result)return json(result);
       }
       if (url.pathname === '/api/referrals') return json(await referralsRoute(request,env,user,url.origin));
-      if (url.pathname === '/api/me' && request.method === 'GET') return json({user:{id:user.id,email:user.email,role:user.admin?'admin':'member'},profile:await ownProfile(env,user),...(p=>({plan:p.plan,...(p.trial?{trialUntil:p.until}:{}),...(p.trialEnded?{trialEnded:p.trialEnded}:{})}))(await planFor(env,user)),...await (async()=>{const a=await appSettings(env);return {announcement:a.announcement_on==='1'&&a.announcement?{text:a.announcement,tone:a.announcement_tone}:null,promo:promoFrom(a)};})(),sessionManagedBy:'Stockroom'});
+      if (url.pathname === '/api/me' && request.method === 'GET') return json({user:{id:user.id,email:user.email,role:user.admin?'admin':'member'},profile:await ownProfile(env,user),...((/** @type {any} */p)=>({plan:p.plan,...(p.trial?{trialUntil:p.until}:{}),...(p.trialEnded?{trialEnded:p.trialEnded}:{})}))(await planFor(env,user)),...await (async()=>{const a=await appSettings(env);return {announcement:a.announcement_on==='1'&&a.announcement?{text:a.announcement,tone:a.announcement_tone}:null,promo:promoFrom(a)};})(),sessionManagedBy:'Stockroom'});
       if (url.pathname === '/api/feeds') return await feedsApi(request,url,env,user.id);
       if (url.pathname === '/api/workspace') {
         const owner=url.searchParams.get('owner')||user.id;

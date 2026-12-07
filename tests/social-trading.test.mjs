@@ -90,7 +90,8 @@ assert.equal((await call('/api/sale-imports',null,'POST',{events:[event]}))[0],2
 assert.equal((await call('/api/sale-imports',null,'POST',{events:[event]}))[0],200);
 assert.equal((await call('/api/sale-imports','admin'))[1].events.length,1);
 
-const context=vm.createContext({cloneWorkspace:structuredClone,newId:()=>crypto.randomUUID()});
+const {bridge}=await import('./bridge.mjs');
+const context=vm.createContext({...bridge,cloneWorkspace:structuredClone,newId:()=>crypto.randomUUID()});
 vm.runInContext(readFileSync('web/trading.js','utf8')+'\nthis.test={recordSale,advanceOrder,returnSale,accountingRows,reportTotals,splitCost,csvCell};',context);
 const {recordSale,advanceOrder,returnSale,accountingRows,reportTotals,splitCost,csvCell}=context.test;
 const base={items:[{id:'0001',name:'Test stock',status:'In Stock',cost:10,purchasedAt:'2026-10-01'}],sales:[],expenses:[],research:[],sources:[]};
