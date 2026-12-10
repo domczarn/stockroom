@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Booked & Paid Stockroom",
   "short_name": "Stockroom",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "description": "Your whole Stockroom in Chrome's side panel. Add any Vinted, eBay or Depop listing in one tap, or fill your stock from your Vinted orders.",
   "icons": {
     "16": "icon-16.png",

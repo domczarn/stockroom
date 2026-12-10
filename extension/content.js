@@ -127,7 +127,14 @@
     '<button type="button" class="sr-orders-go">Send to Stockroom</button>';
   document.documentElement.append(bar);
   const onOrders = () => SITE === 'Vinted' && /^\/my_orders\/?$/.test(location.pathname);
-  const orderSide = () => /order_type=sold/.test(location.search) ? 'sold' : 'bought';
+  // Vinted can switch between Sold and Bought without changing the address, so read the selected tab as well.
+  const orderSide = () => {
+    if (/order_type=sold|[?&]type=sold/.test(location.search)) return 'sold';
+    if (/order_type=purchased|order_type=bought|[?&]type=(purchased|bought)/.test(location.search)) return 'bought';
+    const tab = [...document.querySelectorAll('[role="tab"][aria-selected="true"], [aria-current="page"], [class*="tab"][class*="active"], [class*="selected"]')]
+      .map(e => clean(e.textContent).toLowerCase()).find(t => t && t.length < 30 && /\b(sold|bought|purchased|sprzedane|kupione)\b/.test(t));
+    return tab && /sold|sprzedane/.test(tab) ? 'sold' : 'bought';
+  };
   function readOrders() {
     const out = [];
     for (const a of document.querySelectorAll('a[data-testid="my-orders-item"]')) {

@@ -82,3 +82,32 @@ test('sold orders mark the matching #number as sold, with finished ones dated as
   assert.equal(next.items.find(i => i.id === '0027').status, 'Sold');
   assert.equal(c.voPlan(next, p).sell.length, 0, 'sending the same orders twice records nothing');
 });
+
+test('sales sent as "bought" (Vinted Sold tab with a bought address) are never added as stock', () => {
+  const db = base();
+  db.items.push(item('0044', 'Carhartt Quarter zip', 21.89, {status: 'Sold', sale: 35, soldAt: '2026-12-06'}));
+  db.items.push(item('0048', 'Carhartt American Script Half Zip Sweater', 22.65, {status: 'Sold', sale: 35, soldAt: '2026-12-08'}));
+  db.items.push(item('0022', 'Nike Windbreaker', 8.94, {status: 'Sold', sale: 20, soldAt: '2026-12-04'}));
+  const c = load(db);
+  const p = c.voCheckPayload({side: 'bought', orders: [
+    {id: 'ord-000060', title: 'Black Carhartt Quarter Zip Sweater | Size S #0048', price: 35, status: 'Order completed'},
+    {id: 'ord-000061', title: 'Grey Carhartt Quarter Zip | Size M #0044', price: 24.3, status: 'Cancelled'},
+    {id: 'ord-000062', title: 'Grey Carhartt Quarter Zip | Size M #0044', price: 35, status: 'Package delivered.'},
+    {id: 'ord-000063', title: 'Grey Nike Running Windbreaker #0022', price: 20, status: 'Package delivered.'},
+    {id: 'ord-000059', title: 'Carhartt 3/4 Zip', price: 21.89, status: 'Order completed'}]});
+  assert.equal(c.voLooksSold(db, p), true, 'the sheet offers to record them as sales instead');
+  const plan = c.voPlan(db, p);
+  assert.equal(plan.add.length, 0, 'nothing added: ' + JSON.stringify(plain(plan.add.map(a => a.o.title))));
+  assert.match(plan.skip.find(s => s.o.id === 'ord-000063').why, /#0022/);
+  assert.match(plan.skip.find(s => s.o.id === 'ord-000059').why, /#0044/, 'same price and brand as #0044 = already have it');
+});
+
+test('real purchases still go in', () => {
+  const db = base();
+  db.items.push(item('0044', 'Carhartt Quarter zip', 21.89));
+  const c = load(db);
+  const p = c.voCheckPayload({side: 'bought', orders: [{id: 'buy-000001', title: 'North face gillet', price: 14.19, status: 'Package delivered.'},
+    {id: 'buy-000002', title: 'Carhartt Hoodie #12', price: 18, status: 'Order sent'}]});
+  assert.equal(c.voLooksSold(db, p), false);
+  assert.equal(c.voPlan(db, p).add.length, 2, 'a seller’s own #12 tag that isn’t your stock number is fine');
+});

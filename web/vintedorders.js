@@ -27,6 +27,12 @@ const voDone = s => /completed|accepted|finalis|abgeschlossen|zakończ|\bpaid ou
 const voArrived = s => voDone(s) || /delivered|collected|livré|zugestellt|doręczon/i.test(s);
 const voPosted = s => voArrived(s) || /sent|on its way|pick-up|dispatched|shipped|posted|envoy|versendet|wysłan/i.test(s);
 
+// Your own stock number in a title ("... #0044") means it's one of your listings, so a sale, not a purchase.
+function voOwnNo(data, o) { const tag = (o.title.match(/#(\d{3,6})\s*$/) || [])[1]; return tag && data.items.some(i => String(i.id) === tag) ? tag : ''; }
+function voBrandWord(s) { return (String(s).toLowerCase().match(/[a-z]{4,}/) || [''])[0]; }
+// True when most orders carry your own stock numbers: the batch was sent from the Sold tab.
+function voLooksSold(data, p) { return p.side === 'bought' && p.orders.filter(o => voOwnNo(data, o)).length >= Math.max(1, p.orders.length / 2); }
+
 // What would happen, without changing anything.
 function voPlan(data, p) {
   const live = data.items.filter(i => !i.deletedAt), out = {add: [], sell: [], skip: []};
@@ -35,8 +41,12 @@ function voPlan(data, p) {
     if (known.has(o.id)) { out.skip.push({o, why: 'Already in Stockroom'}); continue; }
     if (voCancelled(o.status)) { out.skip.push({o, why: 'Cancelled or refunded'}); continue; }
     if (p.side === 'bought') {
+      const own = voOwnNo(data, o);
+      if (own) { out.skip.push({o, why: 'Has your stock number #' + own + ', so it’s one of your sales'}); continue; }
+      const brand = voBrandWord(o.title);
       const twin = live.find(i => Math.abs(Number(i.cost) - o.price) < 0.01 &&
-        (String(i.name).toLowerCase() === o.title.toLowerCase() || (typeof auScore === 'function' && auScore(o.title, i) >= 0.6)));
+        (String(i.name).toLowerCase() === o.title.toLowerCase() || (typeof auScore === 'function' && auScore(o.title, i) >= 0.6) ||
+          (brand && voBrandWord(i.name) === brand)));
       if (twin) { out.skip.push({o, why: 'Looks like #' + twin.id + ' you already have'}); continue; }
       out.add.push({o, arrived: voArrived(o.status)});
     } else {
@@ -129,6 +139,12 @@ function voPaint() {
     const left = !pro && billingInfo && Number.isFinite(billingInfo.limit) ? Math.max(0, billingInfo.limit - billingInfo.used) : null;
     const take = left === null ? plan.add.length : Math.min(left, plan.add.length);
     const arriving = plan.add.filter(a => !a.arrived).length;
+    if (voLooksSold(db, p)) {
+      card.innerHTML = head('These look like your sales') +
+        '<p class="im-lead">Most of these orders carry your own stock numbers (like #' + esc(p.orders.map(o => voOwnNo(db, o)).find(Boolean)) + '), so they’re things you sold, not bought. Nothing has been added.</p>' +
+        '<div class="im-actions"><button type="button" class="secondary" data-vo-close>Cancel</button><button type="button" class="action" data-vo-side="sold">Record them as sales</button></div>';
+      return;
+    }
     card.innerHTML = head('Add your Vinted purchases') +
       '<p class="im-lead">' + p.orders.length + ' orders read from ' + esc(p.platform || 'Vinted') + '. New ones go into your stock with what you paid' + (p.orders.some(o => o.photo) ? ' and the photo' : '') + '.</p>' +
       '<div class="im-summary"><div><b>' + plan.add.length + '</b><span>new pieces</span></div><div><b>' + arriving + '</b><span>still arriving</span></div><div><b>' + gbp(plan.add.reduce((n, a) => n + a.o.price, 0)) + '</b><span>spent</span></div></div>' +
@@ -173,6 +189,7 @@ document.addEventListener('click', async e => {
   const t = e.target;
   if (!t.closest('.vo-sheet') || !voState) return;
   if (t.closest('[data-vo-close]')) { voClose(); return; }
+  if (t.closest('[data-vo-side]')) { voState.p = {...voState.p, side: 'sold'}; voPaint(); return; }
   const go = t.closest('[data-vo-go]');
   if (go) { voGo(go); return; }
   if (t.closest('[data-vo-undo]')) {
